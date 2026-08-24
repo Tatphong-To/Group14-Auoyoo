@@ -27,7 +27,7 @@ from dotenv import load_dotenv
 # =========================================================
 
 BASE_DIR = Path(__file__).resolve().parent.parent  # scraper/
-ENV_PATH = BASE_DIR / ".env"
+ENV_PATH = BASE_DIR.parent / ".env"  # ขึ้นไป root ของ IT_Project
 CLEANED_FILE = BASE_DIR / "data" / "cleaned" / "all_products_cleaned.xlsx"
 
 

@@ -85,3 +85,12 @@ scraper/output/
 *.tmp
 *.temp
 *.bak
+
+# =========================
+# Java / Maven
+# =========================
+**/target/
+*.class
+
+# Maven wrapper generated files
+.mvn/wrapper/maven-wrapper.jar
