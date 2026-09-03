@@ -1,0 +1,27 @@
+<div class="login-content">
+  <h2>Welcome to<br />AuoYoo!</h2>
+
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <div class="field">
+      <label for="username">Username</label>
+      <input id="username" type="text" formControlName="username" autocomplete="username" />
+    </div>
+
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" type="password" formControlName="password" autocomplete="current-password" />
+    </div>
+
+    <div class="error-msg" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+    <div class="row">
+      <label><input type="checkbox" formControlName="remember" /> Remember</label>
+      <a href="javascript:void(0)">Forget Password ?</a>
+    </div>
+
+    <button type="submit" class="btn-login" [disabled]="isSubmitting">
+      {{ isSubmitting ? 'กำลังเข้าสู่ระบบ...' : 'Login' }}
+    </button>
+    <a href="javascript:void(0)" class="signup-link">Sign up</a>
+  </form>
+</div>
