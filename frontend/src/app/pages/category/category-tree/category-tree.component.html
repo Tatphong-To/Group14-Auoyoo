@@ -1,0 +1,37 @@
+<ng-container *ngTemplateOutlet="recursiveList; context: { $implicit: categories, depth: 0 }"></ng-container>
+
+<ng-template #recursiveList let-nodes let-depth="depth">
+  <ul class="category-list" [class.nested]="depth > 0" [style.paddingLeft.px]="depth > 0 ? 16 : 0">
+    <li *ngFor="let node of nodes">
+
+      <!-- ชั้น 0: dropdown หลัก (อุปกรณ์ทั้งหมด / คอมพิวเตอร์เซ็ต / แท็บเล็ต) -->
+      <div class="category-row root" *ngIf="depth === 0" (click)="toggleExpand(node)">
+        <span class="icon">{{ node.icon || '📁' }}</span>
+        <span class="name">{{ node.name }}</span>
+        <span class="chevron">{{ node.expanded ? '⌃' : '⌄' }}</span>
+      </div>
+
+      <!-- ชั้น 2 ขึ้นไป: checkbox (แบรนด์) -->
+      <label class="category-row checkbox-row" *ngIf="depth >= 2">
+        <input type="checkbox" [(ngModel)]="node.checked" (change)="onLeafToggle(node)" />
+        <span class="name">{{ node.name }}</span>
+      </label>
+
+      <!-- ชั้น 1: หมวดย่อย มี/ไม่มีลูกก็ได้ -->
+      <div class="category-row sub" *ngIf="depth === 1" [class.expandable]="hasChildren(node)">
+        <span class="icon" *ngIf="node.icon">{{ node.icon }}</span>
+        <span class="name" (click)="hasChildren(node) ? toggleExpand(node) : onToggle(node.name)">
+          {{ node.name }}
+        </span>
+        <span class="chevron" *ngIf="hasChildren(node)" (click)="toggleExpand(node)">
+          {{ node.expanded ? '⌃' : '⌄' }}
+        </span>
+      </div>
+
+      <!-- เรียกตัวเองซ้ำถ้ามีลูกและถูก expand -->
+      <ng-container *ngIf="node.expanded && hasChildren(node)">
+        <ng-container *ngTemplateOutlet="recursiveList; context: { $implicit: node.children, depth: depth + 1 }"></ng-container>
+      </ng-container>
+    </li>
+  </ul>
+</ng-template>

@@ -1,0 +1,19 @@
+<div class="product-card">
+  <span class="badge">{{ product.category }}</span>
+
+  <img class="product-image" [src]="product.image || 'images/logo.png'" [alt]="product.productName" />
+
+  <h3 class="product-name">{{ product.productName }}</h3>
+
+  <div class="price-row">
+    <span class="price-label">ราคาเฉพาะออนไลน์</span>
+    <div class="actions">
+      <button class="icon-btn" type="button" title="ถูกใจ">👍</button>
+      <button class="icon-btn" type="button" title="เปรียบเทียบ">🗂</button>
+    </div>
+  </div>
+
+  <div class="price">฿{{ (product.priceMin ?? product.priceMax ?? 0) | number }}</div>
+
+  <button class="detail-btn" type="button">ดูรายละเอียด →</button>
+</div>

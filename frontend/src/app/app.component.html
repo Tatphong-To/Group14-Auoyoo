@@ -1,0 +1,72 @@
+<div class="page">
+
+  <!-- Header -->
+  <header class="header">
+
+    <div class="logo">
+      <img src="/images/logo.png" />
+    </div>
+
+    <nav class="nav">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-link">หน้าหลัก</a>
+      <a routerLink="/category" routerLinkActive="active" class="nav-link">หมวดหมู่</a>
+      <a routerLink="/recommendations" routerLinkActive="active" class="nav-link">แนะนำ</a>
+    </nav>
+
+    <div class="header-actions">
+      <div class="search-box">
+        <input type="text" placeholder="ค้นหาเพื่อคำแนะนำที่ดีที่สุด" #searchInput
+          (keyup.enter)="onSearch(searchInput.value)" />
+        <button class="search-btn" (click)="onSearch(searchInput.value)">
+          <span class="material-symbols-outlined">search</span>
+        </button>
+      </div>
+
+      <button class="icon-btn" aria-label="รายการโปรด" routerLink="/favorites">
+        <span class="material-symbols-outlined">favorite</span>
+        <span>รายการโปรด</span>
+      </button>
+
+      <div class="login-wrapper">
+        <button class="login-btn" (click)="toggleUserDropdown()">
+          <span class="login-text">เข้าสู่ระบบ</span>
+          <span class="avatar-circle">
+            <span class="material-symbols-outlined">account_circle</span>
+          </span>
+        </button>
+
+        <!-- User dropdown -->
+        <div class="user-dropdown" *ngIf="showUserDropdown">
+          <p class="user-name">User 00</p>
+          <hr />
+          <button class="dropdown-login-link" (click)="openLoginModal()">
+            <span class="material-symbols-outlined">login</span>
+            เข้าสู่ระบบ
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Routed pages render here -->
+  <router-outlet></router-outlet>
+
+  <footer class="footer"></footer>
+
+ <!-- Login Modal -->
+<div class="modal-overlay" *ngIf="showLoginModal" (click)="closeLoginModal()">
+  <div class="modal-box" (click)="$event.stopPropagation()">
+    <button class="modal-close" (click)="closeLoginModal()">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+    <app-login
+      (close)="closeLoginModal()"
+      (loginSuccess)="onLoginSuccess()"
+    ></app-login>
+  </div>
+</div>
+
+  <!-- Click-outside overlay for dropdown (invisible, closes dropdown) -->
+  <div class="dropdown-backdrop" *ngIf="showUserDropdown" (click)="closeUserDropdown()"></div>
+
+</div>

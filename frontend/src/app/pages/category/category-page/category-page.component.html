@@ -1,0 +1,57 @@
+<section class="hero-wrap">
+  <!-- รูปพื้นหลัง -->
+  <div class="hero">
+    <img src="images/hero.png" alt="See what's new" class="hero-bg" />
+    <h1 class="hero-title">Category</h1>
+  </div>
+
+  <!-- กล่องขาวที่ซ้อนทับขึ้นไปบนรูป -->
+  <div class="hero-search-section">
+    <p class="hero-caption">มอบทุกสิ่งที่คุณต้องการ</p>
+    <div class="hero-search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" placeholder="ค้นหาอุปกรณ์ที่ใช้ของคุณ" [(ngModel)]="searchKeyword" />
+      <button type="button" (click)="onSearch()">ค้นหา</button>
+    </div>
+  </div>
+</section>
+
+
+<div class="page">
+  <aside class="sidebar">
+    <h3>หมวดหมู่</h3>
+    <app-category-tree [categories]="categories" [selectedNames]="selectedCategoryNames"
+      (toggle)="onToggleCategory($event)">
+    </app-category-tree>
+
+    <h3>งบประมาณ</h3>
+    <app-price-range [floor]="0" [ceiling]="50000" (rangeChange)="onPriceRangeChange($event)">
+    </app-price-range>
+  </aside>
+
+  <main class="content">
+    <div class="grid" *ngIf="!loading; else loadingTpl">
+      <app-product-card *ngFor="let p of products" [product]="p"></app-product-card>
+    </div>
+    <ng-template #loadingTpl>
+      <p>กำลังโหลดสินค้า...</p>
+    </ng-template>
+
+    <div class="pagination" *ngIf="totalPages > 1">
+      <button class="nav-btn" (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 0">
+        &lt; ก่อนหน้า
+      </button>
+
+      <ng-container *ngFor="let item of pageItems">
+        <span class="ellipsis" *ngIf="item === '...'">...</span>
+        <button *ngIf="item !== '...'" class="page-btn" [class.active]="item === currentPage" (click)="goToPage(item)">
+          {{ item + 1 }}
+        </button>
+      </ng-container>
+
+      <button class="nav-btn" (click)="goToPage(currentPage + 1)" [disabled]="currentPage === totalPages - 1">
+        ต่อไป &gt;
+      </button>
+    </div>
+  </main>
+</div>

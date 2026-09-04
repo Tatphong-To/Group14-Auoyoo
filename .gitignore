@@ -1,0 +1,96 @@
+# =========================
+# Environment / Secrets
+# =========================
+.env
+.env.*
+!.env.example
+
+
+# =========================
+# Python
+# =========================
+venv/
+.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+
+# Python packaging
+*.egg-info/
+dist/
+build/
+.eggs/
+
+
+# =========================
+# Testing / Coverage
+# =========================
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+
+# =========================
+# Logs
+# =========================
+*.log
+logs/
+
+
+# =========================
+# VS Code
+# =========================
+.vscode/
+*.code-workspace
+
+
+# =========================
+# OS
+# =========================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+
+# =========================
+# Node.js
+# =========================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+
+# =========================
+# Frontend Build
+# =========================
+frontend/dist/
+frontend/build/
+frontend/.vite/
+
+
+# =========================
+# Scraper Generated Data
+# =========================
+scraper/data/
+scraper/output/
+
+
+# =========================
+# Temporary Files
+# =========================
+*.tmp
+*.temp
+*.bak
+
+# =========================
+# Java / Maven
+# =========================
+**/target/
+*.class
+
+# Maven wrapper generated files
+.mvn/wrapper/maven-wrapper.jar
