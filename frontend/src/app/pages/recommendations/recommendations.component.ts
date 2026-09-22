@@ -1,6 +1,5 @@
 import { Component } from '@angular/core';
 
-
 @Component({
   selector: 'app-recommendations',
   imports: [],
@@ -8,5 +7,5 @@ import { Component } from '@angular/core';
   styleUrl: './recommendations.component.css'
 })
 export class RecommendationsComponent {
- 
+
 }

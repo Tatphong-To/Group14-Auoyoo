@@ -1,15 +1,15 @@
 import { Routes } from '@angular/router';
 import { HomeComponent } from './pages/home/home.component';
 import { RecommendationsComponent } from './pages/recommendations/recommendations.component';
-import { FavoriteComponent } from './pages/favorite/favorite.component';
+import { FavoritesComponent } from './pages/favorites/favorites.component';
 import { LoginComponent } from './pages/login/login.component';
-import { CategoryComponent } from './pages/category/category.component';
+import { CategoryPageComponent } from './pages/category/category-page/category-page.component';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },
-  { path: 'category', component: CategoryComponent },
+  { path: 'category', component: CategoryPageComponent },
   { path: 'recommendations', component: RecommendationsComponent },
-  { path: 'favorites', component: FavoriteComponent },
+  { path: 'favorites', component: FavoritesComponent },
   { path: 'login', component: LoginComponent },
-  { path: 'category/:slug', component: CategoryComponent },
+  { path: 'category/:slug', component: CategoryPageComponent },
 ];

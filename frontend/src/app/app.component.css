@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
-
 :host {
   --cream: #FFFCF5;
   --navy: #0c1e3c;
@@ -19,7 +17,7 @@
 }
 
 .page {
-  max-width: 1400px;
+  max-width: 1100px;
   margin: 0 auto;
   background: var(--cream);
   min-height: 100vh;
@@ -32,7 +30,6 @@
   gap: 30px;
   padding: 14px 32px;
   background: var(--cream);
-  flex-wrap: wrap;
 }
 
 .logo {
@@ -52,7 +49,6 @@
   display: flex;
   gap: 40px;
   flex: 1;
-  flex-wrap: wrap;
 }
 
 .nav-link {
@@ -61,7 +57,6 @@
   font-size: 14px;
   font-weight: 500;
   padding-bottom: 4px;
-  white-space: nowrap;
 }
 
 .nav-link.active {
@@ -74,7 +69,6 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  flex-wrap: wrap;
 }
 
 .search-box {
@@ -84,7 +78,6 @@
   border-radius: 30px;
   padding: 6px 8px 6px 16px;
   min-width: 312px;
-  flex: 1;
 }
 
 .search-box input {
@@ -95,7 +88,6 @@
   font-family: inherit;
   flex: 1;
   color: var(--text-dark);
-  min-width: 0;
 }
 
 .search-btn {
@@ -229,6 +221,7 @@
   z-index: 150;
   background: transparent;
 }
+
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -237,7 +230,6 @@
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  padding: 16px;
 }
 
 .modal-box {
@@ -261,8 +253,34 @@
   color: var(--navy);
 }
 
+/* Responsive */
+@media (max-width: 640px) {
+  .header {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+  .nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+  .search-box {
+    min-width: 140px;
+  }
+}
 /* app.component.css */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
 .modal-box {
+  position: relative;
   width: 640px;
   max-width: 90vw;
   border-radius: 24px;
@@ -274,13 +292,16 @@
 }
 
 .modal-close {
+  position: absolute;
   top: 20px;
   right: 20px;
   width: 34px;
   height: 34px;
   border-radius: 50%;
+  border: none;
   background: #a8291f;
   color: #fff;
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;

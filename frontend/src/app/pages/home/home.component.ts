@@ -1,7 +1,6 @@
-import { Component } from '@angular/core';
-import { RouterOutlet, RouterLink,  Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { AuthService } from '../../auth.service';
+import { RouterLink } from '@angular/router';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 
 interface Category {
   name: string;
@@ -18,63 +17,13 @@ interface Gadget {
 
 @Component({
   selector: 'app-home',
+  standalone: true,
   imports: [CommonModule, RouterLink],
   templateUrl: './home.component.html',
   styleUrl: './home.component.css'
 })
-export class HomeComponent {
-  title = 'frontend';
-  showUserDropdown = false;
-  showLoginModal = false;
-
-  constructor(
-  private router: Router,
-  public authService: AuthService
-) {}
-
-logout(): void {
-  this.authService.logout();
-  this.closeUserDropdown();
-}
-
-  onSearch(term: string): void {
-    const trimmed = term.trim();
-    if (!trimmed) {
-      return;
-    }
-    this.router.navigate(['/recommendations'], {
-      queryParams: { q: trimmed }
-    });
-  }
-
-toggleUserDropdown(): void {
-  if (!this.authService.isLoggedIn) {
-    this.openLoginModal();
-    return;
-  }
-
-  this.showUserDropdown = !this.showUserDropdown;
-}
-
-  closeUserDropdown(): void {
-    this.showUserDropdown = false;
-  }
-
-  openLoginModal(): void {
-    this.showUserDropdown = false;
-    this.showLoginModal = true;
-  }
-
-  closeLoginModal(): void {
-    this.showLoginModal = false;
-  }
-
-  onLoginSuccess(): void {
-    this.closeLoginModal();
-    // TODO: อัปเดตสถานะ user เช่น เปลี่ยนปุ่ม "เข้าสู่ระบบ" เป็นชื่อ user, โหลดข้อมูลใหม่ ฯลฯ
-  }
-
-   
+export class HomeComponent implements OnInit, OnDestroy{
+  
   categories: Category[] = [
     { name: 'โน้ตบุ๊ก', image: 'images/labtop.jpg', slug: 'โน้ตบุ๊ก' },
     { name: 'อุปกรณ์เครื่องเสียง', image: 'images/Audio.jpg', slug: 'เครื่องเสียง' },
@@ -118,4 +67,5 @@ toggleUserDropdown(): void {
   goToSlide(index: number): void {
     this.currentSlide = index;
   }
+  
 }

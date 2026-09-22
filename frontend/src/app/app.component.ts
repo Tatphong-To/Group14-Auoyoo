@@ -1,54 +1,45 @@
 import { Component } from '@angular/core';
+import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import {
-  Router,
-  RouterLink,
-  RouterLinkActive,
-  RouterOutlet
-} from '@angular/router';
 import { LoginComponent } from './pages/login/login.component';
-import { AuthService } from './auth.service';
+
+interface Category {
+  name: string;
+  image: string;
+}
+
+interface Gadget {
+  title: string;
+  image: string;
+  size: 'tall' | 'wide' | 'square';
+  slug: string;
+}
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [
-    CommonModule,
-    RouterOutlet,
-    RouterLink,
-    RouterLinkActive,
-    LoginComponent
-  ],
+  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, LoginComponent],
   templateUrl: './app.component.html',
-  styleUrl: './app.component.css'
+  styleUrls: ['./app.component.css']
 })
 export class AppComponent {
+  title = 'frontend';
   showUserDropdown = false;
   showLoginModal = false;
 
-  constructor(
-    private router: Router,
-    public authService: AuthService
-  ) {}
+  constructor(private router: Router) {}
 
   onSearch(term: string): void {
     const trimmed = term.trim();
-
     if (!trimmed) {
       return;
     }
-
     this.router.navigate(['/recommendations'], {
       queryParams: { q: trimmed }
     });
   }
 
   toggleUserDropdown(): void {
-    if (!this.authService.isLoggedIn) {
-      this.openLoginModal();
-      return;
-    }
-
     this.showUserDropdown = !this.showUserDropdown;
   }
 
@@ -64,13 +55,9 @@ export class AppComponent {
   closeLoginModal(): void {
     this.showLoginModal = false;
   }
-
+  
   onLoginSuccess(): void {
-    this.closeLoginModal();
-  }
-
-  logout(): void {
-    this.authService.logout();
-    this.closeUserDropdown();
-  }
+  this.closeLoginModal();
+  // TODO: อัปเดตสถานะ user เช่น เปลี่ยนปุ่ม "เข้าสู่ระบบ" เป็นชื่อ user, โหลดข้อมูลใหม่ ฯลฯ
+}
 }

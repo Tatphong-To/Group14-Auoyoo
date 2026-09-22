@@ -1,27 +1,22 @@
-<div class="login-content">
-  <h2>Welcome to<br />AuoYoo!</h2>
+<div class="login-form">
+  <h1>Welcome to<br />AuoYoo!</h1>
 
-  <form [formGroup]="form" (ngSubmit)="submit()">
-    <div class="field">
-      <label for="username">Username</label>
-      <input id="username" type="text" formControlName="username" autocomplete="username" />
-    </div>
+  <label>Username</label>
+  <input type="text" [(ngModel)]="username" name="username" />
 
-    <div class="field">
-      <label for="password">Password</label>
-      <input id="password" type="password" formControlName="password" autocomplete="current-password" />
-    </div>
+  <label>Password</label>
+  <input type="password" [(ngModel)]="password" name="password" />
 
-    <div class="error-msg" *ngIf="errorMessage">{{ errorMessage }}</div>
+  <div class="row">
+    <label class="remember"><input type="checkbox" /> Remember</label>
+    <a href="#" class="forget">Forget Password ?</a>
+  </div>
 
-    <div class="row">
-      <label><input type="checkbox" formControlName="remember" /> Remember</label>
-      <a href="javascript:void(0)">Forget Password ?</a>
-    </div>
+  <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
 
-    <button type="submit" class="btn-login" [disabled]="isSubmitting">
-      {{ isSubmitting ? 'กำลังเข้าสู่ระบบ...' : 'Login' }}
-    </button>
-    <a href="javascript:void(0)" class="signup-link">Sign up</a>
-  </form>
+  <button class="login-submit" (click)="onLogin()" [disabled]="loading">
+    {{ loading ? 'กำลังเข้าสู่ระบบ...' : 'Login' }}
+  </button>
+
+  <a href="#" class="signup-link">Sign up</a>
 </div>

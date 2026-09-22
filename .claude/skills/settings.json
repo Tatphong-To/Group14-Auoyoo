@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+
+      "Bash(git status)",
+      "Bash(git diff)",
+      "Bash(git log *)",
+      "Bash(git branch *)",
+
+      "Bash(python *)",
+      "Bash(pip *)",
+
+      "Bash(mvn *)",
+      "Bash(./mvnw *)",
+
+      "Bash(docker ps *)",
+      "Bash(docker logs *)",
+      "Bash(docker compose ps *)",
+      "Bash(docker compose logs *)"
+    ],
+
+    "ask": [
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git pull *)",
+
+      "Bash(docker compose up *)",
+      "Bash(docker compose down *)",
+      "Bash(docker compose restart *)",
+
+      "Bash(python scraper/main.py *)",
+      "Bash(mvn spring-boot:run *)",
+      "Bash(./mvnw spring-boot:run *)"
+    ],
+
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./secrets/**)",
+
+      "Edit(./scraper/data/raw/**)",
+      "Write(./scraper/data/raw/**)",
+
+      "Bash(git reset --hard *)",
+      "Bash(git clean -fd *)",
+      "Bash(git clean -fdx *)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+
+      "Bash(rm -rf *)",
+      "Bash(rmdir /s *)",
+
+      "Bash(del /s /q *)",
+
+      "Bash(docker system prune *)",
+      "Bash(docker volume prune *)",
+
+      "Bash(dropdb *)",
+      "Bash(drop database *)"
+    ],
+
+    "defaultMode": "default"
+  }
+}

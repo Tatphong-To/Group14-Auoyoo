@@ -5,65 +5,57 @@ import com.itproject.backend.dto.LoginRequest;
 import com.itproject.backend.dto.RegisterRequest;
 import com.itproject.backend.entity.User;
 import com.itproject.backend.repository.UserRepository;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import com.itproject.backend.security.JwtUtil;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
 
     private final UserRepository userRepository;
-    private final JwtService jwtService;
-    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
+    private final AuthenticationManager authenticationManager;
 
-    public AuthService(UserRepository userRepository, JwtService jwtService) {
+    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                        JwtUtil jwtUtil, AuthenticationManager authenticationManager) {
         this.userRepository = userRepository;
-        this.jwtService = jwtService;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtUtil = jwtUtil;
+        this.authenticationManager = authenticationManager;
     }
 
-    @Transactional
     public AuthResponse register(RegisterRequest request) {
-        if (request == null) {
-            throw new IllegalArgumentException("Username and password are required");
+        if (userRepository.existsByUsername(request.getUsername())) {
+            throw new IllegalArgumentException("Username นี้ถูกใช้ไปแล้ว");
         }
-        validate(request.username(), request.email(), request.password());
-
-        if (userRepository.existsByUsername(request.username())) {
-            throw new IllegalArgumentException("Username already exists");
-        }
-        if (userRepository.existsByEmail(request.email())) {
-            throw new IllegalArgumentException("Email already exists");
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new IllegalArgumentException("Email นี้ถูกใช้ไปแล้ว");
         }
 
         User user = new User();
-        user.setUsername(request.username());
-        user.setEmail(request.email());
-        user.setPasswordHash(passwordEncoder.encode(request.password()));
+        user.setUsername(request.getUsername());
+        user.setEmail(request.getEmail());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setFullName(request.getFullName());
+
         userRepository.save(user);
 
-        return new AuthResponse(jwtService.generateToken(user.getUsername()), user.getUsername(), "Registration successful");
+        String token = jwtUtil.generateToken(user.getUsername());
+        return new AuthResponse(token, user.getUsername(), user.getFullName());
     }
 
     public AuthResponse login(LoginRequest request) {
-        if (request == null || request.username() == null || request.password() == null) {
-            throw new IllegalArgumentException("Username and password are required");
-        }
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
+        );
 
-        User user = userRepository.findByUsername(request.username())
-                .orElseThrow(() -> new IllegalArgumentException("Invalid username or password"));
+        User user = userRepository.findByUsername(request.getUsername())
+                .orElseThrow(() -> new IllegalArgumentException("ไม่พบผู้ใช้งาน"));
 
-        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-            throw new IllegalArgumentException("Invalid username or password");
-        }
-
-        return new AuthResponse(jwtService.generateToken(user.getUsername()), user.getUsername(), "Login successful");
-    }
-
-    private void validate(String username, String email, String password) {
-        if (username == null || username.isBlank()
-                || email == null || email.isBlank()
-                || password == null || password.length() < 6) {
-            throw new IllegalArgumentException("Username and email are required; password must be at least 6 characters");
-        }
+        String token = jwtUtil.generateToken(user.getUsername());
+        return new AuthResponse(token, user.getUsername(), user.getFullName());
     }
 }

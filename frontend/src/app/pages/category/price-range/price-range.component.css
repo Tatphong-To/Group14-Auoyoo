@@ -1,0 +1,105 @@
+.slider-track {
+  position: relative;
+  height: 4px;
+  background: #d1d5db;   
+  border-radius: 999px;
+  margin: 24px 4px;
+}
+
+.slider-fill {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: #7f1d1d;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.slider-track input[type='range'] {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  margin: 0;
+  transform: translateY(-50%);
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;   
+  pointer-events: none;      
+
+
+  &::-webkit-slider-runnable-track {
+    background: transparent;
+    height: 4px;
+  }
+  &::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    pointer-events: all;     
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #7f1d1d;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #7f1d1d;
+    cursor: pointer;
+    margin-top: 0;
+  }
+
+
+  &::-moz-range-track {
+    background: transparent;
+    height: 4px;
+    border: none;
+  }
+  &::-moz-range-thumb {
+    pointer-events: all;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #7f1d1d;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #7f1d1d;
+    cursor: pointer;
+  }
+}
+
+.price-inputs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.price-field {
+  flex: 1;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  .price-label {
+    font-size: 11px;
+    color: #9ca3af;
+    white-space: nowrap;
+  }
+
+  input[type='number'] {
+    width: 100%;
+    border: none;
+    outline: none;
+    font-size: 13px;
+    -moz-appearance: textfield;
+
+    &::-webkit-outer-spin-button,
+    &::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+  }
+}
+
+.dash {
+  color: #9ca3af;
+}

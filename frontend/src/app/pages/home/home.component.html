@@ -1,68 +1,76 @@
 <!-- Main -->
-  <section class="main">
-    <img src="/images/main.jpg" alt="Featured tech products" />
-  </section>
+<section class="main">
+  <img src="/images/main.jpg" alt="Featured tech products" />
+</section>
 
-  <!-- Categories -->
-  <section class="categories-section">
-    <h2 class="section-title">หมวดหมู่</h2>
-    <div class="categories-row">
-      <a class="category-card" *ngFor="let cat of categories" [routerLink]="['/category', cat.slug]">
-        <div class="category-circle">
-          <img [src]="cat.image" [alt]="cat.name" />
-        </div>
-        <span class="category-name">{{ cat.name }}</span>
-      </a>
-    </div>
-  </section>
+<!-- Categories -->
+<section class="categories-section">
+  <h2 class="section-title">หมวดหมู่</h2>
+  <div class="categories-row">
+    <a  class="category-card"
+      *ngFor="let cat of categories"
+      [routerLink]="['/category', cat.slug]"
+    >
+      <div class="category-circle">
+        <img [src]="cat.image" [alt]="cat.name" />
+      </div>
+      <span class="category-name">{{ cat.name }}</span>
+    </a>
+  </div>
+</section>
 
-  <section class="gadget-section">
-    <h2 class="title">Gadget ที่ควรมี 2026</h2>
-    <div class="gadget-grid">
-      <a class="gadget-card laptop" [routerLink]="['/category', gadgets[0].slug]">
-        <img [src]="gadgets[0].image" [alt]="gadgets[0].title" />
-        <span class="gadget-label bottom-left">{{ gadgets[0].title }}</span>
-      </a>
+<section class="gadget-section">
+  <h2 class="title">Gadget ที่ควรมี 2026</h2>
+  <div class="gadget-grid">
+    <a class="gadget-card laptop" [routerLink]="['/category', gadgets[0].slug]">
+      <img [src]="gadgets[0].image" [alt]="gadgets[0].title" />
+      <span class="gadget-label bottom-left">{{ gadgets[0].title }}</span>
+    </a>
 
-      <a class="gadget-card printer" [routerLink]="['/category', gadgets[1].slug]">
-        <img [src]="gadgets[1].image" [alt]="gadgets[1].title" />
-        <span class="gadget-label top-right">{{ gadgets[1].title }}</span>
-      </a>
+    <a class="gadget-card printer" [routerLink]="['/category', gadgets[1].slug]">
+      <img [src]="gadgets[1].image" [alt]="gadgets[1].title" />
+      <span class="gadget-label top-right">{{ gadgets[1].title }}</span>
+    </a>
 
-      <a class="gadget-card power" [routerLink]="['/category', gadgets[2].slug]">
-        <img [src]="gadgets[2].image" [alt]="gadgets[2].title" />
-        <span class="gadget-label top-right">{{ gadgets[2].title }}</span>
-      </a>
+    <a class="gadget-card power" [routerLink]="['/category', gadgets[2].slug]">
+      <img [src]="gadgets[2].image" [alt]="gadgets[2].title" />
+      <span class="gadget-label top-right">{{ gadgets[2].title }}</span>
+    </a>
 
-      <a class="gadget-card headphone" [routerLink]="['/category', gadgets[3].slug]">
-        <img [src]="gadgets[3].image" [alt]="gadgets[3].title" />
-        <span class="gadget-label bottom-left">{{ gadgets[3].title }}</span>
-      </a>
+    <a class="gadget-card headphone" [routerLink]="['/category', gadgets[3].slug]">
+      <img [src]="gadgets[3].image" [alt]="gadgets[3].title" />
+      <span class="gadget-label bottom-left">{{ gadgets[3].title }}</span>
+    </a>
 
-      <a class="gadget-card tablets" [routerLink]="['/category', gadgets[4].slug]">
-        <img [src]="gadgets[4].image" [alt]="gadgets[4].title" />
-        <span class="gadget-label top-right">{{ gadgets[4].title }}</span>
-      </a>
-    </div>
-  </section>
+    <a class="gadget-card tablets" [routerLink]="['/category', gadgets[4].slug]">
+      <img [src]="gadgets[4].image" [alt]="gadgets[4].title" />
+      <span class="gadget-label top-right">{{ gadgets[4].title }}</span>
+    </a>
+  </div>
+</section>
 
-  <!-- Promo banner -->
-  <section class="promo-banner">
-    <div class="promo-slides" [style.transform]="'translateX(-' + (currentSlide * 100) + '%)'">
-      <img *ngFor="let img of promoImages" [src]="img" alt="Keyboards and accessories" />
-    </div>
+<!-- Promo banner -->
+<section class="promo-banner">
+  <div class="promo-slides" [style.transform]="'translateX(-' + (currentSlide * 100) + '%)'">
+    <img *ngFor="let img of promoImages" [src]="img" alt="Keyboards and accessories" />
+  </div>
 
-    <div class="promo-overlay">
-      <h3>Find Your Perfect Tech</h3>
-      <p>ค้นหาอุปกรณ์ไอทีที่เหมาะกับคุณ</p>
-      <p>พร้อมคำแนะนำที่ช่วยให้ตัดสินใจได้ง่ายขึ้น</p>
-    </div>
+  <div class="promo-overlay">
+    <h3>Find Your Perfect Tech</h3>
+    <p>ค้นหาอุปกรณ์ไอทีที่เหมาะกับคุณ</p>
+    <p>พร้อมคำแนะนำที่ช่วยให้ตัดสินใจได้ง่ายขึ้น</p>
+  </div>
 
-    <div class="promo-dots">
-      <span *ngFor="let img of promoImages; let i = index" class="dot" [class.active]="i === currentSlide"
-        (click)="goToSlide(i)"></span>
-    </div>
+  <div class="promo-dots">
+    <span
+      *ngFor="let img of promoImages; let i = index"
+      class="dot"
+      [class.active]="i === currentSlide"
+      (click)="goToSlide(i)"
+    ></span>
+  </div>
+  
+</section>
 
-  </section>
-
-  <footer class="footer"></footer>
+<footer class="footer"></footer>
+  

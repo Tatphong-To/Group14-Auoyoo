@@ -1,8 +1,16 @@
 package com.itproject.backend.dto;
 
-import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
 
-public record LoginRequest(
-        @Schema(example = "testuser2") String username,
-        @Schema(example = "1234567", format = "password") String password
-) {}
+public class LoginRequest {
+    @NotBlank
+    private String username;
+
+    @NotBlank
+    private String password;
+
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
+}
