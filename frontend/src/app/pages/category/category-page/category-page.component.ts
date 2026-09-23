@@ -9,7 +9,6 @@ import { ProductService } from '../../../services/product/product.service';
 import { Category } from '../../../models/category';
 import { Product } from '../../../models/product';
 
-// ย้ายมาไว้เหนือ @Component ก่อนเสมอ ห้ามคั่นกลางระหว่าง decorator กับ class
 export type PageItem = number | '...';
 
 @Component({
@@ -22,7 +21,8 @@ export type PageItem = number | '...';
 export class CategoryPageComponent implements OnInit {
   categories: Category[] = [];
   products: Product[] = [];
-  selectedCategoryNames = new Set<string>();
+  selectedCategoryKey: string | null = null;
+  selectedBrands = new Set<string>();
   minPrice = 0;
   maxPrice = 50000;
   searchKeyword = '';
@@ -41,18 +41,28 @@ export class CategoryPageComponent implements OnInit {
     this.loadProducts();
   }
 
+  // ค้นหาด้วยคำ: ล้าง filter หมวดหมู่/แบรนด์เดิมทิ้ง ไม่ให้ค้างซ้อนกับคำค้นหา
   onSearch(): void {
+    this.selectedCategoryKey = null;
+    this.selectedBrands.clear();
     this.currentPage = 0;
     this.loadProducts();
   }
 
-  onToggleCategory(name: string): void {
-    if (this.selectedCategoryNames.has(name)) {
-      this.selectedCategoryNames.delete(name);
+  onCategorySelect(categoryKey: string | null): void {
+    if (this.selectedCategoryKey !== categoryKey) {
+      this.selectedCategoryKey = categoryKey;
+      this.selectedBrands.clear();
+    }
+    this.currentPage = 0;
+    this.loadProducts();
+  }
+
+  onBrandToggle(event: { brand: string; checked: boolean }): void {
+    if (event.checked) {
+      this.selectedBrands.add(event.brand);
     } else {
-      // The current API accepts one category filter per request.
-      this.selectedCategoryNames.clear();
-      this.selectedCategoryNames.add(name);
+      this.selectedBrands.delete(event.brand);
     }
     this.currentPage = 0;
     this.loadProducts();
@@ -72,7 +82,10 @@ export class CategoryPageComponent implements OnInit {
     this.loadProducts();
   }
 
-  // แทนที่ pageNumbers เดิม ด้วยเวอร์ชันย่อแบบมี "..."
+  trackByProductId(index: number, product: Product): number | string {
+    return product.id; // ปรับ field ให้ตรงกับ id จริงใน model Product
+  }
+
   get pageItems(): PageItem[] {
     return this.buildPageItems(this.currentPage, this.totalPages);
   }
@@ -83,13 +96,12 @@ export class CategoryPageComponent implements OnInit {
 
     const lastIndex = total - 1;
 
-    // หน้าน้อย ไม่ต้องย่อ
     if (total <= 7) {
       for (let i = 0; i < total; i++) items.push(i);
       return items;
     }
 
-    items.push(0); // หน้าแรกเสมอ
+    items.push(0);
 
     const start = Math.max(current - 1, 1);
     const end = Math.min(current + 1, lastIndex - 1);
@@ -100,7 +112,7 @@ export class CategoryPageComponent implements OnInit {
 
     if (end < lastIndex - 1) items.push('...');
 
-    items.push(lastIndex); // หน้าสุดท้ายเสมอ
+    items.push(lastIndex);
 
     return items;
   }
@@ -108,9 +120,11 @@ export class CategoryPageComponent implements OnInit {
   private loadProducts(): void {
     this.loading = true;
     this.productService.search({
-      category: Array.from(this.selectedCategoryNames)[0],
+      category: this.selectedCategoryKey ?? undefined,
+      brand: this.selectedBrands.size ? Array.from(this.selectedBrands) : undefined,
       minPrice: this.minPrice,
       maxPrice: this.maxPrice,
+      keyword: this.searchKeyword?.trim() || undefined,
       page: this.currentPage,
       size: this.pageSize
     }).subscribe({

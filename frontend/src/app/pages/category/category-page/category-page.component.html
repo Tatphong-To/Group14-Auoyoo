@@ -10,7 +10,8 @@
     <p class="hero-caption">มอบทุกสิ่งที่คุณต้องการ</p>
     <div class="hero-search-box">
       <span class="search-icon">🔍</span>
-      <input type="text" placeholder="ค้นหาอุปกรณ์ที่ใช้ของคุณ" [(ngModel)]="searchKeyword" />
+      <input type="text" placeholder="ค้นหาอุปกรณ์ที่ใช้ของคุณ" [(ngModel)]="searchKeyword"
+        (keyup.enter)="onSearch()" />
       <button type="button" (click)="onSearch()">ค้นหา</button>
     </div>
   </div>
@@ -20,8 +21,8 @@
 <div class="page">
   <aside class="sidebar">
     <h3>หมวดหมู่</h3>
-    <app-category-tree [categories]="categories" [selectedNames]="selectedCategoryNames"
-      (toggle)="onToggleCategory($event)">
+    <app-category-tree [categories]="categories" [selectedCategoryKey]="selectedCategoryKey"
+      (categorySelect)="onCategorySelect($event)" (brandToggle)="onBrandToggle($event)">
     </app-category-tree>
 
     <h3>งบประมาณ</h3>
@@ -30,11 +31,14 @@
   </aside>
 
   <main class="content">
+    <!-- ลบ #loadingTpl ตัวที่ซ้ำกันออกแล้ว เหลือแค่ตัวเดียวที่ใช้ skeleton -->
     <div class="grid" *ngIf="!loading; else loadingTpl">
-      <app-product-card *ngFor="let p of products" [product]="p"></app-product-card>
+      <app-product-card *ngFor="let p of products; trackBy: trackByProductId" [product]="p"></app-product-card>
     </div>
     <ng-template #loadingTpl>
-      <p>กำลังโหลดสินค้า...</p>
+      <div class="grid">
+        <div class="product-card-skeleton" *ngFor="let i of [1,2,3,4,5,6,7,8,9]"></div>
+      </div>
     </ng-template>
 
     <div class="pagination" *ngIf="totalPages > 1">

@@ -31,3 +31,51 @@ CREATE TABLE IF NOT EXISTS users (
 
 CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+
+-- รายการโปรด (favorite) ต่อผู้ใช้ที่ล็อกอิน — ผูก user_id กับ product_id
+CREATE TABLE IF NOT EXISTS favorites (
+    id         BIGSERIAL PRIMARY KEY,
+    user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_favorites_user_product UNIQUE (user_id, product_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_favorites_user_id ON favorites(user_id);
+
+-- ตารางหมวดหมู่แบบลำดับชั้น (root groups + leaf categories) ไม่แก้ตาราง products เดิม
+CREATE TABLE IF NOT EXISTS category_group (
+    id            BIGSERIAL PRIMARY KEY,
+    name          TEXT NOT NULL,
+    icon          TEXT,
+    parent_id     BIGINT REFERENCES category_group(id),
+    category_key  TEXT,
+    sort_order    INT NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_category_group_parent_id ON category_group(parent_id);
+
+-- Seed ตาม database/migrations/001_create_category_group.sql (ข้อมูลจริงจาก products.category)
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM category_group) THEN
+        INSERT INTO category_group (id, name, icon, parent_id, category_key, sort_order) VALUES
+            (1, 'อุปกรณ์ทั้งหมด', NULL, NULL, NULL, 1),
+            (2, 'คอมพิวเตอร์เซ็ต', NULL, NULL, NULL, 2);
+
+        PERFORM setval(pg_get_serial_sequence('category_group', 'id'), 2);
+
+        INSERT INTO category_group (name, icon, parent_id, category_key, sort_order) VALUES
+            ('อุปกรณ์เสริม', NULL, 1, 'Accessories', 1),
+            ('ฮาร์ดแวร์คอมพิวเตอร์', NULL, 1, 'Computer Hardware', 2),
+            ('หูฟัง', NULL, 1, 'Headphone', 3),
+            ('คีย์บอร์ด', NULL, 1, 'Keyboard', 4),
+            ('จอมอนิเตอร์', NULL, 1, 'Monitor', 5),
+            ('เมาส์', NULL, 1, 'Mouse', 6),
+            ('แผ่นรองเมาส์', NULL, 1, 'Mouse Pad', 7),
+            ('โน้ตบุ๊ค', NULL, 1, 'Notebook', 8),
+            ('ปริ้นเตอร์', NULL, 1, 'Printer', 9),
+            ('ลำโพง', NULL, 1, 'Speaker', 10),
+            ('คอมพิวเตอร์เซ็ต', NULL, 2, 'Computer Set,Computer / PC', 1);
+    END IF;
+END $$;

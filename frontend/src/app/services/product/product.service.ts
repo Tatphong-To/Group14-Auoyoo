@@ -6,9 +6,10 @@ import { environment } from '../../../environments/environment';
 
 export interface ProductFilter {
   category?: string;
-  brand?: string;
+  brand?: string[];
   minPrice?: number;
   maxPrice?: number;
+  keyword?: string;   // เพิ่มใหม่
   page?: number;
   size?: number;
 }
@@ -27,8 +28,10 @@ export class ProductService {
     if (filter.category) {
       params = params.set('category', filter.category);
     }
-    if (filter.brand) {
-      params = params.set('brand', filter.brand);
+    if (filter.brand && filter.brand.length) {
+      for (const b of filter.brand) {
+        params = params.append('brand', b);
+      }
     }
     if (filter.minPrice != null) {
       params = params.set('minPrice', filter.minPrice.toString());
@@ -36,7 +39,21 @@ export class ProductService {
     if (filter.maxPrice != null) {
       params = params.set('maxPrice', filter.maxPrice.toString());
     }
+    if (filter.keyword) {
+      params = params.set('keyword', filter.keyword);   // เพิ่มใหม่ — ปรับชื่อ param ตามที่ backend รับจริง
+    }
 
     return this.http.get<PageResponse<Product>>(this.baseUrl, { params });
+  }
+
+  /** รายละเอียดสินค้าชิ้นเดียว — GET /api/products/:id */
+  getById(id: number): Observable<Product> {
+    return this.http.get<Product>(`${this.baseUrl}/${id}`);
+  }
+
+  /** ดึงหลายสินค้าเพื่อเปรียบเทียบ — GET /api/products/compare?ids=1,2,3 (backend คืนตามลำดับ ids) */
+  compare(ids: number[]): Observable<Product[]> {
+    const params = new HttpParams().set('ids', ids.join(','));
+    return this.http.get<Product[]>(`${this.baseUrl}/compare`, { params });
   }
 }

@@ -1,1 +1,38 @@
-<p>favorites works!</p>
+<section class="fav-page">
+  <h1 class="fav-heading">รายการโปรด</h1>
+
+  <!-- ยังไม่ล็อกอิน -->
+  <div class="fav-empty" *ngIf="!isLoggedIn">
+    <p>เข้าสู่ระบบเพื่อดูและจัดการรายการโปรดของคุณ</p>
+    <button type="button" class="fav-login-btn" (click)="promptLogin()">เข้าสู่ระบบ</button>
+  </div>
+
+  <ng-container *ngIf="isLoggedIn">
+    <!-- แท็บกรองตามหมวดหมู่ -->
+    <div class="fav-tabs" *ngIf="(tabs$ | async) as tabs">
+      <button
+        *ngFor="let tab of tabs"
+        type="button"
+        class="fav-tab"
+        [class.active]="tab === (activeTab$ | async)"
+        (click)="selectTab(tab)">
+        {{ tab }}
+      </button>
+    </div>
+
+    <ng-container *ngIf="(visible$ | async) as items">
+      <p class="fav-sort-note" *ngIf="items.length">เรียงตามที่เพิ่มล่าสุด</p>
+
+      <div class="fav-grid" *ngIf="items.length; else emptyList">
+        <app-product-card *ngFor="let p of items; trackBy: trackById" [product]="p"></app-product-card>
+      </div>
+
+      <ng-template #emptyList>
+        <div class="fav-empty">
+          <p>ยังไม่มีสินค้าในรายการโปรด</p>
+          <a routerLink="/category" class="fav-login-btn">เลือกดูสินค้า</a>
+        </div>
+      </ng-template>
+    </ng-container>
+  </ng-container>
+</section>

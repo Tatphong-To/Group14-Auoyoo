@@ -1,1 +1,53 @@
-<p>recommendations works!</p>
+<section class="rec-page">
+
+  <ng-container [ngSwitch]="mode">
+
+    <!-- โหมดเปรียบเทียบสินค้า -->
+    <ng-container *ngSwitchCase="'compare'">
+      <h1 class="rec-heading">เปรียบเทียบสินค้า</h1>
+
+      <p *ngIf="loading" class="rec-note">กำลังโหลด...</p>
+      <p *ngIf="error" class="rec-error">{{ error }}</p>
+
+      <div class="rec-table-wrap" *ngIf="comparison && !loading">
+        <table class="rec-table" *ngIf="comparison.products.length; else noProducts">
+          <thead>
+            <tr>
+              <th class="rec-attr-col">รายการ</th>
+              <th *ngFor="let p of comparison.products">
+                <div class="rec-prodhead">
+                  <img [src]="p.image || 'images/logo.png'" [alt]="p.productName" width="72" height="72" loading="lazy" />
+                  <span class="rec-prodname">{{ p.productName }}</span>
+                  <span class="rec-prodprice">{{ priceLabel(p) }}</span>
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let attr of comparison.attributes">
+              <th class="rec-attr-col">{{ attr.label }}</th>
+              <td *ngFor="let v of attr.values">{{ v === null || v === '' ? '—' : v }}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <ng-template #noProducts>
+          <p class="rec-note">ไม่พบสินค้าที่จะเปรียบเทียบ</p>
+        </ng-template>
+      </div>
+    </ng-container>
+
+    <!-- โหมดผลการค้นหา (มาจากช่องค้นหาบน navbar ด้วย ?q=) — ยังไม่ได้ทำเต็ม -->
+    <ng-container *ngSwitchCase="'search'">
+      <h1 class="rec-heading">ผลการค้นหา: "{{ searchQuery }}"</h1>
+      <p class="rec-note">หน้าแสดงคำแนะนำ/ผลการค้นหายังไม่ได้พัฒนาส่วนนี้ (stub)</p>
+    </ng-container>
+
+    <!-- ไม่มีพารามิเตอร์ -->
+    <ng-container *ngSwitchDefault>
+      <h1 class="rec-heading">แนะนำ</h1>
+      <p class="rec-note">เลือกสินค้าจากแถบเปรียบเทียบด้านล่าง แล้วกด "เปรียบเทียบ" เพื่อดูตารางเทียบสเปก</p>
+    </ng-container>
+
+  </ng-container>
+</section>
