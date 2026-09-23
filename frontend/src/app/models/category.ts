@@ -1,10 +1,10 @@
 export interface Category {
-  id: number;
   name: string;
-  parentId: number | null;
   icon?: string;
-  expanded?: boolean; 
-  children: Category[];
-  count: number;
+  count?: number;
+  categoryKey?: string;
+  children?: Category[];
+  expanded?: boolean;
+  loadingBrands?: boolean;
   checked?: boolean;
 }

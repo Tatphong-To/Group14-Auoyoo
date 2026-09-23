@@ -1,0 +1,23 @@
+<section class="pd-page">
+  <a routerLink="/category" class="pd-back">← กลับไปหน้าหมวดหมู่</a>
+
+  <p class="pd-stub-note">หน้านี้ยังเป็น stub — โครงหน้ารายละเอียดสินค้าเต็มยังไม่ได้ทำ</p>
+
+  <p *ngIf="loading" class="pd-note">กำลังโหลด...</p>
+  <p *ngIf="error" class="pd-error">{{ error }}</p>
+
+  <div class="pd-body" *ngIf="product && !loading">
+    <img class="pd-image" [src]="product.image || 'images/logo.png'" [alt]="product.productName"
+      width="320" height="320" />
+    <div class="pd-info">
+      <span class="pd-badge">{{ product.category }}</span>
+      <h1 class="pd-name">{{ product.productName }}</h1>
+      <p class="pd-brand" *ngIf="product.brand">แบรนด์: {{ product.brand }}</p>
+      <p class="pd-spec" *ngIf="product.specification">{{ product.specification }}</p>
+      <p class="pd-price">{{ price }}</p>
+      <a class="pd-source-link" *ngIf="product.url" [href]="product.url" target="_blank" rel="noopener">
+        ดูที่ร้านค้าต้นทาง →
+      </a>
+    </div>
+  </div>
+</section>

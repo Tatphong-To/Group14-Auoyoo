@@ -87,6 +87,13 @@
   &.sub {
     &.expandable { font-weight: 500; }
     .chevron { margin-left: auto; font-size: 12px; }
+    .loading { margin-left: auto; font-size: 12px; color: #9ca3af; }
+
+    &.active {
+      background: #e6ecff;
+      color: #1e3a8a;
+      font-weight: 600;
+    }
   }
 
   &.checkbox-row {

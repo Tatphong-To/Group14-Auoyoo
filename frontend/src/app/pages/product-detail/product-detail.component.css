@@ -1,0 +1,83 @@
+.pd-page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 32px 24px 96px;
+}
+
+.pd-back {
+  font-size: 13px;
+  color: #1e3a8a;
+  text-decoration: none;
+}
+
+.pd-stub-note {
+  margin: 12px 0 24px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fef9c3;
+  color: #854d0e;
+  font-size: 13px;
+}
+
+.pd-note {
+  color: #6b7280;
+}
+
+.pd-error {
+  color: #dc2626;
+}
+
+.pd-body {
+  display: flex;
+  gap: 32px;
+  flex-wrap: wrap;
+}
+
+.pd-image {
+  width: 320px;
+  height: 320px;
+  object-fit: contain;
+  background: #f3f4f6;
+  border-radius: 12px;
+}
+
+.pd-info {
+  flex: 1;
+  min-width: 260px;
+}
+
+.pd-badge {
+  display: inline-block;
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  font-size: 11px;
+  padding: 2px 10px;
+  color: #374151;
+}
+
+.pd-name {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1e3a8a;
+  margin: 10px 0;
+}
+
+.pd-brand,
+.pd-spec {
+  font-size: 14px;
+  color: #4b5563;
+  margin: 6px 0;
+}
+
+.pd-price {
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+  margin: 16px 0;
+}
+
+.pd-source-link {
+  font-size: 14px;
+  color: #1e3a8a;
+}

@@ -1,6 +1,5 @@
 package com.itproject.backend.controller;
 
-import com.itproject.backend.dto.CategorySummary;
 import com.itproject.backend.dto.ProductResponse;
 import com.itproject.backend.service.ProductService;
 import org.springframework.data.domain.Page;
@@ -23,11 +22,12 @@ public class ProductController {
     @GetMapping("/products")
     public Page<ProductResponse> getProducts(
             @RequestParam(required = false) String category,
-            @RequestParam(required = false) String brand,
+            @RequestParam(required = false) List<String> brand,
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(required = false) String keyword,
             Pageable pageable) {
-        return productService.getProducts(category, brand, minPrice, maxPrice, pageable);
+        return productService.getProducts(category, brand, minPrice, maxPrice, keyword, pageable);
     }
 
     @GetMapping("/products/search")
@@ -45,11 +45,6 @@ public class ProductController {
     @GetMapping("/products/{id}")
     public ProductResponse getById(@PathVariable Integer id) {
         return productService.getProductById(id);
-    }
-
-    @GetMapping("/categories")
-    public List<CategorySummary> getCategories() {
-        return productService.getCategorySummary();
     }
 
     @GetMapping("/brands")

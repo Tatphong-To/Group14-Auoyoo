@@ -1,13 +1,38 @@
 <div class="price-range">
   <div class="slider-track">
-    <div class="slider-fill" [style.left.%]="minPercent" [style.right.%]="100 - maxPercent"></div>
-    <input type="range" [min]="floor" [max]="ceiling" [(ngModel)]="minPrice" (input)="onMinSlide()" />
-    <input type="range" [min]="floor" [max]="ceiling" [(ngModel)]="maxPrice" (input)="onMaxSlide()" />
+    <div
+      class="slider-fill"
+      [style.transform]="fillTransform"
+      [style.width]="fillWidth">
+    </div>
+
+    <input
+      type="range"
+      [min]="floor"
+      [max]="ceiling"
+      [(ngModel)]="minPrice"
+      (input)="onMinSlide()"
+      (mousedown)="setActive('min')"
+      (touchstart)="setActive('min')"
+      (mouseup)="clearActive()"
+      (touchend)="clearActive()"
+      [style.zIndex]="activeThumb === 'min' ? 5 : 3" />
+
+    <input
+      type="range"
+      [min]="floor"
+      [max]="ceiling"
+      [(ngModel)]="maxPrice"
+      (input)="onMaxSlide()"
+      (mousedown)="setActive('max')"
+      (touchstart)="setActive('max')"
+      (mouseup)="clearActive()"
+      (touchend)="clearActive()"
+      [style.zIndex]="activeThumb === 'max' ? 5 : 3" />
   </div>
 
   <div class="price-inputs">
     <div class="price-field">
-      <span class="price-label">ราคาต่ำสุด</span>
       <input
         type="number"
         [(ngModel)]="minPrice"
@@ -17,7 +42,6 @@
     </div>
     <span class="dash">-</span>
     <div class="price-field">
-      <span class="price-label">ราคาสูงสุด</span>
       <input
         type="number"
         [(ngModel)]="maxPrice"

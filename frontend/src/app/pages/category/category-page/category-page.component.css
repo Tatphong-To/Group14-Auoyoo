@@ -3,7 +3,7 @@
   gap: 24px;
   padding: 24px;
   align-items: flex-start;
-  background: #fdfbf3; 
+  background: #fdfbf3;
 }
 
 .sidebar {
@@ -13,22 +13,22 @@
   border: 1px solid #eee6d8;
   border-radius: 12px;
   padding: 16px;
+}
 
-  h3 {
-    font-size: 15px;
-    font-weight: 700;
-    margin: 0 0 12px;
-    color: #1e3a8a;
-  }
+.sidebar h3 {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 12px;
+  color: #1e3a8a;
 }
 
 * {
-  box-sizing: border-box; 
+  box-sizing: border-box;
 }
 
 .content {
   flex: 1;
-  min-width: 0; 
+  min-width: 0;
 }
 
 .grid {
@@ -38,31 +38,45 @@
   width: 100%;
 }
 
+/* Skeleton ที่ใช้แทนกริดสินค้าระหว่างโหลด กันหน้ายุบ-ขยายตอนลากสไลเดอร์ */
+.product-card-skeleton {
+  aspect-ratio: 3 / 4;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #f0f0eb 25%, #e5e5df 50%, #f0f0eb 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 .pagination {
   display: flex;
   justify-content: center;
   gap: 6px;
   margin-top: 24px;
+}
 
-  button {
-    border: 1px solid #d1d5db;
-    background: #fff;
-    border-radius: 6px;
-    padding: 6px 10px;
-    cursor: pointer;
-    font-size: 13px;
+.pagination button {
+  border: 1px solid #d1d5db;
+  background: #fff;
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 13px;
+}
 
-    &.active {
-      background: #1e3a8a;
-      color: #fff;
-      border-color: #1e3a8a;
-    }
+.pagination button.active {
+  background: #1e3a8a;
+  color: #fff;
+  border-color: #1e3a8a;
+}
 
-    &:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-  }
+.pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 @media (max-width: 900px) {
@@ -71,7 +85,7 @@
   }
 }
 
-/* ===== Hero banner: เพิ่มต่อท้ายไฟล์ category-page.component.scss เดิม ===== */
+/* ===== Hero banner ===== */
 
 .hero-wrap {
   position: relative;
@@ -103,14 +117,14 @@
   color: #1e3a8a;
   margin: 0;
   line-height: 1;
-  z-index: 3;             
+  z-index: 3;
   white-space: nowrap;
   pointer-events: none;
 }
 
 .hero-search-section {
   position: relative;
-  z-index: 2;               
+  z-index: 2;
   background: #fff;
   border-radius: 24px 24px 0 0;
   margin-top: -90px;
@@ -121,6 +135,7 @@
   gap: 24px;
   box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.04);
 }
+
 .hero-caption {
   font-size: 22px;
   font-weight: 700;
@@ -138,24 +153,6 @@
   border-radius: 999px;
   padding: 6px 6px 6px 20px;
   gap: 8px;
-
-  input {
-    flex: 1;
-    border: none;
-    outline: none;
-    font-size: 14px;
-  }
-
-  button {
-    border: none;
-    background: #1e3a8a;
-    color: #fff;
-    border-radius: 999px;
-    padding: 10px 24px;
-    font-size: 13px;
-    cursor: pointer;
-    white-space: nowrap;
-  }
 }
 
 .hero-search-box input {
@@ -170,9 +167,10 @@
   background: #1e3a8a;
   color: #fff;
   border-radius: 999px;
-  padding: 8px 20px;
+  padding: 10px 24px;
   font-size: 13px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 @media (max-width: 700px) {

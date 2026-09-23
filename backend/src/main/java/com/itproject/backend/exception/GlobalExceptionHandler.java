@@ -1,8 +1,10 @@
 package com.itproject.backend.exception;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -10,10 +12,11 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     // 404 - หาสินค้าไม่เจอ
     @ExceptionHandler(ProductNotFoundException.class)
@@ -37,18 +40,35 @@ public class GlobalExceptionHandler {
                 "Missing required parameter: " + ex.getParameterName());
     }
 
-    // 400 - @Valid ไม่ผ่าน เช่น password สั้นไป, email ผิดรูปแบบ, username ไม่ครบ
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Object> handleValidation(MethodArgumentNotValidException ex) {
+    // 400 - ?sort= ชี้ไป field ที่ไม่มีจริงบน entity เช่น ?sort=bogus,asc
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<Object> handleBadProperty(PropertyReferenceException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request",
+                "Invalid sort/filter property: " + ex.getPropertyName());
+    }
+
+    // 400 - @Valid @RequestBody ไม่ผ่าน เช่น POST /api/favorites โดยไม่มี productId
+    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
+    public ResponseEntity<Object> handleBodyValidation(
+            org.springframework.web.bind.MethodArgumentNotValidException ex) {
         String message = ex.getBindingResult().getFieldErrors().stream()
-                .map(err -> err.getField() + ": " + err.getDefaultMessage())
-                .collect(Collectors.joining(", "));
+                .map(fe -> fe.getField() + " " + fe.getDefaultMessage())
+                .findFirst()
+                .orElse("Request body validation failed");
         return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request", message);
     }
 
-    // 500 - catch-all กันโชว์ stack trace ดิบออกไปหา client
+    // 400 - request body อ่านไม่ได้ (JSON พัง / body ว่างตอนที่ต้องมี)
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<Object> handleUnreadableBody(
+            org.springframework.http.converter.HttpMessageNotReadableException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request", "Malformed or missing request body");
+    }
+
+    // 500 - catch-all กันโชว์ stack trace ดิบออกไปหา client แต่ยัง log ไว้ฝั่ง server
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Object> handleGeneric(Exception ex) {
+        log.error("Unhandled exception reached generic handler", ex);
         return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error",
                 "Something went wrong. Please try again later.");
     }

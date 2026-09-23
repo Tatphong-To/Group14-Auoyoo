@@ -1,7 +1,13 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Category } from '../../../models/category';
 import { FormsModule } from '@angular/forms';
+import { Category } from '../../../models/category';
+import { CategoryService } from '../../../services/category/category.service';
+
+export interface BrandToggleEvent {
+  brand: string;
+  checked: boolean;
+}
 
 @Component({
   selector: 'app-category-tree',
@@ -12,27 +18,76 @@ import { FormsModule } from '@angular/forms';
 })
 export class CategoryTreeComponent {
   @Input() categories: Category[] = [];
-  @Input() selectedNames: Set<string> = new Set();
-  @Output() toggle = new EventEmitter<string>();
+  @Input() selectedCategoryKey: string | null = null;
 
-  isSelected(name: string): boolean {
-    return this.selectedNames.has(name);
-  }
+  @Output() categorySelect = new EventEmitter<string | null>();
+  @Output() brandToggle = new EventEmitter<BrandToggleEvent>();
+
+  constructor(private categoryService: CategoryService) {}
 
   hasChildren(node: Category): boolean {
     return !!node.children && node.children.length > 0;
   }
 
-  toggleExpand(node: Category): void {
+  isSelected(node: Category): boolean {
+    return !!node.categoryKey && node.categoryKey === this.selectedCategoryKey;
+  }
+
+  toggleGroup(node: Category): void {
     node.expanded = !node.expanded;
   }
 
-  onToggle(name: string): void {
-    this.toggle.emit(name);
+  // depth 0: กลุ่มหลัก เช่น "อุปกรณ์ทั้งหมด" / "คอมพิวเตอร์เซ็ต"
+  // "อุปกรณ์ทั้งหมด" ไม่ผูกกับ category จริงใน DB (categoryKey เป็น null/undefined)
+  // คลิกครั้งเดียวต้องทำ 2 อย่าง:
+  //   1) toggle expand/collapse ของตัวเอง (^ / v) เหมือนหมวดอื่น
+  //   2) reset หมวดย่อย/แบรนด์ที่เปิดหรือติ๊กค้างทั้งต้นไม้ กลับ default
+  onRootClick(node: Category): void {
+    // ต้องอ่านสถานะ expand เดิมก่อน เพราะ resetTreeViewState() จะ set expanded=false ให้ทุก node
+    const willExpand = !node.expanded;
+    this.resetTreeViewState(this.categories);
+    node.expanded = willExpand;
+    this.categorySelect.emit(node.categoryKey ?? null);
   }
 
-  onLeafToggle(node: Category): void {
-    // ส่งชื่อแบรนด์ที่ถูกติ๊ก/ยกเลิกติ๊กออกไป
-    this.toggle.emit(node.name);
+  // view-state (expanded / checked / loadingBrands) ถูกเก็บเป็น property บน object ของ node โดยตรง
+  // ถ้าไม่ล้างแบบ recursive มันจะค้างอยู่ใต้ subtree ที่ถูกยุบ แล้วโผล่กลับมาเมื่อกางใหม่
+  private resetTreeViewState(nodes: Category[]): void {
+    for (const n of nodes) {
+      n.expanded = false;
+      n.checked = false;
+      n.loadingBrands = false;
+      if (n.children && n.children.length) {
+        this.resetTreeViewState(n.children);
+      }
+    }
+  }
+
+  // depth 1: หมวดหมู่จริงที่มี categoryKey ตรงกับ products.category
+  onCategoryClick(node: Category): void {
+    node.expanded = !node.expanded;
+
+    if (node.expanded && node.categoryKey && !this.hasChildren(node) && !node.loadingBrands) {
+      node.loadingBrands = true;
+      this.categoryService.getBrands(node.categoryKey).subscribe({
+        next: brands => {
+          node.children = brands.map(b => ({ name: b.brand, count: b.count, checked: false }));
+          node.loadingBrands = false;
+        },
+        error: () => {
+          node.loadingBrands = false;
+        }
+      });
+    }
+
+    if (node.categoryKey) {
+      // สำคัญ: emit categoryKey (ค่าอังกฤษ) ไม่ใช่ node.name (ชื่อไทยที่โชว์ใน UI)
+      // เพราะ product search API เทียบตรงกับ products.category
+      this.categorySelect.emit(node.categoryKey);
+    }
+  }
+
+  onBrandChange(node: Category): void {
+    this.brandToggle.emit({ brand: node.name, checked: !!node.checked });
   }
 }

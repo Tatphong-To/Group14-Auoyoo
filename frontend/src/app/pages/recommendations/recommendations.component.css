@@ -1,0 +1,73 @@
+.rec-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 24px 96px;
+}
+
+.rec-heading {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1e3a8a;
+  margin: 0 0 20px;
+}
+
+.rec-note {
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.rec-error {
+  color: #dc2626;
+  font-size: 14px;
+}
+
+.rec-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+
+.rec-table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 640px;
+  font-size: 13px;
+}
+
+.rec-table th,
+.rec-table td {
+  border: 1px solid #e5e7eb;
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.rec-table thead th {
+  background: #f9fafb;
+}
+
+.rec-attr-col {
+  width: 160px;
+  background: #f9fafb;
+  font-weight: 600;
+  color: #374151;
+  position: sticky;
+  left: 0;
+}
+
+.rec-prodhead {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 160px;
+}
+
+.rec-prodname {
+  font-weight: 600;
+  color: #1e3a8a;
+}
+
+.rec-prodprice {
+  font-weight: 700;
+  color: #111827;
+}

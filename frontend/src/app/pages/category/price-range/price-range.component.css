@@ -1,7 +1,7 @@
 .slider-track {
   position: relative;
   height: 4px;
-  background: #d1d5db;   
+  background: #d1d5db;
   border-radius: 999px;
   margin: 24px 4px;
 }
@@ -9,10 +9,13 @@
 .slider-fill {
   position: absolute;
   top: 0;
+  left: 0;
   height: 100%;
+  width: 0;
   background: #7f1d1d;
   border-radius: 999px;
   pointer-events: none;
+  will-change: transform, width;
 }
 
 .slider-track input[type='range'] {
@@ -24,43 +27,43 @@
   transform: translateY(-50%);
   -webkit-appearance: none;
   appearance: none;
-  background: transparent;   
-  pointer-events: none;      
+  background: transparent;
+  pointer-events: none;
+}
 
+.slider-track input[type='range']::-webkit-slider-runnable-track {
+  background: transparent;
+  height: 4px;
+}
 
-  &::-webkit-slider-runnable-track {
-    background: transparent;
-    height: 4px;
-  }
-  &::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    pointer-events: all;     
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: #7f1d1d;
-    border: 2px solid #fff;
-    box-shadow: 0 0 0 1px #7f1d1d;
-    cursor: pointer;
-    margin-top: 0;
-  }
+.slider-track input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  pointer-events: all;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #7f1d1d;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #7f1d1d;
+  cursor: pointer;
+  margin-top: 0;
+}
 
+.slider-track input[type='range']::-moz-range-track {
+  background: transparent;
+  height: 4px;
+  border: none;
+}
 
-  &::-moz-range-track {
-    background: transparent;
-    height: 4px;
-    border: none;
-  }
-  &::-moz-range-thumb {
-    pointer-events: all;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: #7f1d1d;
-    border: 2px solid #fff;
-    box-shadow: 0 0 0 1px #7f1d1d;
-    cursor: pointer;
-  }
+.slider-track input[type='range']::-moz-range-thumb {
+  pointer-events: all;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #7f1d1d;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px #7f1d1d;
+  cursor: pointer;
 }
 
 .price-inputs {
@@ -78,26 +81,26 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
 
-  .price-label {
-    font-size: 11px;
-    color: #9ca3af;
-    white-space: nowrap;
-  }
+.price-field .price-label {
+  font-size: 11px;
+  color: #9ca3af;
+  white-space: nowrap;
+}
 
-  input[type='number'] {
-    width: 100%;
-    border: none;
-    outline: none;
-    font-size: 13px;
-    -moz-appearance: textfield;
+.price-field input[type='number'] {
+  width: 100%;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  -moz-appearance: textfield;
+}
 
-    &::-webkit-outer-spin-button,
-    &::-webkit-inner-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
-    }
-  }
+.price-field input[type='number']::-webkit-outer-spin-button,
+.price-field input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .dash {

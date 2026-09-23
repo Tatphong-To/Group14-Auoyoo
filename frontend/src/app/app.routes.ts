@@ -4,6 +4,7 @@ import { RecommendationsComponent } from './pages/recommendations/recommendation
 import { FavoritesComponent } from './pages/favorites/favorites.component';
 import { LoginComponent } from './pages/login/login.component';
 import { CategoryPageComponent } from './pages/category/category-page/category-page.component';
+import { ProductDetailComponent } from './pages/product-detail/product-detail.component';
 
 export const routes: Routes = [
   { path: '', component: HomeComponent },
@@ -12,4 +13,5 @@ export const routes: Routes = [
   { path: 'favorites', component: FavoritesComponent },
   { path: 'login', component: LoginComponent },
   { path: 'category/:slug', component: CategoryPageComponent },
+  { path: 'products/:id', component: ProductDetailComponent },
 ];
