@@ -2,6 +2,7 @@ package com.itproject.backend.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -9,6 +10,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -33,6 +35,15 @@ public class GlobalExceptionHandler {
             org.springframework.web.bind.MissingServletRequestParameterException ex) {
         return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request",
                 "Missing required parameter: " + ex.getParameterName());
+    }
+
+    // 400 - @Valid ไม่ผ่าน เช่น password สั้นไป, email ผิดรูปแบบ, username ไม่ครบ
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Object> handleValidation(MethodArgumentNotValidException ex) {
+        String message = ex.getBindingResult().getFieldErrors().stream()
+                .map(err -> err.getField() + ": " + err.getDefaultMessage())
+                .collect(Collectors.joining(", "));
+        return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request", message);
     }
 
     // 500 - catch-all กันโชว์ stack trace ดิบออกไปหา client
