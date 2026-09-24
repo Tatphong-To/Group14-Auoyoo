@@ -65,6 +65,13 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request", "Malformed or missing request body");
     }
 
+    // 503 - Ollama ไม่ตอบ/timeout/response ผิดรูปแบบ
+    @ExceptionHandler(LlmUnavailableException.class)
+    public ResponseEntity<Object> handleLlmUnavailable(LlmUnavailableException ex) {
+        log.error("LLM service unavailable", ex);
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable", "บริการ AI ไม่พร้อมใช้งาน");
+    }
+
     // 500 - catch-all กันโชว์ stack trace ดิบออกไปหา client แต่ยัง log ไว้ฝั่ง server
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Object> handleGeneric(Exception ex) {

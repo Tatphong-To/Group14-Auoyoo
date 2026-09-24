@@ -71,3 +71,207 @@
   font-weight: 700;
   color: #111827;
 }
+
+/* ---- AI แนะนำสินค้า (chat) ---- */
+
+.ai-breadcrumb {
+  color: #6b7280;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.ai-heading {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1e3a8a;
+  margin: 0 0 16px;
+}
+
+.ai-panel {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(30, 58, 138, 0.08);
+  overflow: hidden;
+}
+
+.ai-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 48px 24px 32px;
+  gap: 8px;
+}
+
+.ai-robot-placeholder {
+  width: 72px;
+  height: 72px;
+  border-radius: 999px;
+  background: #eef2ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.ai-welcome h2 {
+  color: #1e3a8a;
+  font-size: 18px;
+  margin: 0;
+}
+
+.ai-welcome p {
+  color: #6b7280;
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+
+.ai-auto-btn {
+  background: #1e3a8a;
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 10px 24px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.ai-auto-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ai-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 8px 24px 24px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.ai-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ai-msg-user {
+  flex-direction: row-reverse;
+}
+
+.ai-avatar {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: #eef2ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.ai-avatar-user {
+  background: #1e3a8a;
+}
+
+.ai-bubble {
+  max-width: 70%;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+
+.ai-msg-user .ai-bubble {
+  background: #1e3a8a;
+  color: #fff;
+  border-color: #1e3a8a;
+}
+
+.ai-bubble p {
+  margin: 0;
+  font-size: 14px;
+  white-space: pre-line;
+}
+
+.ai-typing {
+  color: #6b7280;
+  font-style: italic;
+}
+
+.ai-products {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.ai-quota-blocked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  color: #dc2626;
+  font-size: 14px;
+  text-align: center;
+}
+
+.ai-quota-blocked button {
+  background: #1e3a8a;
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 8px 20px;
+  cursor: pointer;
+}
+
+.ai-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #1e3a8a;
+  padding: 14px 20px;
+}
+
+.ai-input-row input {
+  flex: 1;
+  border: none;
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-size: 14px;
+  outline: none;
+}
+
+.ai-input-row input:disabled {
+  opacity: 0.7;
+}
+
+.ai-send-btn {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: none;
+  background: #fff;
+  color: #1e3a8a;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.ai-send-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ai-quota-note {
+  text-align: right;
+  color: #9ca3af;
+  font-size: 12px;
+  padding: 6px 20px 12px;
+  margin: 0;
+}

@@ -43,10 +43,64 @@
       <p class="rec-note">หน้าแสดงคำแนะนำ/ผลการค้นหายังไม่ได้พัฒนาส่วนนี้ (stub)</p>
     </ng-container>
 
-    <!-- ไม่มีพารามิเตอร์ -->
+    <!-- ไม่มีพารามิเตอร์ — AI แนะนำสินค้า (chat) -->
     <ng-container *ngSwitchDefault>
-      <h1 class="rec-heading">แนะนำ</h1>
-      <p class="rec-note">เลือกสินค้าจากแถบเปรียบเทียบด้านล่าง แล้วกด "เปรียบเทียบ" เพื่อดูตารางเทียบสเปก</p>
+      <div class="ai-page">
+        <div class="ai-breadcrumb">หน้าหลัก / ระบบแนะนำ</div>
+        <h1 class="ai-heading">ค้นหาอุปกรณ์ที่ตรงใจมากที่สุด</h1>
+
+        <div class="ai-panel">
+
+          <!-- welcome (โชว์เฉพาะตอนยังไม่มีข้อความในแชทเลย นอกจากบอทเริ่มต้น) -->
+          <div class="ai-welcome" *ngIf="chatMessages.length <= 1">
+            <div class="ai-robot-placeholder">🤖</div>
+            <h2>คุณกำลังหาอุปกรณ์ที่ใช่อยู่หรอ??</h2>
+            <p>สวัสดีจ้า วันนี้อยากได้อุปกรณ์แบบไหน พิมพ์บอกความต้องการ หรือให้เราแนะนำอัตโนมัติก็ได้</p>
+            <button type="button" class="ai-auto-btn" [disabled]="chatLoading || !canUseAi()" (click)="autoRecommend()">
+              แนะนำอัตโนมัติ
+            </button>
+          </div>
+
+          <!-- บทสนทนา -->
+          <div class="ai-chat">
+            <div class="ai-msg" *ngFor="let m of chatMessages" [class.ai-msg-user]="m.role === 'user'">
+              <div class="ai-avatar" [class.ai-avatar-user]="m.role === 'user'">
+                {{ m.role === 'user' ? '🧑' : '🤖' }}
+              </div>
+              <div class="ai-bubble">
+                <p *ngIf="m.text">{{ m.text }}</p>
+                <div class="ai-products" *ngIf="m.products?.length">
+                  <app-product-card *ngFor="let p of m.products" [product]="p"></app-product-card>
+                </div>
+              </div>
+            </div>
+
+            <div class="ai-msg" *ngIf="chatLoading">
+              <div class="ai-avatar">🤖</div>
+              <div class="ai-bubble"><p class="ai-typing">AI กำลังคิด...</p></div>
+            </div>
+          </div>
+
+          <!-- แจ้ง guest quota หมด -->
+          <div class="ai-quota-blocked" *ngIf="!isLoggedIn && guestRemaining <= 0">
+            <p>คุณใช้งานฟรีครบ {{ guestQuotaMax }} ครั้งแล้ว เข้าสู่ระบบเพื่อใช้งานต่อ</p>
+            <button type="button" (click)="requireLoginForAi()">เข้าสู่ระบบ</button>
+          </div>
+
+          <!-- ช่องพิมพ์ -->
+          <div class="ai-input-row">
+            <input type="text" [(ngModel)]="chatInput" name="chatInput"
+              placeholder="พิมพ์เงื่อนไขที่ต้องการ เช่น งบไม่เกิน 50,000 บาท แบรนด์ HP และมี RAM เกิน 16"
+              [disabled]="chatLoading || (!isLoggedIn && guestRemaining <= 0)"
+              (keyup.enter)="sendQuery()" />
+            <button type="button" class="ai-send-btn"
+              [disabled]="chatLoading || !chatInput.trim() || (!isLoggedIn && guestRemaining <= 0)"
+              (click)="sendQuery()">➤</button>
+          </div>
+
+          <p class="ai-quota-note" *ngIf="!isLoggedIn && guestRemaining > 0">เหลือ {{ guestRemaining }}/{{ guestQuotaMax }} ครั้ง</p>
+        </div>
+      </div>
     </ng-container>
 
   </ng-container>

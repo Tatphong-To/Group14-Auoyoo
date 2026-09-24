@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 interface AuthResponse {
@@ -12,6 +12,9 @@ interface AuthResponse {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly apiUrl = `${environment.apiUrl}/auth`;
+
+  private readonly loggedInSubject = new BehaviorSubject<boolean>(this.isLoggedIn());
+  readonly loggedIn$ = this.loggedInSubject.asObservable();
 
   constructor(private http: HttpClient) {}
 
@@ -32,6 +35,7 @@ export class AuthService {
   logout(): void {
     localStorage.removeItem('token');
     localStorage.removeItem('username');
+    this.loggedInSubject.next(false);
   }
 
   getToken(): string | null {
@@ -49,5 +53,6 @@ export class AuthService {
   private saveSession(res: AuthResponse): void {
     localStorage.setItem('token', res.token);
     localStorage.setItem('username', res.username);
+    this.loggedInSubject.next(true);
   }
 }
