@@ -1,8 +1,21 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { ProductService } from '../../services/product/product.service';
+import { ProductCardComponent } from '../category/product-card/product-card.component';
+import { RecommendService, RecommendationResponse } from '../../services/recommend/recommend.service';
+import { AuthService } from '../../services/authen/auth.service';
+import { AuthModalService } from '../../services/auth-modal/auth-modal.service';
 import { Product } from '../../models/product';
+
+/** ข้อความหนึ่งรายการในแชท AI แนะนำสินค้า (โหมด default ของหน้านี้) */
+export interface ChatMessage {
+  role: 'bot' | 'user';
+  text?: string;
+  products?: Product[];
+}
 
 /** หนึ่งแถวของตารางเปรียบเทียบ — values เรียงตรงกับ products[] แบบ index-by-index */
 export interface CompareAttribute {
@@ -20,11 +33,11 @@ export interface ComparisonData {
 @Component({
   selector: 'app-recommendations',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule, ProductCardComponent],
   templateUrl: './recommendations.component.html',
   styleUrl: './recommendations.component.css'
 })
-export class RecommendationsComponent implements OnInit {
+export class RecommendationsComponent implements OnInit, OnDestroy {
   mode: 'compare' | 'search' | 'empty' = 'empty';
   searchQuery = '';
   loading = false;
@@ -32,9 +45,31 @@ export class RecommendationsComponent implements OnInit {
 
   comparison: ComparisonData | null = null;
 
-  constructor(private route: ActivatedRoute, private productService: ProductService) {}
+  // ---- AI แนะนำสินค้า (mode default / 'empty') ----
+  private readonly GUEST_QUOTA_KEY = 'aiGuestQuotaUsed';
+  readonly guestQuotaMax = 5;
+
+  chatMessages: ChatMessage[] = [];
+  chatInput = '';
+  chatLoading = false;
+  isLoggedIn = false;
+  guestRemaining = this.guestQuotaMax;
+
+  private authSub?: Subscription;
+
+  constructor(
+    private route: ActivatedRoute,
+    private productService: ProductService,
+    private recommendService: RecommendService,
+    private authService: AuthService,
+    private authModal: AuthModalService
+  ) {}
 
   ngOnInit(): void {
+    this.isLoggedIn = this.authService.isLoggedIn();
+    this.authSub = this.authService.loggedIn$.subscribe(loggedIn => this.isLoggedIn = loggedIn);
+    this.guestRemaining = this.computeGuestRemaining();
+
     this.route.queryParams.subscribe(params => {
       const idsRaw = (params['ids'] ?? '').toString().trim();
       const q = (params['q'] ?? '').toString().trim();
@@ -48,8 +83,13 @@ export class RecommendationsComponent implements OnInit {
         this.searchQuery = q;
       } else {
         this.mode = 'empty';
+        this.initChat();
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    this.authSub?.unsubscribe();
   }
 
   private loadComparison(ids: number[]): void {
@@ -107,5 +147,109 @@ export class RecommendationsComponent implements OnInit {
   priceLabel(p: Product): string {
     const value = p.priceMin ?? p.priceMax ?? 0;
     return `฿${value.toLocaleString('th-TH')}`;
+  }
+
+  // ---- AI แนะนำสินค้า ----
+
+  private initChat(): void {
+    if (this.chatMessages.length > 0) {
+      return;
+    }
+    this.chatMessages.push({
+      role: 'bot',
+      text: 'สวัสดีครับ วันนี้อยากได้อุปกรณ์แบบไหนครับ ลองพิมพ์บอกความต้องการ หรือกด "แนะนำอัตโนมัติ" ได้เลย'
+    });
+  }
+
+  canUseAi(): boolean {
+    return this.isLoggedIn || this.guestRemaining > 0;
+  }
+
+  sendQuery(): void {
+    const text = this.chatInput.trim();
+    if (!text || this.chatLoading) {
+      return;
+    }
+    if (!this.canUseAi()) {
+      this.requireLoginForAi();
+      return;
+    }
+    this.chatMessages.push({ role: 'user', text });
+    this.chatInput = '';
+    this.chatLoading = true;
+    this.recommendService.query(text).subscribe({
+      next: res => this.handleAiResponse(res),
+      error: () => this.handleAiError()
+    });
+  }
+
+  autoRecommend(): void {
+    if (this.chatLoading) {
+      return;
+    }
+    if (!this.canUseAi()) {
+      this.requireLoginForAi();
+      return;
+    }
+    this.chatMessages.push({ role: 'user', text: 'แนะนำอัตโนมัติ' });
+    this.chatLoading = true;
+    this.recommendService.getAuto().subscribe({
+      next: res => this.handleAiResponse(res),
+      error: () => this.handleAiError()
+    });
+  }
+
+  requireLoginForAi(): void {
+    this.authModal.open('login', { reason: 'เข้าสู่ระบบเพื่อใช้งาน AI แนะนำสินค้าต่อ' });
+  }
+
+  private handleAiResponse(res: RecommendationResponse): void {
+    this.chatLoading = false;
+    this.recordGuestUsage();
+
+    if (!res.understood) {
+      this.chatMessages.push({ role: 'bot', text: res.message ?? 'ไม่เข้าใจคำขอ กรุณาระบุประเภทสินค้า' });
+      return;
+    }
+    this.chatMessages.push({ role: 'bot', text: res.narration ?? '', products: res.products });
+  }
+
+  private handleAiError(): void {
+    this.chatLoading = false;
+    this.chatMessages.push({
+      role: 'bot',
+      text: 'บริการ AI ไม่พร้อมใช้งาน กรุณาตรวจสอบว่า Ollama กำลังทำงานอยู่ หรือลองใหม่อีกครั้ง'
+    });
+  }
+
+  private recordGuestUsage(): void {
+    if (this.isLoggedIn) {
+      return;
+    }
+    const used = this.readGuestUsed() + 1;
+    this.writeGuestUsed(used);
+    this.guestRemaining = Math.max(0, this.guestQuotaMax - used);
+  }
+
+  private computeGuestRemaining(): number {
+    return Math.max(0, this.guestQuotaMax - this.readGuestUsed());
+  }
+
+  private readGuestUsed(): number {
+    try {
+      const raw = localStorage.getItem(this.GUEST_QUOTA_KEY);
+      const n = raw ? parseInt(raw, 10) : 0;
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  private writeGuestUsed(used: number): void {
+    try {
+      localStorage.setItem(this.GUEST_QUOTA_KEY, String(used));
+    } catch {
+      /* storage เต็ม/ปิดใช้งาน — ปล่อยผ่าน ยังทำงานใน memory ได้ */
+    }
   }
 }

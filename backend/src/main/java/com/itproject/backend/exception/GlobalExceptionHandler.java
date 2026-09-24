@@ -89,6 +89,13 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.TOO_MANY_REQUESTS, "Too Many Requests", ex.getMessage());
     }
 
+    // 503 - Ollama ไม่ตอบ/timeout/response ผิดรูปแบบ
+    @ExceptionHandler(LlmUnavailableException.class)
+    public ResponseEntity<Object> handleLlmUnavailable(LlmUnavailableException ex) {
+        log.error("LLM service unavailable", ex);
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable", "บริการ AI ไม่พร้อมใช้งาน");
+    }
+
     // 404 - ไม่มี controller/static resource ไหน match path นี้เลย (เช่น เรียกผิด path, หรือ JVM ที่รันอยู่
     // ยังไม่มี controller ตัวนั้นเพราะ build เก่าค้าง) ต้องมี handler เฉพาะให้ exception นี้ตรง ๆ
     // ไม่งั้น @ExceptionHandler(Exception.class) (catch-all ด้านล่าง) จะรับไปแทนและตอบ 500 ทำให้สาเหตุจริง (404) ถูกซ่อน

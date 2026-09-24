@@ -25,6 +25,24 @@ cd backend
 | DELETE | `/api/products/{id}` | ลบสินค้า (ใช้ตอนข้อมูลผิดพลาด) |
 | GET | `/api/categories` | 12 หมวด + จำนวนสินค้าต่อหมวด |
 | GET | `/api/brands?category=` | รายชื่อแบรนด์ในหมวดนั้น |
+| POST | `/api/recommend/query` | AI แนะนำสินค้าจากข้อความ `{ "message": "..." }` |
+| GET | `/api/recommend/auto` | AI แนะนำอัตโนมัติ (ล็อกอิน = ตามหมวดที่กดถูกใจ, ไม่ล็อกอิน = สินค้าใหม่ล่าสุด) |
+| GET | `/api/recommend/compare-explain?ids=1,2` | AI อธิบายผลเปรียบเทียบสินค้า |
+
+## AI แนะนำสินค้า (Ollama)
+
+ฟีเจอร์ `/api/recommend/*` ใช้ LLM ที่รันในเครื่องผ่าน [Ollama](https://ollama.com)
+backend สตาร์ทได้ตามปกติแม้ไม่มี Ollama — แค่ endpoint กลุ่มนี้จะตอบ `503 บริการ AI ไม่พร้อมใช้งาน`
+
+1. ติดตั้ง Ollama แล้วเปิดให้ทำงาน (ค่าเริ่มต้นฟังที่ `http://localhost:11434`)
+2. ดึงโมเดล: `ollama pull qwen2.5:7b`
+3. (ไม่บังคับ) override ผ่าน environment variable / `.env`:
+
+| ตัวแปร | ค่าเริ่มต้น |
+|---|---|
+| `OLLAMA_BASE_URL` | `http://localhost:11434` |
+| `OLLAMA_MODEL` | `qwen2.5:7b` |
+| `OLLAMA_TIMEOUT_MS` | `120000` |
 
 ## Response ตัวอย่าง Error
 ```json

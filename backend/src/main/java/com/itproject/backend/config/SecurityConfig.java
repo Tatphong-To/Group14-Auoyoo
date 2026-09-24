@@ -60,6 +60,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/uploads/avatars/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/products/**", "/api/categories/**", "/api/brands", "/actuator/health").permitAll()
+                        // AI แนะนำสินค้า — guest ใช้ได้ (ถ้ามี JWT แนบมา JwtAuthFilter ยังตั้ง user ให้ auto() ใช้ favorite ได้)
+                        .requestMatchers(HttpMethod.GET, "/api/recommend/auto", "/api/recommend/compare-explain").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/recommend/query").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
