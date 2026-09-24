@@ -1,0 +1,19 @@
+<main class="profile-page">
+  <section class="profile-card">
+    <h1>โปรไฟล์ผู้ใช้</h1>
+    <div class="profile-avatar">
+      <img *ngIf="imageUrl" [src]="imageUrl" alt="รูปโปรไฟล์" />
+      <span *ngIf="!imageUrl">{{ initial }}</span>
+    </div>
+    <h2>{{ user?.username }}</h2>
+    <label class="choose-button" [class.disabled]="loading">
+      เปลี่ยนรูปโปรไฟล์
+      <input type="file" accept="image/png,image/jpeg,image/webp" (change)="chooseFile($event)" [disabled]="loading" />
+    </label>
+    <p class="error" *ngIf="error">{{ error }}</p>
+    <div class="actions" *ngIf="selectedFile">
+      <button type="button" class="save" (click)="save()" [disabled]="loading">{{ loading ? 'กำลังอัปโหลด...' : 'บันทึก' }}</button>
+      <button type="button" class="cancel" (click)="cancel()" [disabled]="loading">ยกเลิก</button>
+    </div>
+  </section>
+</main>

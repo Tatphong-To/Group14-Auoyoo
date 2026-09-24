@@ -1,0 +1,23 @@
+<div class="user-menu">
+  <button #trigger type="button" class="user-trigger" (click)="toggle()" aria-haspopup="menu" [attr.aria-expanded]="open">
+    <span class="user-label">{{ loggedIn ? displayName : 'เข้าสู่ระบบ' }}</span>
+    <span class="avatar" *ngIf="loggedIn">
+      <img *ngIf="user?.avatarUrl" [src]="user?.avatarUrl" alt="รูปโปรไฟล์" />
+      <span *ngIf="!user?.avatarUrl">{{ displayName.charAt(0).toUpperCase() }}</span>
+    </span>
+  </button>
+
+  <div *ngIf="open" class="dropdown" role="menu">
+    <ng-container *ngIf="loggedIn; else loggedOut">
+      <p class="dropdown-name" [title]="displayName">{{ displayName }}</p>
+      <div class="dashed-divider"></div>
+      <button type="button" role="menuitem" (click)="navigate('/profile')"><span class="material-symbols-outlined">person</span>โปรไฟล์ผู้ใช้</button>
+      <button type="button" role="menuitem" (click)="navigate('/history')"><span class="material-symbols-outlined">manage_search</span>ประวัติการใช้งาน</button>
+      <div class="divider"></div>
+      <button type="button" role="menuitem" class="logout" (click)="logout()"><span class="material-symbols-outlined">logout</span>ออกจากระบบ</button>
+    </ng-container>
+    <ng-template #loggedOut>
+      <button type="button" role="menuitem" class="login-option" (click)="openLogin()"><span class="material-symbols-outlined">login</span>เข้าสู่ระบบ</button>
+    </ng-template>
+  </div>
+</div>

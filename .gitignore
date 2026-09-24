@@ -94,3 +94,9 @@ scraper/output/
 
 # Maven wrapper generated files
 .mvn/wrapper/maven-wrapper.jar
+
+# =========================
+# User uploads (app.upload.avatar-dir, default "uploads/avatars" relative to backend working dir)
+# =========================
+/backend/uploads/avatars/
+/uploads/avatars/

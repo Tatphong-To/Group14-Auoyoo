@@ -15,27 +15,32 @@ export class AuthService {
 
   constructor(private http: HttpClient) {}
 
-  login(username: string, password: string): Observable<AuthResponse> {
+  // rememberMe ใช้แค่ฝั่ง browser เลือกที่เก็บ token เท่านั้น ไม่ส่งไป backend (backend ไม่รู้จัก field นี้)
+  login(username: string, password: string, rememberMe: boolean = false): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/login`, { username, password })
       .pipe(
-        tap(res => this.saveSession(res))
+        tap(res => this.saveSession(res, rememberMe))
       );
   }
 
   register(username: string, email: string, password: string, fullName: string): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/register`, { username, email, password, fullName })
       .pipe(
-        tap(res => this.saveSession(res))
+        // ฟอร์ม Register ไม่มี checkbox Remember Me -> auto-login แบบ session เท่านั้น (ไม่ persist ข้าม browser)
+        tap(res => this.saveSession(res, false))
       );
   }
 
   logout(): void {
+    // ลบทั้ง 2 storage พร้อมกันเสมอ กันเคส token ค้างจากการ login แบบ remember/ไม่ remember สลับกันมาก่อนหน้า
     localStorage.removeItem('token');
     localStorage.removeItem('username');
+    sessionStorage.removeItem('token');
+    sessionStorage.removeItem('username');
   }
 
   getToken(): string | null {
-    return localStorage.getItem('token');
+    return localStorage.getItem('token') || sessionStorage.getItem('token');
   }
 
   isLoggedIn(): boolean {
@@ -43,11 +48,18 @@ export class AuthService {
   }
 
   getUsername(): string | null {
-    return localStorage.getItem('username');
+    return localStorage.getItem('username') || sessionStorage.getItem('username');
   }
 
-  private saveSession(res: AuthResponse): void {
-    localStorage.setItem('token', res.token);
-    localStorage.setItem('username', res.username);
+  private saveSession(res: AuthResponse, rememberMe: boolean): void {
+    const store = rememberMe ? localStorage : sessionStorage;
+    const other = rememberMe ? sessionStorage : localStorage;
+
+    store.setItem('token', res.token);
+    store.setItem('username', res.username);
+
+    // กันซ้ำ: ถ้าเคย login ไว้ในอีกที่หนึ่งด้วยโหมดตรงข้าม ให้ลบทิ้งไป ไม่ให้ token เก่าค้าง
+    other.removeItem('token');
+    other.removeItem('username');
   }
 }

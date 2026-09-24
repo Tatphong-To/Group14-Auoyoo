@@ -1,0 +1,106 @@
+/* กรอบ modal เดียวที่ใช้ร่วมกันทั้ง Login/Register/Forgot-password/Reset-password
+   ธีมมาจาก CSS variables กลางใน src/styles.css (--bg-modal, --border-modal, --close-bg, ...) */
+
+.auth-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+  box-sizing: border-box;
+  animation: authModalFadeIn 0.18s ease;
+}
+
+.auth-modal-overlay.closing {
+  animation: authModalFadeOut 0.18s ease forwards;
+}
+
+.auth-modal-box {
+  position: relative;
+  width: min(450px, 100%);
+  background: var(--bg-modal);
+  border: 1px solid var(--border-modal);
+  border-radius: 20px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 40px 58px;
+  box-sizing: border-box;
+  font-family: 'Outfit', 'Noto Sans Thai', sans-serif;
+  animation: authModalScaleIn 0.18s ease;
+}
+
+.auth-modal-box.closing {
+  animation: authModalScaleOut 0.18s ease forwards;
+}
+
+.auth-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: var(--close-bg);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  padding: 0;
+  cursor: pointer;
+}
+
+.auth-modal-close .material-symbols-outlined {
+  font-size: 12px;
+  color: #fff;
+}
+
+.auth-modal-reason {
+  margin: 0 0 20px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* re-mount ทุกครั้งที่สลับ view (ดูคอมเมนต์ใน .html) -> fade สั้น ๆ เฉพาะเนื้อหา ไม่กระทบ overlay/กรอบนอก */
+.auth-modal-view {
+  animation: authModalContentFade 0.18s ease;
+}
+
+@keyframes authModalFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes authModalFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes authModalScaleIn {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes authModalScaleOut {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.94); }
+}
+
+@keyframes authModalContentFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 480px) {
+  .auth-modal-box {
+    padding: 32px 28px;
+  }
+}

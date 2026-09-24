@@ -52,6 +52,13 @@ export class CompareBarComponent implements OnInit, OnDestroy {
 
   clearAll(): void {
     this.compareService.clear();
+    // ถ้ากำลังอยู่หน้า /recommendations ที่โชว์ตารางเปรียบเทียบจาก ?ids=... ใน URL
+    // ต้องล้าง query param นั้นด้วย ไม่งั้น URL/หน้าตารางจะค้างอ้างอิง id ของ compare list ที่เพิ่งล้างไปแล้ว
+    // (RecommendationsComponent อ่านจาก URL ล้วน ๆ ไม่ได้ผูกกับ CompareService)
+    const [path] = this.router.url.split('?');
+    if (path === '/recommendations') {
+      this.router.navigate(['/recommendations'], { replaceUrl: true });
+    }
   }
 
   compareNow(): void {

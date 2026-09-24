@@ -1,0 +1,27 @@
+<div class="auth-modal-overlay" *ngIf="view" [class.closing]="closing" (click)="close()">
+  <div class="auth-modal-box" [class.closing]="closing" role="dialog" aria-modal="true"
+    (click)="$event.stopPropagation()">
+    <button type="button" class="auth-modal-close" (mousedown)="$event.preventDefault()" (click)="close()" aria-label="ปิด">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+
+    <p class="auth-modal-reason" *ngIf="reason">{{ reason }}</p>
+
+    <!-- แต่ละ *ngSwitchCase คือ div แยกกัน -> re-mount ทุกครั้งที่สลับ view -> เล่น fade ของ .auth-modal-view เอง
+         (ตัว .auth-modal-overlay/.auth-modal-box ข้างนอกไม่ถูกแตะเลย ไม่กะพริบ/ไม่ replay enter animation) -->
+    <div [ngSwitch]="view">
+      <div *ngSwitchCase="'login'" class="auth-modal-view">
+        <app-login (loginSuccess)="onLoginSuccess()"></app-login>
+      </div>
+      <div *ngSwitchCase="'register'" class="auth-modal-view">
+        <app-register (registerSuccess)="onRegisterSuccess()"></app-register>
+      </div>
+      <div *ngSwitchCase="'forgot'" class="auth-modal-view">
+        <app-forgot-password-modal></app-forgot-password-modal>
+      </div>
+      <div *ngSwitchCase="'reset'" class="auth-modal-view">
+        <app-reset-password-modal [token]="resetToken"></app-reset-password-modal>
+      </div>
+    </div>
+  </div>
+</div>

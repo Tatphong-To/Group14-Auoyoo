@@ -2,3 +2,19 @@
 body {
   background: #fdfbf3;
 }
+
+/* ธีมสีของ Login/Register modal (และ modal อื่นที่จะใช้ธีมนี้ต่อในอนาคต) */
+:root {
+  --bg-modal: #FFF5E8;
+  --border-modal: #5A4A42;
+  --title: #1B2A5C;
+  --label: #9A3F1E;
+  --line: #B4602F;
+  --btn: #2B3562;
+  --btn-text: #FFFFFF;
+  --link: #3F4C85;
+  --forgot: #8B1414;
+  --close-bg: #8B2222;
+  --error: #A61B1B;
+  --error-line: #D88A8A;
+}

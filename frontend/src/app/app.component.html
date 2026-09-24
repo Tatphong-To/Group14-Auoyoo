@@ -28,24 +28,7 @@
         <span class="fav-badge" *ngIf="(favoriteCount$ | async) as favCount">{{ favCount }}</span>
       </button>
 
-      <div class="login-wrapper">
-        <button class="login-btn" (click)="toggleUserDropdown()">
-          <span class="login-text">เข้าสู่ระบบ</span>
-          <span class="avatar-circle">
-            <span class="material-symbols-outlined">account_circle</span>
-          </span>
-        </button>
-
-        <!-- User dropdown -->
-        <div class="user-dropdown" *ngIf="showUserDropdown">
-          <p class="user-name">User 00</p>
-          <hr />
-          <button class="dropdown-login-link" (click)="openLoginModal()">
-            <span class="material-symbols-outlined">login</span>
-            เข้าสู่ระบบ
-          </button>
-        </div>
-      </div>
+      <app-user-menu></app-user-menu>
     </div>
   </header>
 
@@ -57,21 +40,8 @@
 
   <footer class="footer"></footer>
 
- <!-- Login Modal -->
-<div class="modal-overlay" *ngIf="showLoginModal" (click)="closeLoginModal()">
-  <div class="modal-box" (click)="$event.stopPropagation()">
-    <button class="modal-close" (click)="closeLoginModal()">
-      <span class="material-symbols-outlined">close</span>
-    </button>
-    <p class="login-prompt-reason" *ngIf="loginPromptReason">{{ loginPromptReason }}</p>
-    <app-login
-      (close)="closeLoginModal()"
-      (loginSuccess)="onLoginSuccess()"
-    ></app-login>
-  </div>
-</div>
-
-  <!-- Click-outside overlay for dropdown (invisible, closes dropdown) -->
-  <div class="dropdown-backdrop" *ngIf="showUserDropdown" (click)="closeUserDropdown()"></div>
+  <!-- Host เดียวของ Login/Register/Forgot-password/Reset-password modal ทั้งระบบ
+       (ทุกที่ที่อยากเปิด modal พวกนี้ เรียกผ่าน AuthModalService เท่านั้น ไม่มีใครสร้าง overlay เองอีก) -->
+  <app-auth-modal-host></app-auth-modal-host>
 
 </div>

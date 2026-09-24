@@ -1,0 +1,40 @@
+<!-- เปลี่ยนจาก <div class="register-form"> เป็น <form (ngSubmit)="onRegister()"> เพื่อให้กด Enter
+     ส่งฟอร์มได้ (ปุ่ม submit เปลี่ยนเป็น type="submit") — ไม่ได้แตะ logic ใน onRegister()/validation เลย -->
+<form class="register-form" (ngSubmit)="onRegister()">
+  <h1>Welcome to<br />AuoYoo!</h1>
+
+  <label>Username</label>
+  <input type="text" [(ngModel)]="username" name="username" autocomplete="username"
+    (input)="usernameDirty = true" (blur)="usernameTouched = true"
+    [class.input-error]="showError('username')" />
+  <p class="field-error" [class.visible]="showError('username')">{{ usernameError || ' ' }}</p>
+
+  <label>Email</label>
+  <input type="email" [(ngModel)]="email" name="email" autocomplete="email"
+    (input)="emailDirty = true" (blur)="emailTouched = true"
+    [class.input-error]="showError('email')" />
+  <p class="field-error" [class.visible]="showError('email')">{{ emailError || ' ' }}</p>
+
+  <label>Password</label>
+  <input type="password" [(ngModel)]="password" name="password" autocomplete="new-password"
+    (input)="passwordDirty = true" (blur)="passwordTouched = true"
+    [class.input-error]="showError('password')" />
+  <div class="field-error field-error-multiple" [class.visible]="showError('password')">
+    <p *ngFor="let msg of passwordErrorList">{{ msg }}</p>
+  </div>
+
+  <label>Confirm Password</label>
+  <input type="password" [(ngModel)]="confirmPassword" name="confirmPassword" autocomplete="new-password"
+    (input)="confirmDirty = true" (blur)="confirmTouched = true"
+    [class.input-error]="showError('confirmPassword')" />
+  <p class="field-error" [class.visible]="showError('confirmPassword')">{{ passwordMismatch ? 'Confirm Password ไม่ตรงกับ Password' : 'กรุณายืนยัน Password' }}</p>
+
+  <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+  <p class="success" *ngIf="successMessage">{{ successMessage }}</p>
+
+  <button type="submit" class="register-submit" [disabled]="!formValid || loading">
+    {{ loading ? 'กำลังสมัครสมาชิก...' : 'Register' }}
+  </button>
+
+  <button type="button" class="back-link" (mousedown)="$event.preventDefault()" (click)="onBackToLogin()">Back to Login</button>
+</form>

@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -63,6 +64,38 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Object> handleUnreadableBody(
             org.springframework.http.converter.HttpMessageNotReadableException ex) {
         return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request", "Malformed or missing request body");
+    }
+
+    // 400 - reset-password token ไม่มี/ใช้ไปแล้ว/หมดอายุ (ข้อความเดียวกันทั้ง 3 กรณีตั้งใจ ไม่บอกรายละเอียด)
+    @ExceptionHandler(InvalidResetTokenException.class)
+    public ResponseEntity<Object> handleInvalidResetToken(InvalidResetTokenException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage());
+    }
+
+    @ExceptionHandler(InvalidFileException.class)
+    public ResponseEntity<Object> handleInvalidFile(InvalidFileException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage());
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<Object> handleMaxUploadSize() {
+        return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request",
+                "รองรับเฉพาะไฟล์รูป PNG, JPG, WEBP ขนาดไม่เกิน 2 MB");
+    }
+
+    // 429 - ขอ reset password ถี่เกินไป (ดู PasswordResetService.checkRateLimit)
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<Object> handleTooManyRequests(TooManyRequestsException ex) {
+        return buildResponse(HttpStatus.TOO_MANY_REQUESTS, "Too Many Requests", ex.getMessage());
+    }
+
+    // 404 - ไม่มี controller/static resource ไหน match path นี้เลย (เช่น เรียกผิด path, หรือ JVM ที่รันอยู่
+    // ยังไม่มี controller ตัวนั้นเพราะ build เก่าค้าง) ต้องมี handler เฉพาะให้ exception นี้ตรง ๆ
+    // ไม่งั้น @ExceptionHandler(Exception.class) (catch-all ด้านล่าง) จะรับไปแทนและตอบ 500 ทำให้สาเหตุจริง (404) ถูกซ่อน
+    // (Spring จับคู่ exception handler ตามความจำเพาะของชนิด exception ไม่ใช่ลำดับ method ในไฟล์)
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<Object> handleNoResourceFound(NoResourceFoundException ex) {
+        return buildResponse(HttpStatus.NOT_FOUND, "Not Found", "No handler found for this path");
     }
 
     // 500 - catch-all กันโชว์ stack trace ดิบออกไปหา client แต่ยัง log ไว้ฝั่ง server

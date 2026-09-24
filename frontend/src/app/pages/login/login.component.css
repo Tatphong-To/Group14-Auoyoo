@@ -1,41 +1,72 @@
+/* Theme มาจาก CSS variables กลางใน src/styles.css (--bg-modal, --title, --label, --line, --btn, ...)
+   การ์ด/ขอบ/พื้นหลังของ modal เองอยู่ที่ app.component.css (.modal-box) — ไฟล์นี้จัดแค่เนื้อหาข้างใน */
+
 .login-form {
-  padding: 48px 56px;
+  font-family: 'Outfit', 'Noto Sans Thai', sans-serif;
 }
 
 .login-form h1 {
-  font-size: 42px;
+  margin: 0 0 28px;
+  font-size: 40px;
   font-weight: 800;
-  color: #1c2b5e;
-  margin: 0 0 32px 0;
-  line-height: 1.15;
+  line-height: 1.1;
+  color: var(--title);
+  text-align: center;
 }
 
 .login-form label {
   display: block;
   font-weight: 700;
-  color: #8a4b1f;
-  margin-bottom: 6px;
-  font-size: 18px;
+  font-size: 14px;
+  color: var(--label);
+  margin: 24px 0 8px;
+}
+
+.login-form label:first-of-type {
+  margin-top: 0;
 }
 
 .login-form input[type="text"],
 .login-form input[type="password"] {
   width: 100%;
+  box-sizing: border-box;
   border: none;
-  border-bottom: 2px solid #8a4b1f;
+  border-bottom: 1px solid var(--line);
   background: transparent;
-  padding: 6px 4px 12px 4px;
-  margin-bottom: 24px;
-  font-size: 16px;
+  padding: 4px 2px 8px;
+  margin: 0;
+  font-size: 15px;
+  font-family: inherit;
+  color: #1c1c1c;
   outline: none;
-  color: #333;
+  transition: border-color 0.15s ease, border-width 0.15s ease;
 }
+
+/* Focus: เส้นใต้หนา+เข้มขึ้น ไม่มี outline สี่เหลี่ยมของ browser (outline: none ด้านบนแล้ว) */
+.login-form input:focus {
+  border-bottom: 2px solid var(--label);
+  padding-bottom: 7px; /* กันช่อง "กระโดด" ตอนเส้นหนาขึ้น 1px -> 2px */
+}
+
+.login-form input.input-error {
+  border-bottom-color: var(--error-line);
+}
+
+.login-form .field-error {
+  color: var(--error);
+  font-size: 12px;
+  min-height: 18px;
+  margin: 6px 0 0;
+  line-height: 1.4;
+  visibility: hidden;
+}
+.login-form .field-error.visible { visibility: visible; }
 
 .login-form .row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  margin: 26px 0 8px;
 }
 
 .login-form .remember {
@@ -43,51 +74,74 @@
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  color: #1c2b5e;
-  font-size: 16px;
+  font-size: 14px;
+  color: #1a1a1a;
 }
 
 .login-form .remember input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: #1a1a1a;
 }
 
 .login-form .forget {
-  color: #a8291f;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
   font-weight: 700;
+  font-size: 14px;
+  color: var(--forgot);
   text-decoration: none;
-  font-size: 16px;
 }
 
 .login-form .error {
-  color: #c0392b;
-  font-size: 14px;
-  margin: -12px 0 16px 0;
+  color: var(--error);
+  font-size: 13px;
+  margin: 10px 0 0;
 }
 
 .login-submit {
   width: 100%;
-  padding: 14px 0;
-  background: #1c2b5e;
-  color: #fff;
-  font-size: 18px;
-  font-weight: 700;
+  height: 44px;
+  margin-top: 24px;
   border: none;
   border-radius: 10px;
+  background: var(--btn);
+  color: var(--btn-text);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
-  margin-bottom: 16px;
+  transition: filter 0.15s ease;
+}
+
+.login-submit:hover:not(:disabled) {
+  filter: brightness(0.9);
 }
 
 .login-submit:disabled {
-  opacity: 0.6;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
 .signup-link {
   display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
   text-align: center;
-  color: #1c2b5e;
+  margin-top: 10px;
   font-weight: 700;
+  font-size: 14px;
+  color: var(--link);
   text-decoration: underline;
-  font-size: 16px;
+}
+
+@media (max-width: 480px) {
+  .login-form h1 {
+    font-size: 32px;
+  }
 }

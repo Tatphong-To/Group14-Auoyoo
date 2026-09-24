@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS users (
     password   VARCHAR(255) NOT NULL,
     full_name  VARCHAR(100),
     role       VARCHAR(20) NOT NULL DEFAULT 'USER',
+    avatar_url TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
@@ -42,6 +43,19 @@ CREATE TABLE IF NOT EXISTS favorites (
 );
 
 CREATE INDEX IF NOT EXISTS idx_favorites_user_id ON favorites(user_id);
+
+-- token สุ่ม (UUID, ไม่ใช่ JWT) สำหรับ flow "ลืมรหัสผ่าน" — ใช้ครั้งเดียวแล้ว used=true, หมดอายุ 15 นาที
+CREATE TABLE IF NOT EXISTS password_reset_token (
+    id         BIGSERIAL PRIMARY KEY,
+    user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token      VARCHAR(255) NOT NULL UNIQUE,
+    expires_at TIMESTAMP NOT NULL,
+    used       BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_password_reset_token_token ON password_reset_token(token);
+CREATE INDEX IF NOT EXISTS idx_password_reset_token_user_id ON password_reset_token(user_id);
 
 -- ตารางหมวดหมู่แบบลำดับชั้น (root groups + leaf categories) ไม่แก้ตาราง products เดิม
 CREATE TABLE IF NOT EXISTS category_group (

@@ -1,22 +1,30 @@
-<div class="login-form">
+<!-- เปลี่ยนจาก <div class="login-form"> เป็น <form (ngSubmit)="onLogin()"> เพื่อให้กด Enter ในช่องกรอก
+     ส่งฟอร์มได้ (ปุ่ม submit เปลี่ยนเป็น type="submit") — ไม่ได้แตะ logic ใน onLogin()/validation เลย -->
+<form class="login-form" (ngSubmit)="onLogin()">
   <h1>Welcome to<br />AuoYoo!</h1>
 
   <label>Username</label>
-  <input type="text" [(ngModel)]="username" name="username" />
+  <input type="text" [(ngModel)]="username" name="username" autocomplete="username"
+    (input)="usernameDirty = true" (blur)="usernameTouched = true"
+    [class.input-error]="showError('username')" />
+  <p class="field-error" [class.visible]="showError('username')">{{ usernameError || ' ' }}</p>
 
   <label>Password</label>
-  <input type="password" [(ngModel)]="password" name="password" />
+  <input type="password" [(ngModel)]="password" name="password" autocomplete="current-password"
+    (input)="passwordDirty = true" (blur)="passwordTouched = true"
+    [class.input-error]="showError('password')" />
+  <p class="field-error" [class.visible]="showError('password')">{{ passwordError || ' ' }}</p>
 
   <div class="row">
-    <label class="remember"><input type="checkbox" /> Remember</label>
-    <a href="#" class="forget">Forget Password ?</a>
+    <label class="remember"><input type="checkbox" [(ngModel)]="rememberMe" name="rememberMe" /> Remember</label>
+    <button type="button" class="forget" (mousedown)="$event.preventDefault()" (click)="onForgotPassword()">Forget Password ?</button>
   </div>
 
   <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
 
-  <button class="login-submit" (click)="onLogin()" [disabled]="loading">
+  <button type="submit" class="login-submit" [disabled]="!formValid || loading">
     {{ loading ? 'กำลังเข้าสู่ระบบ...' : 'Login' }}
   </button>
 
-  <a href="#" class="signup-link">Sign up</a>
-</div>
+  <button type="button" class="signup-link" (mousedown)="$event.preventDefault()" (click)="onSignUp()">Sign up</button>
+</form>

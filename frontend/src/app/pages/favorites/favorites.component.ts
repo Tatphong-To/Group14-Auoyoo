@@ -6,7 +6,7 @@ import { map } from 'rxjs/operators';
 import { ProductCardComponent } from '../category/product-card/product-card.component';
 import { FavoriteService } from '../../services/favorite/favorite.service';
 import { AuthService } from '../../services/authen/auth.service';
-import { AuthPromptService } from '../../services/auth-ui/auth-prompt.service';
+import { AuthModalService } from '../../services/auth-modal/auth-modal.service';
 import { Product } from '../../models/product';
 
 const ALL = 'ทั้งหมด';
@@ -33,7 +33,7 @@ export class FavoritesComponent implements OnInit {
   constructor(
     private favoriteService: FavoriteService,
     private auth: AuthService,
-    private authPrompt: AuthPromptService
+    private authModal: AuthModalService
   ) {}
 
   ngOnInit(): void {
@@ -56,7 +56,7 @@ export class FavoritesComponent implements OnInit {
   }
 
   promptLogin(): void {
-    this.authPrompt.requireLogin('เข้าสู่ระบบเพื่อดูรายการโปรดของคุณ');
+    this.authModal.open('login', { reason: 'เข้าสู่ระบบเพื่อดูรายการโปรดของคุณ' });
   }
 
   trackById(_: number, p: Product): number {

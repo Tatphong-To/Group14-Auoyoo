@@ -6,7 +6,7 @@ import { map } from 'rxjs/operators';
 import { Product } from '../../../models/product';
 import { CompareService } from '../../../services/compare/compare.service';
 import { FavoriteService } from '../../../services/favorite/favorite.service';
-import { AuthPromptService } from '../../../services/auth-ui/auth-prompt.service';
+import { AuthModalService } from '../../../services/auth-modal/auth-modal.service';
 
 @Component({
   selector: 'app-product-card',
@@ -26,7 +26,7 @@ export class ProductCardComponent implements OnInit {
   constructor(
     private compareService: CompareService,
     private favoriteService: FavoriteService,
-    private authPrompt: AuthPromptService,
+    private authModal: AuthModalService,
     private router: Router
   ) {}
 
@@ -42,7 +42,7 @@ export class ProductCardComponent implements OnInit {
   onToggleFavorite(): void {
     // ยังไม่ล็อกอิน -> เด้ง login modal แทนการเก็บลง localStorage
     if (this.favoriteService.requiresLogin()) {
-      this.authPrompt.requireLogin('เข้าสู่ระบบเพื่อบันทึกรายการโปรด');
+      this.authModal.open('login', { reason: 'เข้าสู่ระบบเพื่อบันทึกรายการโปรด' });
       return;
     }
     this.favoriteService.toggle(this.product).subscribe({ error: () => {} });
