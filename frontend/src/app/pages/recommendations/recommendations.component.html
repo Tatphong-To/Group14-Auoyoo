@@ -89,7 +89,7 @@
 
           <!-- ช่องพิมพ์ -->
           <div class="ai-input-row">
-            <input type="text" [(ngModel)]="chatInput" name="chatInput"
+            <input type="text" [(ngModel)]="chatInput" name="chatInput" [maxlength]="maxMessageLength"
               placeholder="พิมพ์เงื่อนไขที่ต้องการ เช่น งบไม่เกิน 50,000 บาท แบรนด์ HP และมี RAM เกิน 16"
               [disabled]="chatLoading"
               (keyup.enter)="sendQuery()" />

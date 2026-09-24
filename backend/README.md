@@ -44,6 +44,20 @@ backend สตาร์ทได้ตามปกติแม้ไม่มี
 | `OLLAMA_MODEL` | `qwen2.5:7b` |
 | `OLLAMA_TIMEOUT_MS` | `120000` |
 
+### การป้องกันการใช้งานเกิน (ตั้งค่าใน `application.properties`)
+
+| ค่า | เริ่มต้น | ผลเมื่อเกิน |
+|---|---|---|
+| `app.recommend.max-message-length` | 300 ตัวอักษร | 400 |
+| `app.recommend.max-compare-ids` | 5 ชิ้น | 400 |
+| `app.recommend.rate-limit.guest-per-window` | 10 ครั้ง/ชม. ต่อ IP | 429 + `Retry-After` |
+| `app.recommend.rate-limit.user-per-window` | 30 ครั้ง/ชม. ต่อผู้ใช้ | 429 + `Retry-After` |
+| `llm.max-concurrent` | เรียก Ollama พร้อมกันได้ 2 | 503 "ระบบกำลังยุ่ง" |
+
+- rate limit เก็บใน memory ของ backend ตัวเดียว (restart แล้วนับใหม่, หลาย instance นับแยกกัน)
+- ใช้ IP จาก connection จริงเสมอ ถ้า deploy หลัง reverse proxy ให้ตั้ง `app.recommend.rate-limit.trust-forwarded-for=true`
+  (เฉพาะเมื่อ proxy เขียนทับ `X-Forwarded-For` เอง ไม่งั้น client ปลอม header หนี limit ได้)
+
 ## Response ตัวอย่าง Error
 ```json
 {

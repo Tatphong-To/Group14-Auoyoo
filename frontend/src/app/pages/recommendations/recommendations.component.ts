@@ -2,10 +2,11 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Subscription, TimeoutError } from 'rxjs';
 import { ProductService } from '../../services/product/product.service';
 import { ProductCardComponent } from '../category/product-card/product-card.component';
-import { RecommendService, RecommendationResponse } from '../../services/recommend/recommend.service';
+import { AI_MAX_MESSAGE_LENGTH, RecommendService, RecommendationResponse } from '../../services/recommend/recommend.service';
 import { AuthService } from '../../services/authen/auth.service';
 import { AuthModalService } from '../../services/auth-modal/auth-modal.service';
 import { Product } from '../../models/product';
@@ -48,6 +49,7 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
   // ---- AI แนะนำสินค้า (mode default / 'empty') ----
   private readonly GUEST_QUOTA_KEY = 'aiGuestQuotaUsed';
   readonly guestQuotaMax = 5;
+  readonly maxMessageLength = AI_MAX_MESSAGE_LENGTH;
 
   chatMessages: ChatMessage[] = [];
   chatInput = '';
@@ -179,7 +181,7 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
     this.chatLoading = true;
     this.recommendService.query(text).subscribe({
       next: res => this.handleAiResponse(res),
-      error: () => this.handleAiError()
+      error: err => this.handleAiError(err)
     });
   }
 
@@ -195,7 +197,7 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
     this.chatLoading = true;
     this.recommendService.getAuto().subscribe({
       next: res => this.handleAiResponse(res),
-      error: () => this.handleAiError()
+      error: err => this.handleAiError(err)
     });
   }
 
@@ -214,12 +216,32 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
     this.chatMessages.push({ role: 'bot', text: res.narration ?? '', products: res.products });
   }
 
-  private handleAiError(): void {
+  private handleAiError(err: unknown): void {
     this.chatLoading = false;
-    this.chatMessages.push({
-      role: 'bot',
-      text: 'บริการ AI ไม่พร้อมใช้งาน กรุณาตรวจสอบว่า Ollama กำลังทำงานอยู่ หรือลองใหม่อีกครั้ง'
-    });
+    this.chatMessages.push({ role: 'bot', text: this.aiErrorText(err) });
+  }
+
+  /** ข้อความแจ้งผู้ใช้ตามชนิด error — ใช้ข้อความภาษาไทยจาก backend ถ้ามี (429/503/400 ส่ง message มาให้แล้ว) */
+  private aiErrorText(err: unknown): string {
+    if (err instanceof TimeoutError) {
+      return 'AI ใช้เวลาตอบนานเกินไป กรุณาลองใหม่อีกครั้ง';
+    }
+    if (!(err instanceof HttpErrorResponse)) {
+      return 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง';
+    }
+    const serverMessage = typeof err.error?.message === 'string' ? err.error.message : null;
+    switch (err.status) {
+      case 0:
+        return 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง';
+      case 400:
+        return serverMessage ?? 'คำขอไม่ถูกต้อง กรุณาลองพิมพ์ใหม่อีกครั้ง';
+      case 429:
+        return serverMessage ?? 'คุณใช้งานบ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่อีกครั้ง';
+      case 503:
+        return serverMessage ?? 'บริการ AI ไม่พร้อมใช้งานในขณะนี้ กรุณาลองใหม่อีกครั้ง';
+      default:
+        return 'บริการ AI ไม่พร้อมใช้งานในขณะนี้ กรุณาลองใหม่อีกครั้ง';
+    }
   }
 
   private recordGuestUsage(): void {

@@ -3,6 +3,7 @@ package com.itproject.backend.exception;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.core.PropertyReferenceException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -83,10 +84,29 @@ public class GlobalExceptionHandler {
                 "รองรับเฉพาะไฟล์รูป PNG, JPG, WEBP ขนาดไม่เกิน 2 MB");
     }
 
-    // 429 - ขอ reset password ถี่เกินไป (ดู PasswordResetService.checkRateLimit)
+    // 429 - ขอ reset password / เรียก AI แนะนำสินค้าถี่เกินไป
     @ExceptionHandler(TooManyRequestsException.class)
     public ResponseEntity<Object> handleTooManyRequests(TooManyRequestsException ex) {
-        return buildResponse(HttpStatus.TOO_MANY_REQUESTS, "Too Many Requests", ex.getMessage());
+        ResponseEntity<Object> response = buildResponse(HttpStatus.TOO_MANY_REQUESTS, "Too Many Requests", ex.getMessage());
+        if (ex.getRetryAfterSeconds() == null) {
+            return response;
+        }
+        return ResponseEntity.status(response.getStatusCode())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
+                .body(response.getBody());
+    }
+
+    // 400 - input ของ /api/recommend/* เกินขนาด
+    @ExceptionHandler(InvalidRecommendationRequestException.class)
+    public ResponseEntity<Object> handleInvalidRecommendationRequest(InvalidRecommendationRequestException ex) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage());
+    }
+
+    // 503 - เรียก Ollama พร้อมกันเต็มจำนวนแล้ว (ไม่ใช่ error ของระบบ จึงไม่ log เป็น error)
+    @ExceptionHandler(LlmBusyException.class)
+    public ResponseEntity<Object> handleLlmBusy(LlmBusyException ex) {
+        log.warn("LLM busy: {}", ex.getMessage());
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable", "ระบบกำลังยุ่ง กรุณาลองใหม่อีกครั้ง");
     }
 
     // 503 - Ollama ไม่ตอบ/timeout/response ผิดรูปแบบ

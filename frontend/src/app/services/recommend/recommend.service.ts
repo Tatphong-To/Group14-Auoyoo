@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, timeout } from 'rxjs';
 import { Product } from '../../models/product';
 import { environment } from '../../../environments/environment';
 
@@ -12,6 +12,12 @@ export interface RecommendationResponse {
   products: Product[];
 }
 
+/** ความยาวข้อความสูงสุด — ต้องตรงกับ app.recommend.max-message-length ฝั่ง backend */
+export const AI_MAX_MESSAGE_LENGTH = 300;
+
+// backend ตัดที่ llm.timeout-ms (120 วิ) อยู่แล้ว เผื่อไว้อีกนิด กันหน้าแชทค้าง loading ถ้า response ไม่กลับมาเลย
+const AI_REQUEST_TIMEOUT_MS = 150_000;
+
 @Injectable({ providedIn: 'root' })
 export class RecommendService {
   private readonly baseUrl = `${environment.apiUrl}/recommend`;
@@ -20,11 +26,13 @@ export class RecommendService {
 
   /** โหมด 1 — ผู้ใช้พิมพ์ความต้องการเอง */
   query(message: string): Observable<RecommendationResponse> {
-    return this.http.post<RecommendationResponse>(`${this.baseUrl}/query`, { message });
+    return this.http.post<RecommendationResponse>(`${this.baseUrl}/query`, { message })
+      .pipe(timeout(AI_REQUEST_TIMEOUT_MS));
   }
 
   /** โหมด 2 — แนะนำอัตโนมัติ ไม่ต้องพิมพ์ */
   getAuto(): Observable<RecommendationResponse> {
-    return this.http.get<RecommendationResponse>(`${this.baseUrl}/auto`);
+    return this.http.get<RecommendationResponse>(`${this.baseUrl}/auto`)
+      .pipe(timeout(AI_REQUEST_TIMEOUT_MS));
   }
 }
