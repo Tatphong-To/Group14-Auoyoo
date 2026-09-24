@@ -50,7 +50,7 @@ class RecommendationServiceTest {
     void setUp() {
         service = new RecommendationService(productService, productRepository, favoriteRepository,
                 userRepository, queryParser, narrationService);
-        when(narrationService.explainRecommendation(any())).thenReturn("คำอธิบาย");
+        lenient().when(narrationService.explainRecommendation(any())).thenReturn("คำอธิบาย");
     }
 
     @AfterEach
@@ -91,6 +91,19 @@ class RecommendationServiceTest {
         assertThat(res.getReason()).isEqualTo("จากหมวดที่คุณถูกใจ");
         assertThat(res.getProducts()).extracting("id").containsExactly(11);
         verify(productRepository, never()).findAllByOrderByCreatedAtDesc(any());
+    }
+
+    @Test
+    void query_unsupportedProductType_answersPolitelyWithoutCallingLlm() {
+        when(queryParser.parse("แผ่นรองเมาส์ งบ 300")).thenReturn(
+                new RecommendationQueryParser.ParsedQuery(null, null, new java.math.BigDecimal("300"), null, true));
+
+        RecommendationResponse res = service.query("แผ่นรองเมาส์ งบ 300");
+
+        assertThat(res.isUnderstood()).isFalse();
+        assertThat(res.getMessage()).isEqualTo("ขออภัย ตอนนี้ยังไม่มีสินค้าประเภทนี้ในระบบ");
+        assertThat(res.getProducts()).isEmpty();
+        verifyNoInteractions(narrationService, productService);
     }
 
     private static Product product(int id, String category) {

@@ -57,6 +57,10 @@ public class RecommendationService {
     /** Mode 1 — ผู้ใช้พิมพ์ความต้องการเอง */
     public RecommendationResponse query(String message) {
         RecommendationQueryParser.ParsedQuery parsed = queryParser.parse(message);
+        if (parsed.unsupportedCategory()) {
+            return new RecommendationResponse(false, null,
+                    "ขออภัย ตอนนี้ยังไม่มีสินค้าประเภทนี้ในระบบ", null, List.of());
+        }
         if (!parsed.isUnderstood()) {
             return new RecommendationResponse(false, null,
                     "ไม่เข้าใจคำขอ กรุณาระบุประเภทสินค้า", null, List.of());

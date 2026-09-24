@@ -7,10 +7,12 @@ import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
-import java.util.HashSet;
+import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 /**
@@ -33,7 +35,12 @@ public class LlmNarrationService {
             - หน้าที่ของคุณคือเรียบเรียงคำอธิบาย ไม่ใช่การเลือกหรือคัดกรองสินค้าเอง (ระบบเลือกให้แล้ว)
             - หากเป็นการเปรียบเทียบสินค้า ให้อธิบายความแตกต่างจากฟิลด์ที่ให้มาเท่านั้น และพูดแบบมีเงื่อนไข เช่น "หากให้ความสำคัญกับ RAM สินค้า A มี RAM สูงกว่า B ตามข้อมูลที่แสดง" ห้ามสรุปแบบเหมารวมว่าสินค้าใดดีกว่าทุกด้าน
             - อธิบายให้ครบถ้วนทุกสินค้าที่ให้มา แต่เขียนให้กระชับ ไม่ยืดเยื้อหรือใส่รายละเอียดปลีกย่อยเกินความจำเป็น
-            - ตอบเป็นภาษาไทยล้วน ความยาวพอเหมาะ ไม่ต้องทวนโครงสร้าง JSON กลับมา
+            - ชื่อสีให้คัดลอกตามที่เขียนในชื่อสินค้าตรง ๆ เป็นภาษาอังกฤษ ห้ามแปลเป็นภาษาไทย ห้ามตีความเป็นสีอื่น ถ้าไม่แน่ใจให้ไม่ต้องพูดถึงสี
+              ตัวอย่าง: ชื่อสินค้ามี "(Matte Gray)" ให้เขียนว่า "Matte Gray" ห้ามเขียนว่า "สีเทา" หรือ "สีเงินเงา"
+            - ห้ามนับหรือระบุจำนวนสินค้าเอง (เช่น "มี 4 รุ่น") ให้อธิบายทีละรายการไปเลย
+            - ตอบเป็นภาษาไทยเป็นหลัก ชื่อแบรนด์ รุ่น หน่วย และสเปกภาษาอังกฤษใช้ตามข้อมูลได้ ห้ามใช้ภาษาอื่น เช่น จีน ญี่ปุ่น เกาหลี
+            - ห้ามใช้ Markdown หรือสัญลักษณ์จัดรูปแบบ เช่น ** # ` ให้ตอบเป็นข้อความธรรมดา ขึ้นบรรทัดใหม่และใช้ "-" นำหน้ารายการได้
+            - ไม่ต้องทวนโครงสร้าง JSON กลับมา
             """;
 
     private final OllamaClient ollamaClient;
@@ -56,10 +63,16 @@ public class LlmNarrationService {
 
     private String explain(Object payload, List<LlmProductFact> products) {
         String json = toJson(payload);
-        String narration = ollamaClient.generate(SYSTEM_PROMPT, json);
+        String narration = NarrationSanitizer.stripMarkdown(ollamaClient.generate(SYSTEM_PROMPT, json));
 
-        if (introducesUnauthorizedName(narration, products)) {
-            log.warn("LLM narration referenced a product/brand name not present in the supplied payload — falling back to templated text");
+        if (NarrationSanitizer.containsCjk(narration)) {
+            log.warn("LLM narration contained CJK characters — falling back to templated text");
+            return buildFallbackNarration(products);
+        }
+        Set<String> unauthorizedBrands = findUnauthorizedBrands(narration, json, products);
+        if (!unauthorizedBrands.isEmpty()) {
+            log.warn("LLM narration mentioned brand(s) not present in the payload {} — falling back to templated text",
+                    unauthorizedBrands);
             return buildFallbackNarration(products);
         }
         return narration;
@@ -74,42 +87,34 @@ public class LlmNarrationService {
     }
 
     /**
-     * ตัวป้องกันชั้นสอง (backstop) แบบง่าย: เช็คว่าคำตอบของ LLM พูดถึงแบรนด์อื่นที่ "รู้จัก" อยู่ในหมวดเดียวกัน
-     * แต่ไม่ได้อยู่ใน payload ที่ส่งไปหรือไม่ — ไม่ใช่ NLP validator ที่ซับซ้อน เป็นแค่ substring check
+     * ตัวป้องกันชั้นสอง (backstop) แบบง่าย: หาแบรนด์ที่คำตอบของ LLM พูดถึง แต่ไม่มีอยู่ใน payload ที่ส่งไป
+     * แบรนด์ที่ตรวจ = แบรนด์ใน DB ของหมวดที่เกี่ยวข้อง + แบรนด์ไอทีทั่วไป (BrandDictionary เช่น Apple ที่ DB ไม่มี)
+     * ถือว่า "อนุญาต" ถ้าคำนั้น (หรือคำที่สื่อถึง เช่น Office/MS 365 -> Microsoft) ปรากฏที่ไหนก็ได้ใน payload
+     * (ชื่อสินค้า/สเปก/เงื่อนไข) — คำตอบที่เขียน "Microsoft Office" จากสเปก "Office 2024 + MS 365" จึงผ่าน
+     * เทียบแบบทั้งคำ ไม่สนตัวพิมพ์ ไม่ใช่ NLP validator ที่ซับซ้อน
      */
-    private boolean introducesUnauthorizedName(String narration, List<LlmProductFact> products) {
-        if (products.isEmpty()) {
-            return false;
-        }
-        String lowerNarration = narration.toLowerCase(Locale.ROOT);
-
-        Set<String> allowedBrands = products.stream()
-                .map(LlmProductFact::brand)
-                .filter(b -> b != null && !b.isBlank())
-                .map(b -> b.toLowerCase(Locale.ROOT))
-                .collect(Collectors.toCollection(HashSet::new));
-
+    private Set<String> findUnauthorizedBrands(String narration, String payloadJson, List<LlmProductFact> products) {
         List<String> categories = products.stream()
                 .map(LlmProductFact::category)
                 .filter(c -> c != null && !c.isBlank())
                 .distinct()
                 .toList();
-        if (categories.isEmpty()) {
-            return false;
+
+        Set<String> candidates = new LinkedHashSet<>(BrandDictionary.WELL_KNOWN_BRANDS);
+        if (!categories.isEmpty()) {
+            productRepository.countBrandsByCategories(categories).stream()
+                    .map(ProductRepository.BrandCount::getBrand)
+                    .filter(b -> b != null && !b.isBlank() && !"unknown".equalsIgnoreCase(b))
+                    .forEach(candidates::add);
         }
 
-        Set<String> knownBrandsInCategories = productRepository.countBrandsByCategories(categories).stream()
-                .map(ProductRepository.BrandCount::getBrand)
-                .filter(b -> b != null && !b.isBlank())
-                .map(b -> b.toLowerCase(Locale.ROOT))
-                .collect(Collectors.toSet());
-
-        for (String knownBrand : knownBrandsInCategories) {
-            if (!allowedBrands.contains(knownBrand) && lowerNarration.contains(knownBrand)) {
-                return true;
+        Set<String> offending = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (String brand : candidates) {
+            if (BrandDictionary.mentions(narration, brand) && !BrandDictionary.isCoveredBy(payloadJson, brand)) {
+                offending.add(brand);
             }
         }
-        return false;
+        return offending;
     }
 
     private String buildFallbackNarration(List<LlmProductFact> products) {
@@ -118,11 +123,16 @@ public class LlmNarrationService {
         }
         String items = products.stream()
                 .map(p -> {
-                    String price = p.priceMin() != null ? p.priceMin().toPlainString() + " บาท" : "ไม่ระบุราคา";
+                    String price = p.priceMin() != null ? formatPrice(p.priceMin()) + " บาท" : "ไม่ระบุราคา";
                     String brand = p.brand() != null ? p.brand() : "ไม่ระบุแบรนด์";
                     return p.productName() + " (" + brand + ", " + price + ")";
                 })
                 .collect(Collectors.joining(", "));
         return "จากข้อมูลที่มี พบสินค้าที่เกี่ยวข้องดังนี้: " + items;
+    }
+
+    // DecimalFormat ไม่ thread-safe จึงสร้างใหม่ทุกครั้ง: 32990.0 -> "32,990"
+    private static String formatPrice(BigDecimal price) {
+        return new DecimalFormat("#,##0.##").format(price);
     }
 }

@@ -1,0 +1,51 @@
+package com.itproject.backend.llm;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class NarrationSanitizerTest {
+
+    @Test
+    void stripsMarkdownButKeepsContent() {
+        String llm = """
+                ## สินค้าแนะนำ
+                1. **Asus Vivobook S16 (Matte Gray)**
+                   - ราคา: __32,990__ บาท
+                   - รุ่น `S3607CA`
+                # สรุป
+                เลือกตามงบได้เลย""";
+
+        String cleaned = NarrationSanitizer.stripMarkdown(llm);
+
+        assertThat(cleaned).doesNotContain("**", "__", "`", "#");
+        assertThat(cleaned).isEqualTo("""
+                สินค้าแนะนำ
+                1. Asus Vivobook S16 (Matte Gray)
+                   - ราคา: 32,990 บาท
+                   - รุ่น S3607CA
+                สรุป
+                เลือกตามงบได้เลย""");
+    }
+
+    @Test
+    void leavesPlainTextAndInlineHashesAlone() {
+        String plain = "หูฟัง OKER ราคา 120 บาท รองรับ C# และช่อง 3.5mm - ใช้งานทั่วไป";
+
+        assertThat(NarrationSanitizer.stripMarkdown(plain)).isEqualTo(plain);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"พร้อม MS 365 Basic 期限为一年。", "ภาษาญี่ปุ่น ひらがな", "カタカナ", "한국어 섞임", "วงเล็บเต็มความกว้าง（ทดสอบ）"})
+    void detectsCjk(String text) {
+        assertThat(NarrationSanitizer.containsCjk(text)).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ภาษาไทยล้วน ราคา 17,990 บาท", "Intel Core Ultra 5 225H (AI) / 16GB DDR5", "Wi-Fi 6E • 1.5 kg — 16:9"})
+    void thaiEnglishAndCommonSymbolsAreNotCjk(String text) {
+        assertThat(NarrationSanitizer.containsCjk(text)).isFalse();
+    }
+}

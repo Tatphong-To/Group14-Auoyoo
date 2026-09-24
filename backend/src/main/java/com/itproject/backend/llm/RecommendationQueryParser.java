@@ -6,9 +6,13 @@ import com.itproject.backend.repository.ProductRepository;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,8 +23,9 @@ import java.util.regex.Pattern;
 @Component
 public class RecommendationQueryParser {
 
-    // ตัดวรรณยุกต์ไทย (่ ้ ๊ ๋) ออกก่อนเทียบชื่อหมวด กันปัญหาสะกดต่างวรรณยุกต์ เช่น "โน๊ตบุ๊ค" vs "โน้ตบุ๊ค"
-    private static final Pattern THAI_TONE_MARKS = Pattern.compile("[่-๋]");
+    // ตัดไม้ไต่คู้ (็) วรรณยุกต์ (่ ้ ๊ ๋) และการันต์ (์) ก่อนเทียบชื่อหมวด
+    // กันปัญหาสะกดต่างกัน เช่น "โน๊ตบุ๊ค" vs "โน้ตบุ๊ค", "แล็ปท็อป" vs "แลปทอป", "เมาส์" vs "เมาส"
+    private static final Pattern THAI_SPELLING_MARKS = Pattern.compile("[็-์]");
 
     // เอาไว้จับตัวเลขงบประมาณสูงสุด เช่น "งบ 20000", "งบไม่เกิน 20,000", "ราคาไม่เกิน 20000", "20000 บาท", "ไม่เกิน 30000"
     private static final Pattern BUDGET_KEYWORD_PATTERN =
@@ -36,15 +41,34 @@ public class RecommendationQueryParser {
     private static final Pattern MIN_PRICE_PATTERN =
             Pattern.compile("(?:ตั้งแต่|อย่างน้อย|ขั้นต่ำ)\\s*[:\\-]?\\s*([\\d,]+)");
 
-    // คำพ้องความหมายของหมวดสินค้า (hardcode — งานนี้ไม่ต้องรองรับแก้ผ่าน DB) key = categoryKey จริงใน DB
+    /**
+     * คำพ้อง/รูปสะกดที่พบบ่อยของแต่ละหมวด (hardcode — งานนี้ไม่ต้องรองรับแก้ผ่าน DB) key = categoryKey จริงใน DB
+     * ไม่ต้องใส่รูปที่ต่างกันแค่วรรณยุกต์/ไม้ไต่คู้/การันต์ เพราะถูก normalize ทิ้งก่อนเทียบแล้ว
+     * ชื่อหมวด (name) และ categoryKey ใน DB ถูกใช้เป็นคำค้นอัตโนมัติอยู่แล้ว ตารางนี้เป็นคำเสริมเท่านั้น
+     * คำภาษาอังกฤษต้องตรงทั้งคำ (ดู termMatches) — "ram" จะไม่ไปตรงกับ "program"
+     */
     private static final Map<String, List<String>> CATEGORY_SYNONYMS = Map.ofEntries(
-            Map.entry("Notebook", List.of("แล็ปท็อป", "แลปท็อป", "laptop", "notebook", "คอมพกพา", "คอมพิวเตอร์พกพา")),
-            Map.entry("Mouse", List.of("เม้าส์", "mouse")),
-            Map.entry("Keyboard", List.of("คีบอร์ด", "แป้นพิมพ์", "keyboard")),
-            Map.entry("Monitor", List.of("จอคอม", "จอคอมพิวเตอร์", "จอภาพ", "monitor")),
-            Map.entry("Headphone", List.of("หูฟังไร้สาย", "หูฟังบลูทูธ", "earphone", "headphone")),
-            Map.entry("Printer", List.of("เครื่องปริ้น", "เครื่องปรินท์", "เครื่องพิมพ์", "printer"))
+            Map.entry("Notebook", List.of("โน้ตบุ๊ก", "โน้ตบุ๊ค", "โน้ตบุก", "notebook", "laptop",
+                    "แล็ปท็อป", "แล็บท็อป", "คอมพกพา", "คอมพิวเตอร์พกพา")),
+            Map.entry("Mouse", List.of("เมาส์", "เม้าส์", "mouse")),
+            Map.entry("Mouse Pad", List.of("แผ่นรองเมาส์", "แผ่นรองเม้าส์", "mouse pad", "mousepad")),
+            Map.entry("Keyboard", List.of("คีย์บอร์ด", "คีบอร์ด", "แป้นพิมพ์", "keyboard")),
+            Map.entry("Monitor", List.of("จอมอนิเตอร์", "มอนิเตอร์", "จอคอม", "จอคอมพิวเตอร์", "จอภาพ", "monitor")),
+            Map.entry("Headphone", List.of("หูฟัง", "หูฟังไร้สาย", "หูฟังบลูทูธ", "เฮดโฟน", "เฮดเซ็ต",
+                    "earphone", "headphone", "headset", "หูฟังเกมมิ่ง")),
+            Map.entry("Printer", List.of("ปริ้นเตอร์", "ปรินเตอร์", "พรินเตอร์", "เครื่องปริ้น", "เครื่องปรินท์",
+                    "เครื่องพิมพ์", "printer")),
+            Map.entry("Speaker", List.of("ลำโพง", "speaker")),
+            Map.entry("Computer Hardware", List.of("ฮาร์ดแวร์", "hardware")),
+            Map.entry("Computer Set,Computer / PC", List.of("คอมเซ็ต", "คอมพิวเตอร์ตั้งโต๊ะ", "คอมตั้งโต๊ะ", "คอมประกอบ")),
+            // ประเภทที่ร้านยังไม่มีขาย — ใส่ไว้เพื่อ "กัน" ไม่ให้คำสั้นกว่าข้างในไปตรงกับหมวดอื่น
+            // และตอบผู้ใช้ว่ายังไม่มีสินค้าประเภทนี้ (ถ้าวันหนึ่งมีใน DB ก็จะถูกใช้เป็นหมวดปกติทันที)
+            Map.entry("Smartphone", List.of("มือถือ", "สมาร์ทโฟน", "โทรศัพท์มือถือ", "smartphone", "iphone")),
+            Map.entry("Tablet", List.of("แท็บเล็ต", "แทบเล็ต", "tablet", "ipad")),
+            Map.entry("Smartwatch", List.of("สมาร์ทวอทช์", "นาฬิกาอัจฉริยะ", "smartwatch"))
     );
+
+    private static final Pattern ASCII_TERM = Pattern.compile("[a-z0-9 /.\\-]+");
 
     private final CategoryGroupRepository categoryGroupRepository;
     private final ProductRepository productRepository;
@@ -55,7 +79,11 @@ public class RecommendationQueryParser {
         this.productRepository = productRepository;
     }
 
-    public record ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand) {
+    /**
+     * @param unsupportedCategory true เมื่อผู้ใช้ระบุประเภทสินค้าที่รู้จักแต่ยังไม่มีในระบบ (เช่น มือถือ) — category จะเป็น null
+     */
+    public record ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
+                              boolean unsupportedCategory) {
         public boolean isUnderstood() {
             return category != null;
         }
@@ -64,14 +92,32 @@ public class RecommendationQueryParser {
     private record PriceRange(BigDecimal min, BigDecimal max) {
     }
 
+    /** คำค้นหนึ่งคำที่ชี้ไปยัง categoryKey หนึ่ง (inDb = มีหมวดนี้ใน category_group จริง) */
+    private record CategoryTerm(String normalizedTerm, String categoryKey, boolean inDb, boolean ascii) {
+    }
+
+    /** ตำแหน่งที่คำค้นไปตรงในข้อความ (ช่วง [start, end) ของข้อความที่ normalize แล้ว) */
+    private record TermMatch(CategoryTerm term, int start, int end) {
+        int length() {
+            return end - start;
+        }
+
+        boolean isInside(TermMatch other) {
+            return other != this && other.start <= start && end <= other.end && other.length() > length();
+        }
+    }
+
+    private record CategoryResult(String categoryKey, boolean unsupported) {
+    }
+
     public ParsedQuery parse(String message) {
         String lower = message.toLowerCase(Locale.ROOT);
 
         PriceRange priceRange = extractPriceRange(lower);
-        String category = extractCategory(lower);
+        CategoryResult category = extractCategory(lower);
         String brand = extractBrand(lower);
 
-        return new ParsedQuery(category, priceRange.min(), priceRange.max(), brand);
+        return new ParsedQuery(category.categoryKey(), priceRange.min(), priceRange.max(), brand, category.unsupported());
     }
 
     private PriceRange extractPriceRange(String lowerMessage) {
@@ -117,46 +163,83 @@ public class RecommendationQueryParser {
         return new BigDecimal(digitsOnly);
     }
 
-    /** จับคู่ข้อความกับ name (ไทย) หรือ categoryKey (อังกฤษ) ของ category_group จริงที่ seed ไว้ก่อน แล้วค่อยลองเทียบ synonym ที่ hardcode ไว้ */
-    private String extractCategory(String lowerMessage) {
-        List<CategoryGroup> groups = categoryGroupRepository.findAllByOrderBySortOrderAsc();
-        String normalizedMessage = normalizeThai(lowerMessage);
-
-        for (CategoryGroup group : groups) {
-            if (group.getCategoryKey() == null || group.getCategoryKey().isBlank()) {
-                continue; // เฉพาะ leaf ที่มี categoryKey เท่านั้นที่ map ไปยัง products.category ได้จริง
-            }
-            if (group.getName() != null && normalizedMessage.contains(normalizeThai(group.getName().toLowerCase(Locale.ROOT)))) {
-                return group.getCategoryKey();
-            }
-            for (String keyPart : group.getCategoryKey().split(",")) {
-                if (lowerMessage.contains(keyPart.trim().toLowerCase(Locale.ROOT))) {
-                    return group.getCategoryKey();
+    /**
+     * หาหมวดจากข้อความด้วยกติกา "คำที่ยาวที่สุดชนะ":
+     * 1) หาทุกคำค้น (ชื่อหมวด, categoryKey, synonym) ที่ปรากฏในข้อความ
+     * 2) ตัดคำที่อยู่ "ข้างใน" คำอื่นที่ยาวกว่าทิ้ง — "เมาส์" ใน "แผ่นรองเมาส์" จึงไม่ถูกนับ
+     * 3) ถ้ายังเหลือหลายหมวด (เช่น "คีย์บอร์ดกับเมาส์") เลือกคำที่ขึ้นก่อนในประโยค
+     * ถ้าคำที่ชนะเป็นประเภทที่ยังไม่มีใน DB -> ไม่ตีความเป็นหมวดอื่น แต่แจ้งว่า unsupported
+     */
+    private CategoryResult extractCategory(String lowerMessage) {
+        String normalizedMessage = normalize(lowerMessage);
+        List<TermMatch> matches = new ArrayList<>();
+        for (CategoryTerm term : buildCategoryTerms()) {
+            int from = 0;
+            int idx;
+            while ((idx = normalizedMessage.indexOf(term.normalizedTerm(), from)) >= 0) {
+                int end = idx + term.normalizedTerm().length();
+                if (!term.ascii() || isWordBoundary(normalizedMessage, idx, end)) {
+                    matches.add(new TermMatch(term, idx, end));
                 }
+                from = idx + 1;
             }
         }
 
-        // ชั้นสอง: เทียบกับ synonym ที่ hardcode ไว้ — apply เฉพาะ categoryKey ที่มีอยู่จริงใน DB ตอนนี้เท่านั้น
-        for (CategoryGroup group : groups) {
-            if (group.getCategoryKey() == null || group.getCategoryKey().isBlank()) {
-                continue;
-            }
-            List<String> synonyms = CATEGORY_SYNONYMS.get(group.getCategoryKey());
-            if (synonyms == null) {
-                continue;
-            }
-            for (String synonym : synonyms) {
-                if (normalizedMessage.contains(normalizeThai(synonym.toLowerCase(Locale.ROOT)))) {
-                    return group.getCategoryKey();
-                }
-            }
-        }
-
-        return null;
+        return matches.stream()
+                .filter(m -> matches.stream().noneMatch(m::isInside))
+                .min(Comparator.comparingInt(TermMatch::start)
+                        .thenComparing(Comparator.comparingInt(TermMatch::length).reversed()))
+                .map(m -> m.term().inDb()
+                        ? new CategoryResult(m.term().categoryKey(), false)
+                        : new CategoryResult(null, true))
+                .orElse(new CategoryResult(null, false));
     }
 
-    private String normalizeThai(String s) {
-        return THAI_TONE_MARKS.matcher(s).replaceAll("");
+    private List<CategoryTerm> buildCategoryTerms() {
+        List<CategoryTerm> terms = new ArrayList<>();
+        Set<String> keysInDb = new HashSet<>();
+        for (CategoryGroup group : categoryGroupRepository.findAllByOrderBySortOrderAsc()) {
+            String key = group.getCategoryKey();
+            if (key == null || key.isBlank()) {
+                continue; // เฉพาะ leaf ที่มี categoryKey เท่านั้นที่ map ไปยัง products.category ได้จริง
+            }
+            keysInDb.add(key);
+            if (group.getName() != null) {
+                addTerm(terms, group.getName(), key, true);
+            }
+            for (String keyPart : key.split(",")) {
+                addTerm(terms, keyPart, key, true);
+            }
+            CATEGORY_SYNONYMS.getOrDefault(key, List.of()).forEach(s -> addTerm(terms, s, key, true));
+        }
+        CATEGORY_SYNONYMS.forEach((key, synonyms) -> {
+            if (!keysInDb.contains(key)) {
+                synonyms.forEach(s -> addTerm(terms, s, key, false));
+            }
+        });
+        return terms;
+    }
+
+    private void addTerm(List<CategoryTerm> terms, String raw, String categoryKey, boolean inDb) {
+        String normalized = normalize(raw.toLowerCase(Locale.ROOT)).trim();
+        if (!normalized.isEmpty()) {
+            terms.add(new CategoryTerm(normalized, categoryKey, inDb, ASCII_TERM.matcher(normalized).matches()));
+        }
+    }
+
+    /** คำภาษาอังกฤษต้องไม่ติดกับตัวอักษร/ตัวเลขอังกฤษตัวอื่น (ภาษาไทยไม่มีช่องว่างระหว่างคำ จึงเทียบแบบ substring) */
+    private static boolean isWordBoundary(String s, int start, int end) {
+        boolean leftOk = start == 0 || !isAsciiAlnum(s.charAt(start - 1));
+        boolean rightOk = end == s.length() || !isAsciiAlnum(s.charAt(end));
+        return leftOk && rightOk;
+    }
+
+    private static boolean isAsciiAlnum(char c) {
+        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
+    }
+
+    static String normalize(String s) {
+        return THAI_SPELLING_MARKS.matcher(s).replaceAll("");
     }
 
     /** ไม่ผูกกับหมวดที่ match ได้ — เทียบกับแบรนด์ทั้งหมดที่มีจริงในระบบ ทำงานได้แม้ extractCategory() คืน null */
