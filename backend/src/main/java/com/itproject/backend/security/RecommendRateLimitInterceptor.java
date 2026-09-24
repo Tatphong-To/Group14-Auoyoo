@@ -19,6 +19,8 @@ import org.springframework.web.servlet.HandlerInterceptor;
 @Component
 public class RecommendRateLimitInterceptor implements HandlerInterceptor {
 
+    private static final String COUNTED_KEY_ATTRIBUTE = RecommendRateLimitInterceptor.class.getName() + ".countedKey";
+
     private final RecommendRateLimiter limiter;
     private final int guestLimit;
     private final int userLimit;
@@ -44,13 +46,27 @@ public class RecommendRateLimitInterceptor implements HandlerInterceptor {
         String key = username != null ? "user:" + username : "ip:" + clientIp(request);
 
         RecommendRateLimiter.Decision decision = limiter.tryAcquire(key, username != null ? userLimit : guestLimit);
-        if (!decision.allowed()) {
+        if (decision.allowed()) {
+            request.setAttribute(COUNTED_KEY_ATTRIBUTE, key);
+        } else {
             long minutes = Math.max(1, (decision.retryAfterSeconds() + 59) / 60);
             throw new TooManyRequestsException(
                     "ใช้งาน AI แนะนำสินค้าบ่อยเกินไป กรุณาลองใหม่ในอีกประมาณ " + minutes + " นาที",
                     decision.retryAfterSeconds());
         }
         return true;
+    }
+
+    /**
+     * คำขอที่จบด้วย 503 (Ollama ล่ม/ระบบยุ่ง) ไม่นับโควตา — ผู้ใช้ไม่ได้คำตอบ จึงไม่ควรเสียสิทธิ์
+     * afterCompletion ถูกเรียกหลัง @ExceptionHandler ตั้ง status แล้ว จึงเห็น 503 จริง
+     */
+    @Override
+    public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
+        Object key = request.getAttribute(COUNTED_KEY_ATTRIBUTE);
+        if (key != null && response.getStatus() == HttpServletResponse.SC_SERVICE_UNAVAILABLE) {
+            limiter.refund((String) key);
+        }
     }
 
     /** username ของคนที่ login อยู่ หรือ null ถ้าเป็น guest */

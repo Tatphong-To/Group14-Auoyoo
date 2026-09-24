@@ -60,6 +60,21 @@ describe('RecommendationsComponent', () => {
     expect(component.guestRemaining).toBe(component.guestQuotaMax); // error ไม่นับโควตา guest
   });
 
+  it('shows the backend notice before the AI narration', () => {
+    const httpMock = TestBed.inject(HttpTestingController);
+    component.chatInput = 'โน้ตบุ๊ค Apple';
+
+    component.sendQuery();
+    httpMock.expectOne(req => req.url.endsWith('/recommend/query')).flush({
+      understood: true, reason: 'หมวด Notebook', products: [],
+      message: 'ไม่พบแบรนด์ Apple ในระบบ จึงแสดงสินค้าแบรนด์อื่นให้แทน',
+      narration: 'คำอธิบายจาก AI'
+    });
+
+    expect(component.chatMessages[component.chatMessages.length - 1].text)
+      .toBe('ไม่พบแบรนด์ Apple ในระบบ จึงแสดงสินค้าแบรนด์อื่นให้แทน\n\nคำอธิบายจาก AI');
+  });
+
   it('shows a polite message on 503 without a body and stops loading', () => {
     const httpMock = TestBed.inject(HttpTestingController);
 

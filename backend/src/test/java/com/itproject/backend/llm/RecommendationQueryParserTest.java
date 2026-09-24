@@ -198,6 +198,44 @@ class RecommendationQueryParserTest {
         assertThat(result.unsupportedCategory()).isTrue();
     }
 
+    // ---- แบรนด์ (B5) ----
+
+    @Test
+    void brandNotSoldInShop_isReportedAsUnknownAndNotUsedAsFilter() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("โน้ตบุ๊ค Apple งบไม่เกิน 40000");
+
+        assertThat(result.category()).isEqualTo("Notebook");
+        assertThat(result.brand()).isNull();
+        assertThat(result.unknownBrand()).isEqualTo("Apple");
+    }
+
+    @Test
+    void aliasMapsToBrandName() {
+        assertThat(parser.parse("อยากได้ macbook สักเครื่อง โน้ตบุ๊ค").unknownBrand()).isEqualTo("Apple");
+        assertThat(parser.parse("โน้ตบุ๊ค แอปเปิ้ล").unknownBrand()).isEqualTo("Apple");
+    }
+
+    @Test
+    void brandInCatalog_isAFilterNotUnknown() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("แล็ปท็อป asus ราคา 30000-40000");
+
+        assertThat(result.brand()).isEqualTo("ASUS");
+        assertThat(result.unknownBrand()).isNull();
+    }
+
+    @Test
+    void productLineIsNotReportedAsUnknownBrand() {
+        assertThat(parser.parse("โน้ตบุ๊ค ROG เล่นเกม").unknownBrand()).isNull();
+    }
+
+    @Test
+    void shortBrandOnlyMatchesWholeWord() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("โน้ตบุ๊คเขียน php");
+
+        assertThat(result.brand()).isNull();
+        assertThat(result.unknownBrand()).isNull();
+    }
+
     @Test
     void productTypeWeDoNotSell_isUnsupported() {
         RecommendationQueryParser.ParsedQuery result = parser.parse("มือถือ งบ 10000");

@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * ฟีเจอร์ AI แนะนำสินค้า — backend เลือกสินค้าจริงจาก DB ก่อนเสมอ แล้วให้ LLM เรียบเรียงคำอธิบายเท่านั้น (ดู RecommendationService)
@@ -46,7 +47,9 @@ public class RecommendationController {
     }
 
     @GetMapping("/compare-explain")
-    public CompareExplanationResponse compareExplain(@RequestParam List<Integer> ids) {
+    public CompareExplanationResponse compareExplain(@RequestParam("ids") List<Integer> requestedIds) {
+        // ตัด id ซ้ำก่อน (คงลำดับเดิม) แล้วค่อยนับเพดาน — "2,2,2" คือสินค้าชิ้นเดียว
+        List<Integer> ids = requestedIds.stream().filter(Objects::nonNull).distinct().toList();
         if (ids.isEmpty()) {
             throw new InvalidRecommendationRequestException("กรุณาเลือกสินค้าที่ต้องการเปรียบเทียบ");
         }

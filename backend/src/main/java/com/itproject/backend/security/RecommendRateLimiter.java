@@ -60,6 +60,12 @@ public class RecommendRateLimiter {
         return new Decision(false, Math.max(1, (remainingMillis + 999) / 1000));
     }
 
+    /** คืนโควตา 1 ครั้งที่เพิ่งนับไป (ใช้เมื่อคำขอจบด้วย 503 — ผู้ใช้ไม่ได้อะไรจึงไม่ควรเสียโควตา) */
+    public void refund(String key) {
+        windows.computeIfPresent(key, (k, current) ->
+                current.count() <= 1 ? null : new Window(current.startMillis(), current.count() - 1));
+    }
+
     int trackedKeys() {
         return windows.size();
     }

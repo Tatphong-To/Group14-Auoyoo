@@ -133,7 +133,8 @@ public class GlobalExceptionHandler {
                 "Something went wrong. Please try again later.");
     }
 
-    private ResponseEntity<Object> buildResponse(HttpStatus status, String error, String message) {
+    // package-private static: RecommendationExceptionHandler ใช้รูปแบบ body เดียวกัน
+    static ResponseEntity<Object> buildResponse(HttpStatus status, String error, String message) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", Instant.now().toString());
         body.put("status", status.value());

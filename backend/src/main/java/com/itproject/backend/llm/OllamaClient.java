@@ -25,6 +25,8 @@ public class OllamaClient {
     private final String model;
     // เพดานจำนวนโทเคนของคำตอบ (Ollama option num_predict) กันคำตอบยาวเกินและกินเวลาเครื่อง
     private final int numPredict;
+    // ให้ Ollama ถือโมเดลไว้ในหน่วยความจำนานขึ้น (ค่าเริ่มต้นของ Ollama 5m) — กันคำขอแรกหลังเงียบไปช้าเพราะต้องโหลดโมเดลใหม่
+    private final String keepAlive;
     // จำกัดจำนวน request ที่ค้างอยู่ที่ Ollama พร้อมกัน — เต็มแล้วตอบ 503 ทันที ไม่ปล่อยให้ thread ค้างรอ (แต่ละครั้งนานได้ถึง timeout)
     private final Semaphore inFlight;
 
@@ -32,9 +34,11 @@ public class OllamaClient {
                          @Value("${llm.model}") String model,
                          @Value("${llm.timeout-ms}") long timeoutMs,
                          @Value("${llm.max-concurrent}") int maxConcurrent,
-                         @Value("${llm.num-predict}") int numPredict) {
+                         @Value("${llm.num-predict}") int numPredict,
+                         @Value("${llm.keep-alive}") String keepAlive) {
         this.model = model;
         this.numPredict = numPredict;
+        this.keepAlive = keepAlive;
         this.inFlight = new Semaphore(maxConcurrent);
 
         Duration timeout = Duration.ofMillis(timeoutMs);
@@ -70,7 +74,8 @@ public class OllamaClient {
                         new OllamaChatMessage("user", userPayloadJson)
                 ),
                 false,
-                Map.of("temperature", 0, "num_predict", numPredict)
+                Map.of("temperature", 0, "num_predict", numPredict),
+                keepAlive
         );
 
         OllamaChatResponse response;

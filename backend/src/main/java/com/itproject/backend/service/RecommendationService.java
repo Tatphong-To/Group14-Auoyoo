@@ -6,6 +6,7 @@ import com.itproject.backend.dto.RecommendationResponse;
 import com.itproject.backend.entity.Favorite;
 import com.itproject.backend.entity.Product;
 import com.itproject.backend.entity.User;
+import com.itproject.backend.exception.ProductNotFoundException;
 import com.itproject.backend.llm.ComparisonLlmPayload;
 import com.itproject.backend.llm.LlmNarrationService;
 import com.itproject.backend.llm.LlmProductFact;
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -78,7 +80,10 @@ public class RecommendationService {
                 new RecommendationLlmPayload.Criteria(parsed.category(), parsed.maxPrice()),
                 toFacts(candidates)));
 
-        return new RecommendationResponse(true, reason, null, narration, candidates);
+        // ข้อความคงที่จากโค้ด (ไม่ให้ LLM เขียน) — แจ้งตรง ๆ ว่าไม่ได้กรองตามแบรนด์ที่ขอ
+        String notice = parsed.unknownBrand() == null ? null
+                : "ไม่พบแบรนด์ " + parsed.unknownBrand() + " ในระบบ จึงแสดงสินค้าแบรนด์อื่นให้แทน";
+        return new RecommendationResponse(true, reason, notice, narration, candidates);
     }
 
     /** Mode 2 — ไม่ต้องพิมพ์อะไร แนะนำให้อัตโนมัติ */
@@ -115,6 +120,12 @@ public class RecommendationService {
     /** Mode 3 — เปรียบเทียบสินค้าที่เลือกไว้แล้ว พร้อมคำอธิบายจาก AI */
     public CompareExplanationResponse compareExplain(List<Integer> ids) {
         List<ProductResponse> products = productService.compareProducts(ids);
+        if (products.size() < ids.size()) {
+            Set<Integer> found = products.stream().map(ProductResponse::getId).collect(Collectors.toSet());
+            String missing = ids.stream().filter(id -> !found.contains(id)).map(String::valueOf)
+                    .collect(Collectors.joining(", "));
+            throw new ProductNotFoundException("ไม่พบสินค้ารหัส " + missing + " กรุณาเลือกสินค้าที่ต้องการเปรียบเทียบใหม่");
+        }
         String narration = narrationService.explainComparison(new ComparisonLlmPayload(toFacts(products)));
         return new CompareExplanationResponse(narration);
     }

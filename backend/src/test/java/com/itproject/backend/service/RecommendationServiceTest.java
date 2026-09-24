@@ -96,7 +96,7 @@ class RecommendationServiceTest {
     @Test
     void query_unsupportedProductType_answersPolitelyWithoutCallingLlm() {
         when(queryParser.parse("แผ่นรองเมาส์ งบ 300")).thenReturn(
-                new RecommendationQueryParser.ParsedQuery(null, null, new java.math.BigDecimal("300"), null, true));
+                new RecommendationQueryParser.ParsedQuery(null, null, new java.math.BigDecimal("300"), null, true, null));
 
         RecommendationResponse res = service.query("แผ่นรองเมาส์ งบ 300");
 
@@ -104,6 +104,31 @@ class RecommendationServiceTest {
         assertThat(res.getMessage()).isEqualTo("ขออภัย ตอนนี้ยังไม่มีสินค้าประเภทนี้ในระบบ");
         assertThat(res.getProducts()).isEmpty();
         verifyNoInteractions(narrationService, productService);
+    }
+
+    @Test
+    void query_unknownBrand_addsFixedNoticeAndDoesNotFilterByBrand() {
+        when(queryParser.parse("โน้ตบุ๊ค Apple")).thenReturn(
+                new RecommendationQueryParser.ParsedQuery("Notebook", null, null, null, false, "Apple"));
+        when(productService.getProducts(eq("Notebook"), isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
+
+        RecommendationResponse res = service.query("โน้ตบุ๊ค Apple");
+
+        assertThat(res.isUnderstood()).isTrue();
+        assertThat(res.getMessage()).isEqualTo("ไม่พบแบรนด์ Apple ในระบบ จึงแสดงสินค้าแบรนด์อื่นให้แทน");
+        assertThat(res.getNarration()).isEqualTo("คำอธิบาย");
+    }
+
+    @Test
+    void compareExplain_missingId_throwsThaiNotFound() {
+        when(productService.compareProducts(List.of(2, 99999999))).thenReturn(List.of(
+                new com.itproject.backend.dto.ProductResponse(2, "Notebook", "ASUS", "P2", "", null, null, null, null, null)));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.compareExplain(List.of(2, 99999999)))
+                .isInstanceOf(com.itproject.backend.exception.ProductNotFoundException.class)
+                .hasMessage("ไม่พบสินค้ารหัส 99999999 กรุณาเลือกสินค้าที่ต้องการเปรียบเทียบใหม่");
+        verifyNoInteractions(narrationService);
     }
 
     private static Product product(int id, String category) {

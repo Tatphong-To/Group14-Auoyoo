@@ -1,8 +1,13 @@
 package com.itproject.backend.llm;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -24,7 +29,39 @@ final class BrandDictionary {
     private static final Map<String, List<String>> IMPLIED_BY = Map.of(
             "microsoft", List.of("office", "windows", "win 10", "win 11", "ms 365", "ms office"));
 
+    // ชื่อรุ่นย่อย/ไลน์สินค้า ไม่ใช่แบรนด์ (ร้านขายภายใต้แบรนด์แม่ เช่น ROG = ASUS) — ห้ามบอกผู้ใช้ว่า "ไม่พบแบรนด์ ROG"
+    private static final Set<String> PRODUCT_LINES = Set.of("rog", "predator", "alienware", "surface", "macbook", "ipad", "iphone");
+
+    // คำที่ผู้ใช้มักพิมพ์แทนชื่อแบรนด์ -> ชื่อแบรนด์ที่ใช้แสดง
+    private static final Map<String, String> ALIASES = Map.of(
+            "macbook", "Apple", "imac", "Apple", "แอปเปิ้ล", "Apple", "แอปเปิล", "Apple",
+            "ซัมซุง", "Samsung", "เลอโนโว", "Lenovo", "เอซุส", "Asus", "อัสซุส", "Asus");
+
     private BrandDictionary() {
+    }
+
+    /**
+     * แบรนด์ที่ผู้ใช้พิมพ์มาแต่ร้านไม่มีขาย (ไม่อยู่ใน catalogBrands) เช่น "โน้ตบุ๊ค Apple" -> "Apple"
+     * คืนค่าว่างถ้าไม่พบแบรนด์ที่รู้จัก หรือแบรนด์นั้นมีในร้านอยู่แล้ว
+     */
+    static Optional<String> findBrandOutsideCatalog(String message, Collection<String> catalogBrands) {
+        Set<String> catalog = new HashSet<>();
+        catalogBrands.forEach(b -> catalog.add(b.toLowerCase(Locale.ROOT)));
+
+        List<String> mentioned = new ArrayList<>();
+        ALIASES.forEach((alias, brand) -> {
+            if (mentions(message, alias)) {
+                mentioned.add(brand);
+            }
+        });
+        WELL_KNOWN_BRANDS.stream()
+                .filter(b -> !PRODUCT_LINES.contains(b.toLowerCase(Locale.ROOT)))
+                .filter(b -> mentions(message, b))
+                .forEach(mentioned::add);
+
+        return mentioned.stream()
+                .filter(b -> !catalog.contains(b.toLowerCase(Locale.ROOT)))
+                .findFirst();
     }
 
     /** payload พูดถึงแบรนด์นี้ ทั้งแบบชื่อตรง ๆ หรือผ่านคำที่สื่อถึงแบรนด์ (IMPLIED_BY) */

@@ -213,7 +213,9 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
       this.chatMessages.push({ role: 'bot', text: res.message ?? 'ไม่เข้าใจคำขอ กรุณาระบุประเภทสินค้า' });
       return;
     }
-    this.chatMessages.push({ role: 'bot', text: res.narration ?? '', products: res.products });
+    // message = ข้อความแจ้งคงที่จาก backend (เช่น "ไม่พบแบรนด์ X ในระบบ...") แสดงก่อนคำอธิบายของ AI
+    const text = [res.message, res.narration].filter(Boolean).join('\n\n');
+    this.chatMessages.push({ role: 'bot', text, products: res.products });
   }
 
   private handleAiError(err: unknown): void {

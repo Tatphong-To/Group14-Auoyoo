@@ -1,6 +1,9 @@
 package com.itproject.backend.controller;
 
+import com.itproject.backend.exception.LlmBusyException;
+import com.itproject.backend.exception.LlmUnavailableException;
 import com.itproject.backend.llm.OllamaClient;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,5 +57,29 @@ class RecommendationRateLimitTest {
         // user ที่ login นับแยกตาม username ไม่โดน limit ของ IP
         mvc.perform(get("/api/recommend/auto").with(user("rate-limit-test-user")))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void requestsEndingIn503AreNotCounted_successfulOnesStillHit429() throws Exception {
+        // ใช้ IP แยกจากเทสต์อื่นในคลาสนี้ (limiter ตัวเดียวกันทั้ง context)
+        RequestPostProcessor fromIp = request -> {
+            request.setRemoteAddr("10.20.30.40");
+            return request;
+        };
+
+        when(ollamaClient.generate(anyString(), anyString()))
+                .thenThrow(new LlmUnavailableException("down"))
+                .thenThrow(new LlmBusyException("busy"))
+                .thenThrow(new LlmUnavailableException("down"))
+                .thenReturn("คำอธิบาย");
+
+        // 3 ครั้งแรกล้มด้วย 503 (limit = 2) -> ต้องไม่กินโควตา จึงยังไม่เจอ 429
+        for (int i = 0; i < 3; i++) {
+            mvc.perform(get("/api/recommend/auto").with(fromIp)).andExpect(status().isServiceUnavailable());
+        }
+        // โควตาเต็ม 2 ครั้งยังอยู่ครบ แล้วครั้งที่ 3 ที่สำเร็จจึงโดน 429 ตามเดิม
+        mvc.perform(get("/api/recommend/auto").with(fromIp)).andExpect(status().isOk());
+        mvc.perform(get("/api/recommend/auto").with(fromIp)).andExpect(status().isOk());
+        mvc.perform(get("/api/recommend/auto").with(fromIp)).andExpect(status().isTooManyRequests());
     }
 }

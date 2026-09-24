@@ -73,11 +73,63 @@ class RecommendationControllerTest {
     }
 
     @Test
-    void query_blankMessage_returns400() throws Exception {
+    void query_blankMessage_returns400WithThaiMessage() throws Exception {
         mvc.perform(post("/api/recommend/query")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"message\":\"  \"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("กรุณาพิมพ์ข้อความที่ต้องการค้นหา"));
+    }
+
+    @Test
+    void query_missingMessageField_returns400WithThaiMessage() throws Exception {
+        mvc.perform(post("/api/recommend/query").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("กรุณาพิมพ์ข้อความที่ต้องการค้นหา"));
+    }
+
+    @Test
+    void query_bodyIsNotJson_returns400WithThaiMessage() throws Exception {
+        mvc.perform(post("/api/recommend/query").contentType(MediaType.APPLICATION_JSON).content("this is not json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("รูปแบบข้อมูลไม่ถูกต้อง")));
+    }
+
+    @Test
+    void otherEndpointsKeepTheirOriginalValidationMessages() throws Exception {
+        // ข้อความภาษาไทยจำกัดแค่ /api/recommend — endpoint อื่นต้องได้ข้อความเดิมจาก GlobalExceptionHandler
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("this is not json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Malformed or missing request body"));
+    }
+
+    @Test
+    void compareExplain_unknownId_returns404WithThaiMessage() throws Exception {
+        List<Product> products = productRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(0, 1));
+        assumeThat(products).as("ต้องมีสินค้าใน DB อย่างน้อย 1 ชิ้น").hasSize(1);
+
+        mvc.perform(get("/api/recommend/compare-explain").param("ids", products.get(0).getId() + ",99999999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("ไม่พบสินค้ารหัส 99999999 กรุณาเลือกสินค้าที่ต้องการเปรียบเทียบใหม่"));
+    }
+
+    @Test
+    void compareExplain_duplicateIdsAreCollapsedBeforeTheLimit() throws Exception {
+        List<Product> products = productRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(0, 1));
+        assumeThat(products).hasSize(1);
+        String id = String.valueOf(products.get(0).getId());
+        when(ollamaClient.generate(anyString(), anyString())).thenReturn("คำอธิบายเปรียบเทียบ");
+
+        // 6 ค่าแต่เป็นสินค้าชิ้นเดียว -> ไม่โดนเพดาน 5 ชิ้น
+        mvc.perform(get("/api/recommend/compare-explain").param("ids", String.join(",", java.util.Collections.nCopies(6, id))))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void compareExplain_nonNumericId_returns400WithThaiMessage() throws Exception {
+        mvc.perform(get("/api/recommend/compare-explain").param("ids", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("รหัสสินค้าต้องเป็นตัวเลขเท่านั้น"));
     }
 
     @Test

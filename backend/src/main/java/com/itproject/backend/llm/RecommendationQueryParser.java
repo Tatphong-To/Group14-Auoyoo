@@ -81,9 +81,10 @@ public class RecommendationQueryParser {
 
     /**
      * @param unsupportedCategory true เมื่อผู้ใช้ระบุประเภทสินค้าที่รู้จักแต่ยังไม่มีในระบบ (เช่น มือถือ) — category จะเป็น null
+     * @param unknownBrand        แบรนด์ที่ผู้ใช้ระบุแต่ร้านไม่มีขาย (เช่น Apple) — ใช้แจ้งผู้ใช้ ไม่ได้ใช้กรองสินค้า
      */
     public record ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
-                              boolean unsupportedCategory) {
+                              boolean unsupportedCategory, String unknownBrand) {
         public boolean isUnderstood() {
             return category != null;
         }
@@ -115,9 +116,15 @@ public class RecommendationQueryParser {
 
         PriceRange priceRange = extractPriceRange(lower);
         CategoryResult category = extractCategory(lower);
-        String brand = extractBrand(lower);
+        List<String> catalogBrands = productRepository.findAllDistinctBrands().stream()
+                .filter(b -> b != null && !b.isBlank() && !"unknown".equalsIgnoreCase(b))
+                .toList();
+        String brand = extractBrand(lower, catalogBrands);
+        String unknownBrand = brand != null ? null
+                : BrandDictionary.findBrandOutsideCatalog(lower, catalogBrands).orElse(null);
 
-        return new ParsedQuery(category.categoryKey(), priceRange.min(), priceRange.max(), brand, category.unsupported());
+        return new ParsedQuery(category.categoryKey(), priceRange.min(), priceRange.max(), brand,
+                category.unsupported(), unknownBrand);
     }
 
     private PriceRange extractPriceRange(String lowerMessage) {
@@ -242,11 +249,13 @@ public class RecommendationQueryParser {
         return THAI_SPELLING_MARKS.matcher(s).replaceAll("");
     }
 
-    /** ไม่ผูกกับหมวดที่ match ได้ — เทียบกับแบรนด์ทั้งหมดที่มีจริงในระบบ ทำงานได้แม้ extractCategory() คืน null */
-    private String extractBrand(String lowerMessage) {
-        return productRepository.findAllDistinctBrands().stream()
-                .filter(b -> b != null && !b.isBlank())
-                .filter(b -> lowerMessage.contains(b.toLowerCase(Locale.ROOT)))
+    /**
+     * ไม่ผูกกับหมวดที่ match ได้ — เทียบกับแบรนด์ทั้งหมดที่มีจริงในระบบ ทำงานได้แม้ extractCategory() คืน null
+     * เทียบแบบทั้งคำ ("HP" ไม่ไปตรงกับ "php") และไม่นับแบรนด์ "Unknown" ของข้อมูลที่ไม่ระบุแบรนด์
+     */
+    private String extractBrand(String lowerMessage, List<String> catalogBrands) {
+        return catalogBrands.stream()
+                .filter(b -> BrandDictionary.mentions(lowerMessage, b))
                 .findFirst()
                 .orElse(null);
     }
