@@ -28,25 +28,51 @@ public class RecommendationQueryParser {
     // กันปัญหาสะกดต่างกัน เช่น "โน๊ตบุ๊ค" vs "โน้ตบุ๊ค", "แล็ปท็อป" vs "แลปทอป", "เมาส์" vs "เมาส"
     private static final Pattern THAI_SPELLING_MARKS = Pattern.compile("[็-์]");
 
-    // เอาไว้จับตัวเลขงบประมาณสูงสุด เช่น "งบ 20000", "งบไม่เกิน 20,000", "ราคาไม่เกิน 20000", "20000 บาท", "ไม่เกิน 30000"
-    private static final Pattern BUDGET_KEYWORD_PATTERN =
-            Pattern.compile("(?:งบไม่เกิน|งบ|ราคาไม่เกิน|ไม่เกิน)\\s*[:\\-]?\\s*([\\d,]+)");
+    // คำภาษาอังกฤษต้องเป็นทั้งคำ ("under" ไม่ไปตรงกับ "thunder") — ข้อความถูกแปลงเป็นตัวพิมพ์เล็กก่อนแล้ว
+    private static String englishWords(String alternatives) {
+        return "(?<![a-z])(?:" + alternatives + ")(?![a-z])";
+    }
+
+    // "20k", "2 หมื่น", "1.5 พัน", "1-2 หมื่น" -> ขยายเป็นตัวเลขเต็มก่อนเข้า regex ราคา ไม่งั้น "งบ 2 หมื่น" ถูกอ่านเป็นงบ 2 บาท
+    private static final String AMOUNT_UNIT = "(k(?![a-z])|พัน|หมื่น|แสน)";
+    private static final Pattern AMOUNT_UNIT_RANGE_PATTERN =
+            Pattern.compile("(?<![\\w.])(\\d+(?:\\.\\d+)?)\\s*(-|ถึง|to)\\s*(\\d+(?:\\.\\d+)?)\\s*" + AMOUNT_UNIT);
+    private static final Pattern AMOUNT_UNIT_PATTERN =
+            Pattern.compile("(?<![\\w.])(\\d+(?:\\.\\d+)?)\\s*" + AMOUNT_UNIT);
+    private static final Map<String, BigDecimal> UNIT_MULTIPLIERS = Map.of(
+            "k", new BigDecimal("1000"), "พัน", new BigDecimal("1000"),
+            "หมื่น", new BigDecimal("10000"), "แสน", new BigDecimal("100000"));
+
+    private static final String BAHT = "(?:บาท|" + englishWords("baht|thb|bath") + ")"; // "bath" = สะกดผิดที่พบบ่อย
+
+    // เอาไว้จับตัวเลขงบประมาณสูงสุด เช่น "งบ 20000", "งบไม่เกิน 20,000", "ราคาไม่เกิน 20000", "20000 บาท", "ไม่เกิน 30000",
+    // "budget 1000", "under 20000", "below 5000", "less than 800", "500 baht"
+    private static final Pattern BUDGET_KEYWORD_PATTERN = Pattern.compile(
+            "(?:งบไม่เกิน|งบ|ราคาไม่เกิน|ไม่เกิน|" + englishWords("budget|under|below|less than|max|maximum") + ")"
+            + "\\s*[:\\-]?\\s*([\\d,]+)");
     private static final Pattern BUDGET_SUFFIX_PATTERN =
-            Pattern.compile("([\\d,]+)\\s*บาท");
+            Pattern.compile("([\\d,]+)\\s*" + BAHT);
 
-    // ช่วงราคา เช่น "งบ 10000-20000", "ระหว่าง 10000 ถึง 20000", "10000-20000 บาท" — ต้องมีตัวเลข 2 ตัวเชื่อมด้วย - หรือ ถึง
-    private static final Pattern PRICE_RANGE_PATTERN =
-            Pattern.compile("(?:งบ|ระหว่าง)?\\s*([\\d,]+)\\s*(?:-|ถึง)\\s*([\\d,]+)\\s*(?:บาท)?");
+    // ช่วงราคา เช่น "งบ 10000-20000", "ระหว่าง 10000 ถึง 20000", "10000-20000 บาท", "between 1000 and 2000", "1000 to 2000 baht"
+    // ต้องมีคำนำหน้า (งบ/ราคา/ระหว่าง/budget/between/price/from) หรือ "บาท/baht" ต่อท้าย — ตัวเลข-ขีด-ตัวเลขลอย ๆ ไม่ใช่ราคา
+    // ("จอ 24-27 นิ้ว", "i5-12400", "rtx 3060-4060" เคยถูกอ่านเป็นงบ)
+    private static final String RANGE_CONNECTOR = "(?:-|ถึง|" + englishWords("to|and") + ")";
+    private static final Pattern PRICE_RANGE_PATTERN = Pattern.compile(
+            "(?:งบ|ราคา|ระหว่าง|" + englishWords("budget|between|price|from") + ")"
+            + "\\s*([\\d,]+)\\s*" + RANGE_CONNECTOR + "\\s*([\\d,]+)"
+            + "|(?<![\\w.,])([\\d,]+)\\s*" + RANGE_CONNECTOR + "\\s*([\\d,]+)\\s*" + BAHT);
 
-    // งบขั้นต่ำ เช่น "ตั้งแต่ 15000", "อย่างน้อย 15000", "ขั้นต่ำ 15000"
-    private static final Pattern MIN_PRICE_PATTERN =
-            Pattern.compile("(?:ตั้งแต่|อย่างน้อย|ขั้นต่ำ)\\s*[:\\-]?\\s*([\\d,]+)");
+    // งบขั้นต่ำ เช่น "ตั้งแต่ 15000", "อย่างน้อย 15000", "ขั้นต่ำ 15000", "at least 15000", "over 15000", "above 15000"
+    private static final Pattern MIN_PRICE_PATTERN = Pattern.compile(
+            "(?:ตั้งแต่|อย่างน้อย|ขั้นต่ำ|" + englishWords("at least|over|above|more than|minimum") + ")"
+            + "\\s*[:\\-]?\\s*([\\d,]+)");
 
-    // จำนวนสินค้าที่ขอ เช่น "ขอ 3 ชิ้น", "3-5 อัน", "อันเดียว" — ต้องจับและตัดออกก่อนเข้า regex ราคา ไม่งั้น "3-5 ชิ้น" กลายเป็นงบ 3-5 บาท
+    // จำนวนสินค้าที่ขอ เช่น "ขอ 3 ชิ้น", "3-5 อัน", "อันเดียว", "3 pieces", "5 items" — ต้องจับและตัดออกก่อนเข้า regex ราคา
+    // ไม่งั้น "3-5 ชิ้น" กลายเป็นงบ 3-5 บาท
     // ตัวเลขต้องไม่ต่อจากตัวอักษร/ตัวเลขอื่น และยาวไม่เกิน 3 หลัก — "RTX 4060 ตัวไหนดี", "i7 ตัวไหน" จึงไม่ถูกนับเป็นจำนวน
-    private static final String COUNT_UNIT = "(?:ชิ้น|อัน|รายการ|ตัว|เครื่อง|รุ่น)";
+    private static final String COUNT_UNIT = "(?:ชิ้น|อัน|รายการ|ตัว|เครื่อง|รุ่น|" + englishWords("pieces?|pcs|items?|units?") + ")";
     private static final Pattern QUANTITY_RANGE_PATTERN =
-            Pattern.compile("(?<![\\w.,])(\\d{1,3})\\s*(?:-|ถึง)\\s*(\\d{1,3})\\s*" + COUNT_UNIT);
+            Pattern.compile("(?<![\\w.,])(\\d{1,3})\\s*(?:-|ถึง|to)\\s*(\\d{1,3})\\s*" + COUNT_UNIT);
     private static final Pattern QUANTITY_PATTERN =
             Pattern.compile("(?<![\\w.,])(\\d{1,3})\\s*" + COUNT_UNIT);
     private static final Pattern QUANTITY_ONE_PATTERN =
@@ -59,9 +85,10 @@ public class RecommendationQueryParser {
      * ใส่เฉพาะคำที่บอกระดับราคาชัดเจน — คำบอกกลุ่มผู้ใช้ที่งบไม่แน่นอน เช่น "โปรแกรมเมอร์" ไม่ใส่ ไม่เดาให้
      * "ท็อป" เดี่ยว ๆ ไม่ใส่ เพราะอยู่ในคำว่า "แล็ปท็อป"/"เดสก์ท็อป" ใช้เฉพาะวลีที่ชัดว่าหมายถึงระดับสูงสุด
      */
-    private static final List<String> BUDGET_TERMS = List.of("นักศึกษา", "ประหยัด", "มือใหม่", "ราคาถูก");
-    private static final List<String> PREMIUM_TERMS =
-            List.of("พรีเมียม", "หรู", "เรือธง", "รุ่นท็อป", "ตัวท็อป", "ระดับท็อป", "ท็อปสุด");
+    private static final List<String> BUDGET_TERMS =
+            List.of("นักศึกษา", "ประหยัด", "มือใหม่", "ราคาถูก", "student", "cheap", "budget", "affordable");
+    private static final List<String> PREMIUM_TERMS = List.of("พรีเมียม", "หรู", "เรือธง", "รุ่นท็อป", "ตัวท็อป", "ระดับท็อป", "ท็อปสุด",
+            "premium", "flagship", "high-end", "high end");
     // วลีที่มีคำข้างบนอยู่แต่ไม่ได้พูดถึงราคา (เช่น ปริ้นเตอร์ "ประหยัดหมึก") — ตัดทิ้งก่อนหาคำบอกระดับราคา
     private static final List<String> NON_PRICE_PHRASES =
             List.of("ประหยัดไฟ", "ประหยัดหมึก", "ประหยัดพลังงาน", "ประหยัดพื้นที่", "ประหยัดแบต");
@@ -75,24 +102,27 @@ public class RecommendationQueryParser {
      * คำภาษาอังกฤษต้องตรงทั้งคำ (ดู termMatches) — "ram" จะไม่ไปตรงกับ "program"
      */
     private static final Map<String, List<String>> CATEGORY_SYNONYMS = Map.ofEntries(
-            Map.entry("Notebook", List.of("โน้ตบุ๊ก", "โน้ตบุ๊ค", "โน้ตบุก", "notebook", "laptop",
+            Map.entry("Notebook", List.of("โน้ตบุ๊ก", "โน้ตบุ๊ค", "โน้ตบุก", "notebook", "notebooks", "laptop", "laptops",
                     "แล็ปท็อป", "แล็บท็อป", "คอมพกพา", "คอมพิวเตอร์พกพา")),
-            Map.entry("Mouse", List.of("เมาส์", "เม้าส์", "mouse")),
-            Map.entry("Mouse Pad", List.of("แผ่นรองเมาส์", "แผ่นรองเม้าส์", "mouse pad", "mousepad")),
-            Map.entry("Keyboard", List.of("คีย์บอร์ด", "คีบอร์ด", "แป้นพิมพ์", "keyboard")),
-            Map.entry("Monitor", List.of("จอมอนิเตอร์", "มอนิเตอร์", "จอคอม", "จอคอมพิวเตอร์", "จอภาพ", "monitor")),
+            Map.entry("Mouse", List.of("เมาส์", "เม้าส์", "mouse", "mice", "mouses")),
+            Map.entry("Mouse Pad", List.of("แผ่นรองเมาส์", "แผ่นรองเม้าส์", "mouse pad", "mouse pads", "mousepad", "mousepads")),
+            Map.entry("Keyboard", List.of("คีย์บอร์ด", "คีบอร์ด", "แป้นพิมพ์", "keyboard", "keyboards")),
+            // "จอ" เดี่ยว ๆ ก็หมายถึงจอภาพ — "การ์ดจอ" (ฮาร์ดแวร์) ยาวกว่าจึงชนะ ไม่ถูกนับเป็นจอ
+            Map.entry("Monitor", List.of("จอมอนิเตอร์", "มอนิเตอร์", "จอคอม", "จอคอมพิวเตอร์", "จอภาพ", "จอ", "monitor", "monitors")),
             Map.entry("Headphone", List.of("หูฟัง", "หูฟังไร้สาย", "หูฟังบลูทูธ", "เฮดโฟน", "เฮดเซ็ต",
-                    "earphone", "headphone", "headset", "หูฟังเกมมิ่ง")),
+                    "earphone", "earphones", "headphone", "headphones", "headset", "headsets",
+                    "earbud", "earbuds", "หูฟังเกมมิ่ง")),
             Map.entry("Printer", List.of("ปริ้นเตอร์", "ปรินเตอร์", "พรินเตอร์", "เครื่องปริ้น", "เครื่องปรินท์",
-                    "เครื่องพิมพ์", "printer")),
-            Map.entry("Speaker", List.of("ลำโพง", "speaker")),
-            Map.entry("Computer Hardware", List.of("ฮาร์ดแวร์", "hardware")),
+                    "เครื่องพิมพ์", "printer", "printers")),
+            Map.entry("Speaker", List.of("ลำโพง", "speaker", "speakers")),
+            Map.entry("Accessories", List.of("accessory")),
+            Map.entry("Computer Hardware", List.of("ฮาร์ดแวร์", "การ์ดจอ", "hardware")),
             Map.entry("Computer Set,Computer / PC", List.of("คอมเซ็ต", "คอมพิวเตอร์ตั้งโต๊ะ", "คอมตั้งโต๊ะ", "คอมประกอบ")),
             // ประเภทที่ร้านยังไม่มีขาย — ใส่ไว้เพื่อ "กัน" ไม่ให้คำสั้นกว่าข้างในไปตรงกับหมวดอื่น
             // และตอบผู้ใช้ว่ายังไม่มีสินค้าประเภทนี้ (ถ้าวันหนึ่งมีใน DB ก็จะถูกใช้เป็นหมวดปกติทันที)
-            Map.entry("Smartphone", List.of("มือถือ", "สมาร์ทโฟน", "โทรศัพท์มือถือ", "smartphone", "iphone")),
-            Map.entry("Tablet", List.of("แท็บเล็ต", "แทบเล็ต", "tablet", "ipad")),
-            Map.entry("Smartwatch", List.of("สมาร์ทวอทช์", "นาฬิกาอัจฉริยะ", "smartwatch"))
+            Map.entry("Smartphone", List.of("มือถือ", "สมาร์ทโฟน", "โทรศัพท์มือถือ", "smartphone", "smartphones", "iphone")),
+            Map.entry("Tablet", List.of("แท็บเล็ต", "แทบเล็ต", "tablet", "tablets", "ipad")),
+            Map.entry("Smartwatch", List.of("สมาร์ทวอทช์", "นาฬิกาอัจฉริยะ", "smartwatch", "smartwatches"))
     );
 
     private static final Pattern ASCII_TERM = Pattern.compile("[a-z0-9 /.\\-]+");
@@ -164,7 +194,7 @@ public class RecommendationQueryParser {
         String lower = message.toLowerCase(Locale.ROOT);
 
         Quantity quantity = extractQuantity(lower);
-        PriceRange priceRange = extractPriceRange(quantity.remainingText());
+        PriceRange priceRange = extractPriceRange(expandAmountUnits(quantity.remainingText()));
         String normalized = normalize(lower);
         List<TermMatch> categoryMatches = findCategoryMatches(normalized);
         CategoryResult category = extractCategory(categoryMatches);
@@ -257,11 +287,27 @@ public class RecommendationQueryParser {
         }
     }
 
+    /** "20k" -> "20000", "2 หมื่น" -> "20000", "1-2 หมื่น" -> "10000-20000" (หน่วยท้ายช่วงใช้กับทั้งสองตัวเลข) */
+    static String expandAmountUnits(String lowerMessage) {
+        String ranged = AMOUNT_UNIT_RANGE_PATTERN.matcher(lowerMessage).replaceAll(m -> {
+            BigDecimal multiplier = UNIT_MULTIPLIERS.get(m.group(4));
+            return scaled(m.group(1), multiplier) + " " + m.group(2) + " " + scaled(m.group(3), multiplier);
+        });
+        return AMOUNT_UNIT_PATTERN.matcher(ranged)
+                .replaceAll(m -> scaled(m.group(1), UNIT_MULTIPLIERS.get(m.group(2))));
+    }
+
+    private static String scaled(String number, BigDecimal multiplier) {
+        return new BigDecimal(number).multiply(multiplier).stripTrailingZeros().toPlainString();
+    }
+
     private PriceRange extractPriceRange(String lowerMessage) {
         Matcher rangeMatcher = PRICE_RANGE_PATTERN.matcher(lowerMessage);
         if (rangeMatcher.find()) {
-            BigDecimal a = parseDigits(rangeMatcher.group(1));
-            BigDecimal b = parseDigits(rangeMatcher.group(2));
+            // group 1-2 = แบบมีคำนำหน้า, group 3-4 = แบบมี "บาท" ต่อท้าย
+            boolean prefixed = rangeMatcher.group(1) != null;
+            BigDecimal a = parseDigits(rangeMatcher.group(prefixed ? 1 : 3));
+            BigDecimal b = parseDigits(rangeMatcher.group(prefixed ? 2 : 4));
             if (a != null && b != null) {
                 return a.compareTo(b) <= 0 ? new PriceRange(a, b) : new PriceRange(b, a);
             }

@@ -19,7 +19,7 @@ class OllamaClientTest {
     @Test
     void unreachableOllama_throwsLlmUnavailable() {
         // port 1 ไม่มีอะไรฟังอยู่ -> connection refused ทันที (จำลอง Ollama ไม่ได้เปิด)
-        OllamaClient client = new OllamaClient("http://127.0.0.1:1", "qwen2.5:7b", 2000, 2, 600, "30m", false);
+        OllamaClient client = new OllamaClient("http://127.0.0.1:1", "qwen2.5:7b", 2000, 2, 600, "30m", false, 1_000);
 
         assertThatThrownBy(() -> client.generate("system", "{}"))
                 .isInstanceOf(LlmUnavailableException.class);
@@ -41,10 +41,35 @@ class OllamaClientTest {
         server.start();
         try {
             OllamaClient client = new OllamaClient(
-                    "http://127.0.0.1:" + server.getAddress().getPort(), "qwen2.5:7b", 5_000, 1, 555, "45m", false);
+                    "http://127.0.0.1:" + server.getAddress().getPort(), "qwen2.5:7b", 5_000, 1, 555, "45m", false, 1_000);
 
             assertThat(client.generate("s", "{}")).isEqualTo("ok");
             assertThat(sentBody.get()).contains("\"num_predict\":555").contains("\"temperature\":0").contains("\"keep_alive\":\"45m\"").contains("\"think\":false");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    // JSON เสียต้องออกมาเป็น LlmUnavailableException (503) — ส่วนที่เคยกลายเป็น 400 อยู่ที่การเลือก exception handler
+    // ดู RecommendationErrorResponseTest.ollamaMalformedJson_returns503NotBlamingUser
+    @Test
+    void malformedJsonFromOllama_throwsLlmUnavailable() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/api/chat", exchange -> {
+            byte[] body = "{\"message\": {\"role\": \"assistant\", \"content\": \"cut".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+        try {
+            OllamaClient client = new OllamaClient(
+                    "http://127.0.0.1:" + server.getAddress().getPort(), "m", 5_000, 1, 600, "30m", false, 1_000);
+
+            assertThatThrownBy(() -> client.generate("s", "{}"))
+                    .isInstanceOf(LlmUnavailableException.class)
+                    .hasRootCauseInstanceOf(tools.jackson.core.JacksonException.class);
         } finally {
             server.stop(0);
         }
@@ -60,7 +85,7 @@ class OllamaClientTest {
     }
 
     @Test
-    void whenAllSlotsBusy_failsFastWithLlmBusy_andSlotIsReleasedAfterwards() throws Exception {
+    void whenAllSlotsBusyLongerThanQueueWait_failsWithLlmBusy_andSlotIsReleasedAfterwards() throws Exception {
         CountDownLatch requestArrived = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -82,18 +107,65 @@ class OllamaClientTest {
         server.start();
         try {
             OllamaClient client = new OllamaClient(
-                    "http://127.0.0.1:" + server.getAddress().getPort(), "m", 10_000, 1, 600, "30m", false);
+                    "http://127.0.0.1:" + server.getAddress().getPort(), "m", 10_000, 1, 600, "30m", false, 300);
 
             CompletableFuture<String> first = CompletableFuture.supplyAsync(() -> client.generate("s", "{}"));
             assertThat(requestArrived.await(5, TimeUnit.SECONDS)).isTrue();
 
+            long start = System.nanoTime();
             assertThatThrownBy(() -> client.generate("s", "{}")).isInstanceOf(LlmBusyException.class);
+            // รอคิวจนครบ queueWaitMs ก่อนยอมแพ้ ไม่ใช่ปฏิเสธทันที
+            assertThat(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start)).isGreaterThanOrEqualTo(250);
 
             release.countDown();
             assertThat(first.get(5, TimeUnit.SECONDS)).isEqualTo("ok");
             assertThat(client.generate("s", "{}")).isEqualTo("ok");
         } finally {
             release.countDown();
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void whenSlotFreesWhileWaiting_queuedRequestGetsItsTurn() throws Exception {
+        CountDownLatch firstArrived = new CountDownLatch(1);
+        CountDownLatch releaseFirst = new CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/api/chat", exchange -> {
+            if (calls.incrementAndGet() == 1) {
+                firstArrived.countDown();
+                try {
+                    releaseFirst.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            byte[] body = "{\"message\":{\"role\":\"assistant\",\"content\":\"ok\"},\"done\":true}"
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.setExecutor(java.util.concurrent.Executors.newCachedThreadPool());
+        server.start();
+        try {
+            OllamaClient client = new OllamaClient(
+                    "http://127.0.0.1:" + server.getAddress().getPort(), "m", 10_000, 1, 600, "30m", false, 5_000);
+
+            CompletableFuture<String> first = CompletableFuture.supplyAsync(() -> client.generate("s", "{}"));
+            assertThat(firstArrived.await(5, TimeUnit.SECONDS)).isTrue();
+
+            CompletableFuture<String> queued = CompletableFuture.supplyAsync(() -> client.generate("s", "{}"));
+            Thread.sleep(200); // ให้คำขอที่สองเข้าคิวรออยู่จริง
+            assertThat(queued).isNotDone();
+
+            releaseFirst.countDown();
+            assertThat(first.get(5, TimeUnit.SECONDS)).isEqualTo("ok");
+            assertThat(queued.get(5, TimeUnit.SECONDS)).isEqualTo("ok");
+        } finally {
+            releaseFirst.countDown();
             server.stop(0);
         }
     }

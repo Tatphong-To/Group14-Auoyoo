@@ -38,6 +38,17 @@ public class RecommendationExceptionHandler {
                 "รูปแบบข้อมูลไม่ถูกต้อง กรุณาส่งข้อความในรูปแบบ JSON เช่น {\"message\": \"โน้ตบุ๊ค งบ 20000\"}");
     }
 
+    /**
+     * ต้องรับเองตรงนี้ ไม่ปล่อยให้ GlobalExceptionHandler: Spring จับคู่ handler จาก cause ของ exception ได้ด้วย
+     * Ollama ตอบ JSON เสีย -> LlmUnavailableException มี cause เป็น HttpMessageNotReadableException
+     * ถ้าไม่มี handler นี้ advice นี้ (มาก่อน Global) จะเอา handleUnreadableBody ข้างบนมาตอบ 400 "รูปแบบข้อมูลไม่ถูกต้อง" โทษผู้ใช้
+     * ภายใน advice เดียวกัน handler ที่ตรงกับชนิด exception เองชนะ handler ที่ตรงกับ cause
+     */
+    @ExceptionHandler(LlmUnavailableException.class)
+    public ResponseEntity<Object> handleLlmUnavailable(LlmUnavailableException ex) {
+        return GlobalExceptionHandler.llmUnavailableResponse(ex);
+    }
+
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<Object> handleMissingParam(MissingServletRequestParameterException ex) {
         return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request", "กรุณาระบุรหัสสินค้าที่ต้องการเปรียบเทียบ");

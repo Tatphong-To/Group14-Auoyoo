@@ -15,8 +15,9 @@ export interface RecommendationResponse {
 /** ความยาวข้อความสูงสุด — ต้องตรงกับ app.recommend.max-message-length ฝั่ง backend */
 export const AI_MAX_MESSAGE_LENGTH = 300;
 
-// backend ตัดที่ llm.timeout-ms (120 วิ) อยู่แล้ว เผื่อไว้อีกนิด กันหน้าแชทค้าง loading ถ้า response ไม่กลับมาเลย
-const AI_REQUEST_TIMEOUT_MS = 150_000;
+// backend รอคิว LLM ได้ถึง llm.queue-wait-ms (30 วิ) แล้วเรียก LLM ได้ถึง llm.timeout-ms (120 วิ) = แย่สุด 150 วิ
+// เผื่อไว้อีก 30 วิ กันหน้าแชทตัดทิ้งก่อน backend ตอบ และกันค้าง loading ถ้า response ไม่กลับมาเลย
+const AI_REQUEST_TIMEOUT_MS = 180_000;
 
 @Injectable({ providedIn: 'root' })
 export class RecommendService {

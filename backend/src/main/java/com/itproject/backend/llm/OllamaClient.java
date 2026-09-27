@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 
 @Component
 public class OllamaClient {
@@ -30,8 +31,10 @@ public class OllamaClient {
     // ส่ง "think" ไปทุกครั้ง — โมเดลที่คิดเป็นค่าเริ่มต้น (เช่น qwen3.5) จะเอาโทเคนทั้ง num_predict ไปคิดจนคำตอบว่าง
     // โมเดลที่ไม่มีโหมดคิด (qwen2.5) รับ think:false ได้ปกติ
     private final boolean think;
-    // จำกัดจำนวน request ที่ค้างอยู่ที่ Ollama พร้อมกัน — เต็มแล้วตอบ 503 ทันที ไม่ปล่อยให้ thread ค้างรอ (แต่ละครั้งนานได้ถึง timeout)
+    // จำกัดจำนวน request ที่ค้างอยู่ที่ Ollama พร้อมกัน — เต็มแล้วให้รอคิว (ตามลำดับที่มา) ได้ไม่เกิน queueWaitMs แล้วค่อยตอบ 503
+    // เดิมปฏิเสธทันที: 5 คนถามพร้อมกัน 3 คนได้ "ระบบกำลังยุ่ง" ทั้งที่รออีกไม่กี่วินาทีก็ได้คิว
     private final Semaphore inFlight;
+    private final long queueWaitMs;
 
     public OllamaClient(@Value("${llm.base-url}") String baseUrl,
                          @Value("${llm.model}") String model,
@@ -39,12 +42,14 @@ public class OllamaClient {
                          @Value("${llm.max-concurrent}") int maxConcurrent,
                          @Value("${llm.num-predict}") int numPredict,
                          @Value("${llm.keep-alive}") String keepAlive,
-                         @Value("${llm.think}") boolean think) {
+                         @Value("${llm.think}") boolean think,
+                         @Value("${llm.queue-wait-ms}") long queueWaitMs) {
         this.model = model;
         this.think = think;
         this.numPredict = numPredict;
         this.keepAlive = keepAlive;
-        this.inFlight = new Semaphore(maxConcurrent);
+        this.inFlight = new Semaphore(maxConcurrent, true);
+        this.queueWaitMs = queueWaitMs;
 
         Duration timeout = Duration.ofMillis(timeoutMs);
         HttpClient httpClient = HttpClient.newBuilder()
@@ -61,8 +66,13 @@ public class OllamaClient {
 
     /** เรียก Ollama /api/chat แล้วคืนเฉพาะข้อความที่โมเดลตอบกลับ */
     public String generate(String systemPrompt, String userPayloadJson) {
-        if (!inFlight.tryAcquire()) {
-            throw new LlmBusyException("All Ollama slots are in use");
+        try {
+            if (!inFlight.tryAcquire(queueWaitMs, TimeUnit.MILLISECONDS)) {
+                throw new LlmBusyException("All Ollama slots are in use (waited " + queueWaitMs + " ms)");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new LlmBusyException("Interrupted while waiting for an Ollama slot");
         }
         try {
             return callOllama(systemPrompt, userPayloadJson);
@@ -92,6 +102,7 @@ public class OllamaClient {
                     .retrieve()
                     .body(OllamaChatResponse.class);
         } catch (RestClientException e) {
+            // รวมกรณี Ollama ตอบ JSON เสีย (RestClient ห่อ parse error เป็น RestClientException ให้แล้ว)
             throw new LlmUnavailableException("Ollama request failed", e);
         }
 

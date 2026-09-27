@@ -111,7 +111,8 @@ class RecommendationServiceTest {
         when(queryParser.parse("โน้ตบุ๊ค Apple")).thenReturn(
                 new RecommendationQueryParser.ParsedQuery("Notebook", null, null, null, false, "Apple"));
         when(productService.getProducts(eq("Notebook"), isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
-                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(
+                        new com.itproject.backend.dto.ProductResponse(3, "Notebook", "ASUS", "P3", "", null, null, null, null, null))));
 
         RecommendationResponse res = service.query("โน้ตบุ๊ค Apple");
 
@@ -136,6 +137,22 @@ class RecommendationServiceTest {
         assertThat(res.getNarration()).isEqualTo("คำอธิบาย");
         assertThat(res.getProducts()).extracting("id").containsExactly(5);
         verify(narrationService).explainRecommendation(any());
+    }
+
+    @Test
+    void query_noMatchingProducts_answersFixedTextWithoutLlm_andKeepsNotices() {
+        when(queryParser.parse("โน้ตบุ๊ค Apple งบ 100")).thenReturn(new RecommendationQueryParser.ParsedQuery(
+                "Notebook", null, new java.math.BigDecimal("100"), null, false, "Apple"));
+        when(productService.getProducts(any(), any(), any(), any(), any(), any(Pageable.class)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
+
+        RecommendationResponse res = service.query("โน้ตบุ๊ค Apple งบ 100");
+
+        assertThat(res.isUnderstood()).isTrue();
+        assertThat(res.getProducts()).isEmpty();
+        assertThat(res.getNarration()).isEqualTo("ไม่พบสินค้าตามเงื่อนไขที่ระบุ ลองขยายงบหรือเปลี่ยนแบรนด์/หมวดสินค้าดูครับ");
+        assertThat(res.getMessage()).isEqualTo("ไม่พบแบรนด์ Apple ในระบบ จึงแสดงสินค้าแบรนด์อื่นให้แทน");
+        verifyNoInteractions(narrationService);
     }
 
     @Test

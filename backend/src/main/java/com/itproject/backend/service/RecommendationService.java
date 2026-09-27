@@ -37,6 +37,7 @@ import java.util.stream.Collectors;
 public class RecommendationService {
 
     private static final int CANDIDATE_LIMIT = 5;
+    static final String NO_MATCH_NARRATION = "ไม่พบสินค้าตามเงื่อนไขที่ระบุ ลองขยายงบหรือเปลี่ยนแบรนด์/หมวดสินค้าดูครับ";
 
     private final ProductService productService;
     private final ProductRepository productRepository;
@@ -79,10 +80,13 @@ public class RecommendationService {
         List<ProductResponse> candidates = page.getContent();
 
         String reason = buildQueryReason(parsed);
-        String narration = narrationService.explainRecommendation(new RecommendationLlmPayload(
-                reason,
-                new RecommendationLlmPayload.Criteria(parsed.category(), parsed.maxPrice()),
-                toFacts(candidates)));
+        // ไม่มีสินค้าให้อธิบาย -> ตอบข้อความคงที่ ไม่เรียก LLM (เร็วกว่า 1-2 วิ และไม่ได้คำตอบแข็ง ๆ อย่าง "รายการว่างเปล่า")
+        String narration = candidates.isEmpty()
+                ? NO_MATCH_NARRATION
+                : narrationService.explainRecommendation(new RecommendationLlmPayload(
+                        reason,
+                        new RecommendationLlmPayload.Criteria(parsed.category(), parsed.maxPrice()),
+                        toFacts(candidates)));
 
         // ข้อความคงที่จากโค้ด (ไม่ให้ LLM เขียน) — แจ้งตรง ๆ ว่าไม่ได้กรองตามแบรนด์ที่ขอ / ตีความคำบอกราคาเป็นช่วงไหน
         List<String> notices = new ArrayList<>();

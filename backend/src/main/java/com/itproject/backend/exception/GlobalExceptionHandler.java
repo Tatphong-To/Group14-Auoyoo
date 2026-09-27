@@ -2,10 +2,12 @@ package com.itproject.backend.exception;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -112,8 +114,21 @@ public class GlobalExceptionHandler {
     // 503 - Ollama ไม่ตอบ/timeout/response ผิดรูปแบบ
     @ExceptionHandler(LlmUnavailableException.class)
     public ResponseEntity<Object> handleLlmUnavailable(LlmUnavailableException ex) {
+        return llmUnavailableResponse(ex);
+    }
+
+    // package-private static: RecommendationExceptionHandler ต้องตอบแบบเดียวกัน (ดูเหตุผลที่นั่น)
+    static ResponseEntity<Object> llmUnavailableResponse(LlmUnavailableException ex) {
         log.error("LLM service unavailable", ex);
         return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable", "บริการ AI ไม่พร้อมใช้งาน");
+    }
+
+    // 503 - ต่อ DB ไม่ได้ (DB ล่ม/ค้าง) — เดิมหลุดไป catch-all เป็น 500 ข้อความอังกฤษ
+    @ExceptionHandler({DataAccessResourceFailureException.class, CannotCreateTransactionException.class})
+    public ResponseEntity<Object> handleDatabaseUnavailable(Exception ex) {
+        log.error("Database unavailable", ex);
+        return buildResponse(HttpStatus.SERVICE_UNAVAILABLE, "Service Unavailable",
+                "ระบบฐานข้อมูลไม่พร้อมใช้งาน กรุณาลองใหม่ภายหลัง");
     }
 
     // 404 - ไม่มี controller/static resource ไหน match path นี้เลย (เช่น เรียกผิด path, หรือ JVM ที่รันอยู่

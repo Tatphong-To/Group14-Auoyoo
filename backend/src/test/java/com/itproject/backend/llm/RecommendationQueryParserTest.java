@@ -140,6 +140,142 @@ class RecommendationQueryParserTest {
     }
 
     @Test
+    void parsesPriceRangeWithBahtSuffixOrPriceWord() {
+        RecommendationQueryParser.ParsedQuery suffix = parser.parse("โน้ตบุ๊ค 10000-20000 บาท");
+        assertThat(suffix.minPrice()).isEqualByComparingTo("10000");
+        assertThat(suffix.maxPrice()).isEqualByComparingTo("20000");
+
+        RecommendationQueryParser.ParsedQuery priceWord = parser.parse("แล็ปท็อป ราคา 30000-40000");
+        assertThat(priceWord.minPrice()).isEqualByComparingTo("30000");
+        assertThat(priceWord.maxPrice()).isEqualByComparingTo("40000");
+    }
+
+    // เคยถูกอ่านเป็นงบ 24-27 บาท แล้วค้นทุกหมวด ได้แผ่นรองเมาส์แทนจอ
+    @Test
+    void screenSizeRange_isNotAPriceRange() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("จอ 24-27 นิ้ว");
+
+        assertThat(result.category()).isEqualTo("Monitor");
+        assertThat(result.minPrice()).isNull();
+        assertThat(result.maxPrice()).isNull();
+    }
+
+    @ParameterizedTest(name = "\"{0}\" -> {1}, no price")
+    @CsvSource(delimiter = '|', textBlock = """
+            คอม i5-12400 ฮาร์ดแวร์           | Computer Hardware
+            การ์ดจอ rtx 3060-4060            | Computer Hardware
+            การ์ดจอ rtx 3060 ถึง 4060        | Computer Hardware
+            """)
+    void modelNumberRange_isNotAPriceRange(String message, String expectedCategory) {
+        RecommendationQueryParser.ParsedQuery result = parser.parse(message.strip());
+
+        assertThat(result.category()).isEqualTo(expectedCategory);
+        assertThat(result.minPrice()).isNull();
+        assertThat(result.maxPrice()).isNull();
+    }
+
+    // ---- ภาษาอังกฤษ ----
+
+    // เดิมจับหมวดได้แต่เมินราคาเงียบ ๆ — ได้สินค้าทุกราคา
+    @ParameterizedTest(name = "\"{0}\" -> {1}, max {2}")
+    @CsvSource(delimiter = '|', textBlock = """
+            headphone budget 1000            | Headphone | 1000
+            notebook under 20000 baht        | Notebook  | 20000
+            mouse 500 baht                   | Mouse     | 500
+            mouse 500 thb                    | Mouse     | 500
+            mouse 500 bath                   | Mouse     | 500
+            keyboard below 1500              | Keyboard  | 1500
+            monitor less than 8000           | Monitor   | 8000
+            หูฟัง under 1000                  | Headphone | 1000
+            headphones under 1000            | Headphone | 1000
+            laptop under 20k                 | Notebook  | 20000
+            โน้ตบุ๊ค งบ 2 หมื่น                 | Notebook  | 20000
+            หูฟัง งบ 1.5 พัน                   | Headphone | 1500
+            """)
+    void parsesEnglishAndUnitBudget(String message, String category, String max) {
+        RecommendationQueryParser.ParsedQuery result = parser.parse(message.strip());
+
+        assertThat(result.category()).isEqualTo(category);
+        assertThat(result.maxPrice()).isEqualByComparingTo(max);
+        assertThat(result.minPrice()).isNull();
+    }
+
+    @Test
+    void parsesEnglishPriceRangeAndMinimum() {
+        RecommendationQueryParser.ParsedQuery between = parser.parse("notebook between 15000 and 25000");
+        assertThat(between.minPrice()).isEqualByComparingTo("15000");
+        assertThat(between.maxPrice()).isEqualByComparingTo("25000");
+
+        RecommendationQueryParser.ParsedQuery suffix = parser.parse("mouse 300 to 800 baht");
+        assertThat(suffix.minPrice()).isEqualByComparingTo("300");
+        assertThat(suffix.maxPrice()).isEqualByComparingTo("800");
+
+        RecommendationQueryParser.ParsedQuery thaiUnits = parser.parse("โน้ตบุ๊ค งบ 1-2 หมื่น");
+        assertThat(thaiUnits.minPrice()).isEqualByComparingTo("10000");
+        assertThat(thaiUnits.maxPrice()).isEqualByComparingTo("20000");
+
+        assertThat(parser.parse("notebook at least 30000").minPrice()).isEqualByComparingTo("30000");
+    }
+
+    @Test
+    void englishWordsInsideOtherWordsOrUnitsAreNotPrices() {
+        RecommendationQueryParser.ParsedQuery overEar = parser.parse("over-ear headphones");
+        assertThat(overEar.category()).isEqualTo("Headphone");
+        assertThat(overEar.minPrice()).isNull();
+
+        RecommendationQueryParser.ParsedQuery fourK = parser.parse("4k monitor");
+        assertThat(fourK.category()).isEqualTo("Monitor");
+        assertThat(fourK.minPrice()).isNull();
+        assertThat(fourK.maxPrice()).isNull();
+    }
+
+    @ParameterizedTest(name = "\"{0}\" -> {1}")
+    @CsvSource(delimiter = '|', textBlock = """
+            headphones                   | Headphone
+            earbuds                      | Headphone
+            wireless mice                | Mouse
+            gaming mouses                | Mouse
+            mouse pads                   | Mouse Pad
+            mechanical keyboards         | Keyboard
+            gaming laptops               | Notebook
+            monitors                     | Monitor
+            speakers                     | Speaker
+            printers                     | Printer
+            """)
+    void recognisesEnglishPlurals(String message, String expectedCategory) {
+        assertThat(parser.parse(message.strip()).category()).isEqualTo(expectedCategory);
+    }
+
+    @ParameterizedTest(name = "\"{0}\" -> {1}")
+    @CsvSource(delimiter = '|', textBlock = """
+            3 pieces of headphones         | 3
+            mouse 5 items                  | 5
+            keyboard 2 units               | 2
+            1 piece mouse                  | 1
+            headphones 3 to 5 items        | 5
+            """)
+    void parsesEnglishQuantity(String message, int expected) {
+        RecommendationQueryParser.ParsedQuery result = parser.parse(message.strip());
+
+        assertThat(result.requestedQuantity()).isEqualTo(expected);
+        assertThat(result.minPrice()).isNull();
+        assertThat(result.maxPrice()).isNull();
+    }
+
+    @Test
+    void englishTierWords_andExplicitNumberStillWins() {
+        RecommendationQueryParser.ParsedQuery cheap = parser.parse("cheap headphones");
+        assertThat(cheap.priceTier()).isEqualTo(PriceTier.BUDGET);
+        assertThat(cheap.maxPrice()).isEqualByComparingTo("890");
+
+        assertThat(parser.parse("premium laptop").priceTier()).isEqualTo(PriceTier.PREMIUM);
+
+        RecommendationQueryParser.ParsedQuery budgetWithNumber = parser.parse("student headphones budget 1000");
+        assertThat(budgetWithNumber.priceTier()).isEqualTo(PriceTier.NONE);
+        assertThat(budgetWithNumber.maxPrice()).isEqualByComparingTo("1000");
+    }
+
+    @Test
     void parsesMinPriceOnly() {
         RecommendationQueryParser.ParsedQuery result = parser.parse("โน้ตบุ๊ค ตั้งแต่ 15000");
 
@@ -184,6 +320,8 @@ class RecommendationQueryParserTest {
             จอมอนิเตอร์ 27 นิ้ว                         | Monitor
             จอคอม 24 นิ้ว งบ 5000                       | Monitor
             monitor 144hz                               | Monitor
+            จอ 27 นิ้ว                                  | Monitor
+            การ์ดจอ rtx 4060                            | Computer Hardware
             หูฟังบลูทูธ                                 | Headphone
             headset เล่นเกม                             | Headphone
             ปริ้นเตอร์ใช้ที่บ้าน                        | Printer
