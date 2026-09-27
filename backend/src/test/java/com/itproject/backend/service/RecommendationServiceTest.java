@@ -121,6 +121,41 @@ class RecommendationServiceTest {
     }
 
     @Test
+    void query_requestedQuantityAndBudgetTier_setPageSizeSortAndNotice() {
+        when(queryParser.parse("หูฟังราคานักศึกษา 3 ชิ้น")).thenReturn(new RecommendationQueryParser.ParsedQuery(
+                "Headphone", null, new java.math.BigDecimal("890"), null, false, null,
+                3, RecommendationQueryParser.PriceTier.BUDGET, "นักศึกษา"));
+        when(productService.getProducts(eq("Headphone"), isNull(), isNull(), any(), isNull(), any(Pageable.class)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
+
+        RecommendationResponse res = service.query("หูฟังราคานักศึกษา 3 ชิ้น");
+
+        org.mockito.ArgumentCaptor<Pageable> pageable = org.mockito.ArgumentCaptor.forClass(Pageable.class);
+        verify(productService).getProducts(any(), any(), any(), any(), any(), pageable.capture());
+        assertThat(pageable.getValue().getPageSize()).isEqualTo(3);
+        assertThat(pageable.getValue().getSort().getOrderFor("priceMin").isAscending()).isTrue();
+        assertThat(res.getMessage()).isEqualTo(
+                "ตีความ \"นักศึกษา\" เป็นช่วงราคาไม่เกิน 890 บาท (กลุ่มราคาถูกสุด 30% ของหมวดนี้) เรียงจากราคาถูกไปแพง");
+        assertThat(res.getReason()).isEqualTo("หมวด Headphone งบไม่เกิน 890 บาท (ตีความจากคำว่า \"นักศึกษา\")");
+    }
+
+    @Test
+    void query_premiumTier_sortsByPriceDescending_defaultSizeIs5() {
+        when(queryParser.parse("โน้ตบุ๊คพรีเมียม")).thenReturn(new RecommendationQueryParser.ParsedQuery(
+                "Notebook", new java.math.BigDecimal("45990"), null, null, false, null,
+                null, RecommendationQueryParser.PriceTier.PREMIUM, "พรีเมียม"));
+        when(productService.getProducts(any(), any(), any(), any(), any(), any(Pageable.class)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
+
+        service.query("โน้ตบุ๊คพรีเมียม");
+
+        org.mockito.ArgumentCaptor<Pageable> pageable = org.mockito.ArgumentCaptor.forClass(Pageable.class);
+        verify(productService).getProducts(any(), any(), any(), any(), any(), pageable.capture());
+        assertThat(pageable.getValue().getPageSize()).isEqualTo(5);
+        assertThat(pageable.getValue().getSort().getOrderFor("priceMin").isDescending()).isTrue();
+    }
+
+    @Test
     void compareExplain_missingId_throwsThaiNotFound() {
         when(productService.compareProducts(List.of(2, 99999999))).thenReturn(List.of(
                 new com.itproject.backend.dto.ProductResponse(2, "Notebook", "ASUS", "P2", "", null, null, null, null, null)));

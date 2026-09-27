@@ -3,6 +3,7 @@ package com.itproject.backend.llm;
 import com.itproject.backend.entity.CategoryGroup;
 import com.itproject.backend.repository.CategoryGroupRepository;
 import com.itproject.backend.repository.ProductRepository;
+import com.itproject.backend.service.CategoryPriceRangeCache;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -41,6 +42,32 @@ public class RecommendationQueryParser {
     private static final Pattern MIN_PRICE_PATTERN =
             Pattern.compile("(?:ตั้งแต่|อย่างน้อย|ขั้นต่ำ)\\s*[:\\-]?\\s*([\\d,]+)");
 
+    // จำนวนสินค้าที่ขอ เช่น "ขอ 3 ชิ้น", "3-5 อัน", "อันเดียว" — ต้องจับและตัดออกก่อนเข้า regex ราคา ไม่งั้น "3-5 ชิ้น" กลายเป็นงบ 3-5 บาท
+    // ตัวเลขต้องไม่ต่อจากตัวอักษร/ตัวเลขอื่น และยาวไม่เกิน 3 หลัก — "RTX 4060 ตัวไหนดี", "i7 ตัวไหน" จึงไม่ถูกนับเป็นจำนวน
+    private static final String COUNT_UNIT = "(?:ชิ้น|อัน|รายการ|ตัว|เครื่อง|รุ่น)";
+    private static final Pattern QUANTITY_RANGE_PATTERN =
+            Pattern.compile("(?<![\\w.,])(\\d{1,3})\\s*(?:-|ถึง)\\s*(\\d{1,3})\\s*" + COUNT_UNIT);
+    private static final Pattern QUANTITY_PATTERN =
+            Pattern.compile("(?<![\\w.,])(\\d{1,3})\\s*" + COUNT_UNIT);
+    private static final Pattern QUANTITY_ONE_PATTERN =
+            Pattern.compile(COUNT_UNIT + "\\s*เดียว");
+    public static final int MIN_QUANTITY = 1;
+    public static final int MAX_QUANTITY = 10; // เพดานกัน prompt ที่ส่งให้ LLM ยาวเกินไป
+
+    /**
+     * คำบอกระดับราคาเชิงคุณภาพ -> แปลเป็นช่วงราคาตาม percentile ของหมวดนั้น (ดู CategoryPriceRangeCache)
+     * ใส่เฉพาะคำที่บอกระดับราคาชัดเจน — คำบอกกลุ่มผู้ใช้ที่งบไม่แน่นอน เช่น "โปรแกรมเมอร์" ไม่ใส่ ไม่เดาให้
+     * "ท็อป" เดี่ยว ๆ ไม่ใส่ เพราะอยู่ในคำว่า "แล็ปท็อป"/"เดสก์ท็อป" ใช้เฉพาะวลีที่ชัดว่าหมายถึงระดับสูงสุด
+     */
+    private static final List<String> BUDGET_TERMS = List.of("นักศึกษา", "ประหยัด", "มือใหม่", "ราคาถูก");
+    private static final List<String> PREMIUM_TERMS =
+            List.of("พรีเมียม", "หรู", "เรือธง", "รุ่นท็อป", "ตัวท็อป", "ระดับท็อป", "ท็อปสุด");
+    // วลีที่มีคำข้างบนอยู่แต่ไม่ได้พูดถึงราคา (เช่น ปริ้นเตอร์ "ประหยัดหมึก") — ตัดทิ้งก่อนหาคำบอกระดับราคา
+    private static final List<String> NON_PRICE_PHRASES =
+            List.of("ประหยัดไฟ", "ประหยัดหมึก", "ประหยัดพลังงาน", "ประหยัดพื้นที่", "ประหยัดแบต");
+
+    public enum PriceTier { BUDGET, PREMIUM, NONE }
+
     /**
      * คำพ้อง/รูปสะกดที่พบบ่อยของแต่ละหมวด (hardcode — งานนี้ไม่ต้องรองรับแก้ผ่าน DB) key = categoryKey จริงใน DB
      * ไม่ต้องใส่รูปที่ต่างกันแค่วรรณยุกต์/ไม้ไต่คู้/การันต์ เพราะถูก normalize ทิ้งก่อนเทียบแล้ว
@@ -72,22 +99,42 @@ public class RecommendationQueryParser {
 
     private final CategoryGroupRepository categoryGroupRepository;
     private final ProductRepository productRepository;
+    private final CategoryPriceRangeCache priceRangeCache;
 
     public RecommendationQueryParser(CategoryGroupRepository categoryGroupRepository,
-                                      ProductRepository productRepository) {
+                                      ProductRepository productRepository,
+                                      CategoryPriceRangeCache priceRangeCache) {
         this.categoryGroupRepository = categoryGroupRepository;
         this.productRepository = productRepository;
+        this.priceRangeCache = priceRangeCache;
     }
 
     /**
      * @param unsupportedCategory true เมื่อผู้ใช้ระบุประเภทสินค้าที่รู้จักแต่ยังไม่มีในระบบ (เช่น มือถือ) — category จะเป็น null
      * @param unknownBrand        แบรนด์ที่ผู้ใช้ระบุแต่ร้านไม่มีขาย (เช่น Apple) — ใช้แจ้งผู้ใช้ ไม่ได้ใช้กรองสินค้า
+     * @param requestedQuantity   จำนวนสินค้าที่ขอ (clamp แล้วเป็น 1-10) หรือ null ถ้าไม่ได้ระบุ
+     * @param priceTier           ระดับราคาจากคำเชิงคุณภาพ — เป็น NONE เสมอเมื่อผู้ใช้พิมพ์ตัวเลขราคาเอง (ตัวเลขชนะ ไม่รวมกัน)
+     * @param priceTierTerm       คำที่ทำให้ได้ priceTier (เช่น "นักศึกษา") ใช้แจ้งผู้ใช้ว่าตีความจากคำไหน
      */
     public record ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
-                              boolean unsupportedCategory, String unknownBrand) {
+                              boolean unsupportedCategory, String unknownBrand,
+                              Integer requestedQuantity, PriceTier priceTier, String priceTierTerm) {
+
+        public ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
+                           boolean unsupportedCategory, String unknownBrand) {
+            this(category, minPrice, maxPrice, brand, unsupportedCategory, unknownBrand, null, PriceTier.NONE, null);
+        }
+
         public boolean isUnderstood() {
             return category != null;
         }
+    }
+
+    private record Quantity(Integer value, String remainingText) {
+    }
+
+    private record TierMatch(PriceTier tier, String term) {
+        static final TierMatch NONE = new TierMatch(PriceTier.NONE, null);
     }
 
     private record PriceRange(BigDecimal min, BigDecimal max) {
@@ -114,8 +161,11 @@ public class RecommendationQueryParser {
     public ParsedQuery parse(String message) {
         String lower = message.toLowerCase(Locale.ROOT);
 
-        PriceRange priceRange = extractPriceRange(lower);
-        CategoryResult category = extractCategory(lower);
+        Quantity quantity = extractQuantity(lower);
+        PriceRange priceRange = extractPriceRange(quantity.remainingText());
+        String normalized = normalize(lower);
+        List<TermMatch> categoryMatches = findCategoryMatches(normalized);
+        CategoryResult category = extractCategory(categoryMatches);
         List<String> catalogBrands = productRepository.findAllDistinctBrands().stream()
                 .filter(b -> b != null && !b.isBlank() && !"unknown".equalsIgnoreCase(b))
                 .toList();
@@ -123,8 +173,86 @@ public class RecommendationQueryParser {
         String unknownBrand = brand != null ? null
                 : BrandDictionary.findBrandOutsideCatalog(lower, catalogBrands).orElse(null);
 
+        // ตัวเลขที่ผู้ใช้พิมพ์เองชนะคำเชิงคุณภาพเสมอ — ทิ้ง tier ไปทั้งหมด ไม่เอามารวมกับตัวเลข
+        boolean explicitPrice = priceRange.min() != null || priceRange.max() != null;
+        TierMatch tier = explicitPrice ? TierMatch.NONE : extractPriceTier(normalized, categoryMatches);
+        if (tier.tier() != PriceTier.NONE) {
+            // percentile ผูกกับหมวด จึงต้องทำหลัง extractCategory — ไม่รู้หมวด/ไม่มีข้อมูลราคา ก็ไม่กรองราคา (ยังเรียงตาม tier)
+            priceRange = priceRangeCache.boundsFor(category.categoryKey())
+                    .map(b -> tier.tier() == PriceTier.BUDGET
+                            ? new PriceRange(null, b.budgetMax())
+                            : new PriceRange(b.premiumMin(), null))
+                    .orElse(priceRange);
+        }
+
         return new ParsedQuery(category.categoryKey(), priceRange.min(), priceRange.max(), brand,
-                category.unsupported(), unknownBrand);
+                category.unsupported(), unknownBrand, quantity.value(), tier.tier(), tier.term());
+    }
+
+    /** คืนจำนวนที่ขอ (clamp 1-10) และข้อความที่ตัดส่วนบอกจำนวนออกแล้ว เพื่อส่งต่อให้ regex ราคา */
+    private Quantity extractQuantity(String lowerMessage) {
+        Integer value = null;
+        String remaining = lowerMessage;
+
+        Matcher range = QUANTITY_RANGE_PATTERN.matcher(remaining);
+        if (range.find()) {
+            value = Math.max(Integer.parseInt(range.group(1)), Integer.parseInt(range.group(2)));
+            remaining = range.replaceAll(" ");
+        }
+        Matcher single = QUANTITY_PATTERN.matcher(remaining);
+        if (single.find()) {
+            value = value != null ? value : Integer.parseInt(single.group(1));
+            remaining = single.replaceAll(" ");
+        }
+        Matcher one = QUANTITY_ONE_PATTERN.matcher(remaining);
+        if (one.find()) {
+            value = value != null ? value : 1;
+            remaining = one.replaceAll(" ");
+        }
+
+        if (value != null) {
+            value = Math.max(MIN_QUANTITY, Math.min(MAX_QUANTITY, value));
+        }
+        return new Quantity(value, remaining);
+    }
+
+    /**
+     * หาคำบอกระดับราคาในข้อความ (เทียบแบบ normalize เหมือนชื่อหมวด)
+     * ส่วนที่เป็นชื่อหมวด (เช่น "แล็ปท็อปสุดคุ้ม") และวลีที่ไม่เกี่ยวกับราคา (เช่น "ประหยัดหมึก") ถูกตัดทิ้งก่อน
+     * ถ้าเจอทั้งกลุ่มประหยัดและพรีเมียม ถือว่ากำกวม -> NONE ไม่เดา
+     */
+    private TierMatch extractPriceTier(String normalizedMessage, List<TermMatch> categoryMatches) {
+        StringBuilder masked = new StringBuilder(normalizedMessage);
+        for (TermMatch m : categoryMatches) {
+            blank(masked, m.start(), m.end());
+        }
+        for (String phrase : NON_PRICE_PHRASES) {
+            String p = normalize(phrase);
+            for (int idx = masked.indexOf(p); idx >= 0; idx = masked.indexOf(p, idx + 1)) {
+                blank(masked, idx, idx + p.length());
+            }
+        }
+        String text = masked.toString();
+
+        String budget = firstTermIn(text, BUDGET_TERMS);
+        String premium = firstTermIn(text, PREMIUM_TERMS);
+        if (budget != null && premium == null) {
+            return new TierMatch(PriceTier.BUDGET, budget);
+        }
+        if (premium != null && budget == null) {
+            return new TierMatch(PriceTier.PREMIUM, premium);
+        }
+        return TierMatch.NONE;
+    }
+
+    private static String firstTermIn(String normalizedText, List<String> terms) {
+        return terms.stream().filter(t -> normalizedText.contains(normalize(t))).findFirst().orElse(null);
+    }
+
+    private static void blank(StringBuilder sb, int start, int end) {
+        for (int i = start; i < end; i++) {
+            sb.setCharAt(i, ' ');
+        }
     }
 
     private PriceRange extractPriceRange(String lowerMessage) {
@@ -177,8 +305,19 @@ public class RecommendationQueryParser {
      * 3) ถ้ายังเหลือหลายหมวด (เช่น "คีย์บอร์ดกับเมาส์") เลือกคำที่ขึ้นก่อนในประโยค
      * ถ้าคำที่ชนะเป็นประเภทที่ยังไม่มีใน DB -> ไม่ตีความเป็นหมวดอื่น แต่แจ้งว่า unsupported
      */
-    private CategoryResult extractCategory(String lowerMessage) {
-        String normalizedMessage = normalize(lowerMessage);
+    private CategoryResult extractCategory(List<TermMatch> matches) {
+        return matches.stream()
+                .filter(m -> matches.stream().noneMatch(m::isInside))
+                .min(Comparator.comparingInt(TermMatch::start)
+                        .thenComparing(Comparator.comparingInt(TermMatch::length).reversed()))
+                .map(m -> m.term().inDb()
+                        ? new CategoryResult(m.term().categoryKey(), false)
+                        : new CategoryResult(null, true))
+                .orElse(new CategoryResult(null, false));
+    }
+
+    /** ทุกตำแหน่งในข้อความ (normalize แล้ว) ที่ตรงกับคำค้นของหมวดใดหมวดหนึ่ง */
+    private List<TermMatch> findCategoryMatches(String normalizedMessage) {
         List<TermMatch> matches = new ArrayList<>();
         for (CategoryTerm term : buildCategoryTerms()) {
             int from = 0;
@@ -191,15 +330,7 @@ public class RecommendationQueryParser {
                 from = idx + 1;
             }
         }
-
-        return matches.stream()
-                .filter(m -> matches.stream().noneMatch(m::isInside))
-                .min(Comparator.comparingInt(TermMatch::start)
-                        .thenComparing(Comparator.comparingInt(TermMatch::length).reversed()))
-                .map(m -> m.term().inDb()
-                        ? new CategoryResult(m.term().categoryKey(), false)
-                        : new CategoryResult(null, true))
-                .orElse(new CategoryResult(null, false));
+        return matches;
     }
 
     private List<CategoryTerm> buildCategoryTerms() {

@@ -12,15 +12,18 @@ import com.itproject.backend.llm.LlmNarrationService;
 import com.itproject.backend.llm.LlmProductFact;
 import com.itproject.backend.llm.RecommendationLlmPayload;
 import com.itproject.backend.llm.RecommendationQueryParser;
+import com.itproject.backend.llm.RecommendationQueryParser.PriceTier;
 import com.itproject.backend.repository.FavoriteRepository;
 import com.itproject.backend.repository.ProductRepository;
 import com.itproject.backend.repository.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -69,9 +72,10 @@ public class RecommendationService {
         }
 
         List<String> brandFilter = parsed.brand() == null ? null : List.of(parsed.brand());
+        int limit = parsed.requestedQuantity() != null ? parsed.requestedQuantity() : CANDIDATE_LIMIT;
         Page<ProductResponse> page = productService.getProducts(
                 parsed.category(), brandFilter, parsed.minPrice(), parsed.maxPrice(), null,
-                PageRequest.of(0, CANDIDATE_LIMIT));
+                PageRequest.of(0, limit, sortFor(parsed.priceTier())));
         List<ProductResponse> candidates = page.getContent();
 
         String reason = buildQueryReason(parsed);
@@ -80,9 +84,16 @@ public class RecommendationService {
                 new RecommendationLlmPayload.Criteria(parsed.category(), parsed.maxPrice()),
                 toFacts(candidates)));
 
-        // ข้อความคงที่จากโค้ด (ไม่ให้ LLM เขียน) — แจ้งตรง ๆ ว่าไม่ได้กรองตามแบรนด์ที่ขอ
-        String notice = parsed.unknownBrand() == null ? null
-                : "ไม่พบแบรนด์ " + parsed.unknownBrand() + " ในระบบ จึงแสดงสินค้าแบรนด์อื่นให้แทน";
+        // ข้อความคงที่จากโค้ด (ไม่ให้ LLM เขียน) — แจ้งตรง ๆ ว่าไม่ได้กรองตามแบรนด์ที่ขอ / ตีความคำบอกราคาเป็นช่วงไหน
+        List<String> notices = new ArrayList<>();
+        if (parsed.unknownBrand() != null) {
+            notices.add("ไม่พบแบรนด์ " + parsed.unknownBrand() + " ในระบบ จึงแสดงสินค้าแบรนด์อื่นให้แทน");
+        }
+        String tierNotice = buildPriceTierNotice(parsed);
+        if (tierNotice != null) {
+            notices.add(tierNotice);
+        }
+        String notice = notices.isEmpty() ? null : String.join("\n", notices);
         return new RecommendationResponse(true, reason, notice, narration, candidates);
     }
 
@@ -153,7 +164,34 @@ public class RecommendationService {
         } else if (parsed.minPrice() != null) {
             sb.append(" งบตั้งแต่ ").append(parsed.minPrice().toPlainString()).append(" บาท");
         }
+        if (parsed.priceTier() != PriceTier.NONE) {
+            sb.append(" (ตีความจากคำว่า \"").append(parsed.priceTierTerm()).append("\")");
+        }
         return sb.toString();
+    }
+
+    /** ประหยัด -> ถูกไปแพง, พรีเมียม -> แพงไปถูก, ไม่ระบุ -> ตาม id ให้ผลลัพธ์คงที่ทุกครั้ง (เดิมไม่มี sort เลย ได้ตามลำดับในตาราง) */
+    private static Sort sortFor(PriceTier tier) {
+        return switch (tier) {
+            case BUDGET -> Sort.by(Sort.Order.asc("priceMin"), Sort.Order.asc("id"));
+            case PREMIUM -> Sort.by(Sort.Order.desc("priceMin"), Sort.Order.asc("id"));
+            case NONE -> Sort.by("id");
+        };
+    }
+
+    private String buildPriceTierNotice(RecommendationQueryParser.ParsedQuery parsed) {
+        String term = "\"" + parsed.priceTierTerm() + "\"";
+        return switch (parsed.priceTier()) {
+            case BUDGET -> parsed.maxPrice() == null
+                    ? "ตีความ " + term + " เป็นกลุ่มราคาประหยัด แต่ยังไม่มีข้อมูลช่วงราคาของหมวดนี้ จึงเรียงจากราคาถูกไปแพงแทน"
+                    : "ตีความ " + term + " เป็นช่วงราคาไม่เกิน " + parsed.maxPrice().toPlainString()
+                      + " บาท (กลุ่มราคาถูกสุด 30% ของหมวดนี้) เรียงจากราคาถูกไปแพง";
+            case PREMIUM -> parsed.minPrice() == null
+                    ? "ตีความ " + term + " เป็นกลุ่มราคาพรีเมียม แต่ยังไม่มีข้อมูลช่วงราคาของหมวดนี้ จึงเรียงจากราคาแพงไปถูกแทน"
+                    : "ตีความ " + term + " เป็นช่วงราคาตั้งแต่ " + parsed.minPrice().toPlainString()
+                      + " บาทขึ้นไป (กลุ่มราคาสูงสุด 30% ของหมวดนี้) เรียงจากราคาแพงไปถูก";
+            case NONE -> null;
+        };
     }
 
     private List<LlmProductFact> toFacts(List<ProductResponse> products) {

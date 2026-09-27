@@ -44,6 +44,29 @@ public interface ProductRepository extends JpaRepository<Product, Integer>,
     @Query("SELECT p FROM Product p ORDER BY p.createdAt DESC")
     List<Product> findAllByOrderByCreatedAtDesc(Pageable pageable);
 
+    /**
+     * ใช้สำหรับ AI recommend (คำบอกราคาเชิงคุณภาพ) — P30/P70 ของราคาต่อ categoryKey ใน category_group
+     * คำนวณรวมทุกหมวดย่อยของ key ที่มีหลายค่า (เช่น "Computer Set,Computer / PC") เพราะ percentile รวมกันทีหลังไม่ได้
+     * budgetMax ใช้ price_max และ premiumMin ใช้ price_min ให้ตรงกับคอลัมน์ที่ ProductService ใช้กรอง maxPrice/minPrice
+     */
+    @Query(value = """
+            SELECT cg.category_key AS "categoryKey",
+                   percentile_cont(0.3) WITHIN GROUP (ORDER BY p.price_max) AS "budgetMax",
+                   percentile_cont(0.7) WITHIN GROUP (ORDER BY p.price_min) AS "premiumMin"
+            FROM (SELECT DISTINCT category_key FROM category_group
+                  WHERE category_key IS NOT NULL AND category_key <> '') cg
+            CROSS JOIN LATERAL unnest(string_to_array(cg.category_key, ',')) AS k(part)
+            JOIN products p ON p.category = trim(k.part)
+            GROUP BY cg.category_key
+            """, nativeQuery = true)
+    List<CategoryPricePercentiles> findPricePercentilesByCategoryKey();
+
+    interface CategoryPricePercentiles {
+        String getCategoryKey();
+        Double getBudgetMax();
+        Double getPremiumMin();
+    }
+
     interface CategoryCount {
         String getCategory();
         Long getCount();

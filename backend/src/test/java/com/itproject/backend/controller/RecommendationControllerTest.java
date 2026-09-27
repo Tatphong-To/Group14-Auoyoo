@@ -5,9 +5,11 @@ import com.itproject.backend.exception.LlmBusyException;
 import com.itproject.backend.exception.LlmUnavailableException;
 import com.itproject.backend.llm.OllamaClient;
 import com.itproject.backend.repository.ProductRepository;
+import com.itproject.backend.service.CategoryPriceRangeCache;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
@@ -19,6 +21,7 @@ import org.springframework.web.context.WebApplicationContext;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assumptions.assumeThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
@@ -41,6 +44,8 @@ class RecommendationControllerTest {
 
     @Autowired private WebApplicationContext context;
     @Autowired private ProductRepository productRepository;
+    @Autowired private CategoryPriceRangeCache priceRangeCache;
+    @Value("${llm.num-predict}") private int numPredict;
     @MockitoBean private OllamaClient ollamaClient;
 
     private MockMvc mvc;
@@ -70,6 +75,47 @@ class RecommendationControllerTest {
                         .content("{\"message\":\"notebook งบ 30000\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.products").isArray());
+    }
+
+    @Test
+    void query_budgetTierAndQuantity_usesRealPercentileAndSortsCheapestFirst() throws Exception {
+        when(ollamaClient.generate(anyString(), anyString())).thenReturn("คำอธิบายจาก AI");
+        // เรียก native query percentile จริงผ่าน Hibernate (unit test ของ parser mock cache ไว้)
+        CategoryPriceRangeCache.PriceBounds bounds = priceRangeCache.boundsFor("Headphone").orElse(null);
+        assumeThat(bounds).as("ต้องมีหูฟังที่มีราคาใน DB").isNotNull();
+
+        String body = mvc.perform(post("/api/recommend/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"หูฟังราคานักศึกษา 3 ชิ้น\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.products.length()").value(3))
+                .andExpect(jsonPath("$.message").value("ตีความ \"นักศึกษา\" เป็นช่วงราคาไม่เกิน "
+                        + bounds.budgetMax().toPlainString() + " บาท (กลุ่มราคาถูกสุด 30% ของหมวดนี้) เรียงจากราคาถูกไปแพง"))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+
+        List<Number> rawMins = com.jayway.jsonpath.JsonPath.read(body, "$.products[*].priceMin");
+        List<Number> rawMaxes = com.jayway.jsonpath.JsonPath.read(body, "$.products[*].priceMax");
+        List<Double> priceMins = rawMins.stream().map(Number::doubleValue).toList();
+        List<Double> priceMaxes = rawMaxes.stream().map(Number::doubleValue).toList();
+        assertThat(priceMins).isSorted();
+        assertThat(priceMaxes).allSatisfy(p -> assertThat(p).isLessThanOrEqualTo(bounds.budgetMax().doubleValue()));
+    }
+
+    @Test
+    void query_maxQuantity_returns10ProductsAndNarrationBudgetCoversThem() throws Exception {
+        when(ollamaClient.generate(anyString(), anyString())).thenReturn("คำอธิบายจาก AI");
+        assumeThat(productRepository.countByCategory().stream()
+                .filter(c -> "Mouse".equals(c.getCategory())).mapToLong(c -> c.getCount()).sum())
+                .as("ต้องมีเมาส์ใน DB อย่างน้อย 10 ชิ้น").isGreaterThanOrEqualTo(10);
+
+        mvc.perform(post("/api/recommend/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"ขอเมาส์ 10 ชิ้น\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.products.length()").value(10))
+                .andExpect(jsonPath("$.narration").value("คำอธิบายจาก AI"));
+        // เพดานโทเคนต้องเผื่อคำตอบ 10 ชิ้น (5 ชิ้นวัดได้ ~1,100 โทเคน) ไม่งั้นรายการท้าย ๆ ถูกตัดทิ้ง
+        assertThat(numPredict).isGreaterThanOrEqualTo(2400);
     }
 
     @Test

@@ -2,15 +2,20 @@ package com.itproject.backend.llm;
 
 import com.itproject.backend.entity.CategoryGroup;
 import com.itproject.backend.repository.CategoryGroupRepository;
+import com.itproject.backend.llm.RecommendationQueryParser.PriceTier;
 import com.itproject.backend.repository.ProductRepository;
+import com.itproject.backend.service.CategoryPriceRangeCache;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -35,17 +40,25 @@ class RecommendationQueryParserTest {
 
     private CategoryGroupRepository categoryGroupRepository;
     private ProductRepository productRepository;
+    private CategoryPriceRangeCache priceRangeCache;
     private RecommendationQueryParser parser;
 
     @BeforeEach
     void setUp() {
         categoryGroupRepository = mock(CategoryGroupRepository.class);
         productRepository = mock(ProductRepository.class);
+        priceRangeCache = mock(CategoryPriceRangeCache.class);
 
         when(categoryGroupRepository.findAllByOrderBySortOrderAsc()).thenReturn(DB_GROUPS);
         when(productRepository.findAllDistinctBrands()).thenReturn(List.of("ASUS", "HP", "Lenovo"));
+        // P30/P70 จริงจาก DB (ตรวจ 2026-09-27)
+        when(priceRangeCache.boundsFor(any())).thenReturn(Optional.empty());
+        when(priceRangeCache.boundsFor("Headphone")).thenReturn(Optional.of(
+                new CategoryPriceRangeCache.PriceBounds(new BigDecimal("890"), new BigDecimal("2990"))));
+        when(priceRangeCache.boundsFor("Notebook")).thenReturn(Optional.of(
+                new CategoryPriceRangeCache.PriceBounds(new BigDecimal("27490"), new BigDecimal("45990"))));
 
-        parser = new RecommendationQueryParser(categoryGroupRepository, productRepository);
+        parser = new RecommendationQueryParser(categoryGroupRepository, productRepository, priceRangeCache);
     }
 
     // ---- ของเดิม (regression) ----
@@ -242,5 +255,128 @@ class RecommendationQueryParserTest {
 
         assertThat(result.category()).isNull();
         assertThat(result.unsupportedCategory()).isTrue();
+    }
+
+    // ---- จำนวนสินค้าที่ขอ ----
+
+    @ParameterizedTest(name = "\"{0}\" -> {1}")
+    @CsvSource(delimiter = '|', textBlock = """
+            ขอหูฟัง 3 ชิ้น              | 3
+            ขอดูสินค้า 3 ชิ้น หูฟัง      | 3
+            ขอหูฟังแค่อันเดียว           | 1
+            เมาส์ชิ้นเดียวพอ             | 1
+            ขอสัก 5 อัน เมาส์            | 5
+            โน้ตบุ๊ค 2 เครื่อง           | 2
+            คีย์บอร์ด 4 รายการ           | 4
+            เมาส์ 7ตัว                  | 7
+            """)
+    void parsesRequestedQuantity(String message, int expected) {
+        assertThat(parser.parse(message.strip()).requestedQuantity()).isEqualTo(expected);
+    }
+
+    @Test
+    void quantityIsClampedTo1to10() {
+        assertThat(parser.parse("ขอหูฟัง 20 ชิ้น").requestedQuantity()).isEqualTo(10);
+        assertThat(parser.parse("ขอหูฟัง 999 ชิ้น").requestedQuantity()).isEqualTo(10);
+        assertThat(parser.parse("ขอหูฟัง 0 ชิ้น").requestedQuantity()).isEqualTo(1);
+    }
+
+    @Test
+    void noQuantityMentioned_isNull() {
+        assertThat(parser.parse("โน้ตบุ๊ค งบ 20000").requestedQuantity()).isNull();
+    }
+
+    @Test
+    void quantityRange_isNotReadAsPriceRange() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("ขอหูฟัง 3-5 ชิ้น");
+
+        assertThat(result.requestedQuantity()).isEqualTo(5);
+        assertThat(result.minPrice()).isNull();
+        assertThat(result.maxPrice()).isNull();
+    }
+
+    @Test
+    void quantityAndPriceRangeInSameMessage_bothParsed() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("หูฟัง 2 ตัว งบ 1000-2000");
+
+        assertThat(result.requestedQuantity()).isEqualTo(2);
+        assertThat(result.minPrice()).isEqualByComparingTo("1000");
+        assertThat(result.maxPrice()).isEqualByComparingTo("2000");
+    }
+
+    @Test
+    void modelNumberBeforeCountWord_isNotAQuantity() {
+        assertThat(parser.parse("การ์ดจอ rtx 4060 ตัวไหนดี ฮาร์ดแวร์").requestedQuantity()).isNull();
+        assertThat(parser.parse("โน้ตบุ๊ค i7 ตัวไหนดี").requestedQuantity()).isNull();
+    }
+
+    // ---- คำบอกราคาเชิงคุณภาพ ----
+
+    @Test
+    void studentPrice_isBudgetTier_usesCategoryP30AsMax() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("หูฟังราคานักศึกษา");
+
+        assertThat(result.priceTier()).isEqualTo(PriceTier.BUDGET);
+        assertThat(result.priceTierTerm()).isEqualTo("นักศึกษา");
+        assertThat(result.maxPrice()).isEqualByComparingTo("890");
+        assertThat(result.minPrice()).isNull();
+    }
+
+    @Test
+    void premium_isPremiumTier_usesCategoryP70AsMin() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("โน้ตบุ๊คพรีเมียม");
+
+        assertThat(result.priceTier()).isEqualTo(PriceTier.PREMIUM);
+        assertThat(result.minPrice()).isEqualByComparingTo("45990");
+        assertThat(result.maxPrice()).isNull();
+    }
+
+    @Test
+    void tierThresholdDependsOnCategory() {
+        assertThat(parser.parse("หูฟังประหยัด").maxPrice()).isEqualByComparingTo("890");
+        assertThat(parser.parse("โน้ตบุ๊คประหยัด").maxPrice()).isEqualByComparingTo("27490");
+    }
+
+    @Test
+    void explicitNumberBeatsTier() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("หูฟังราคานักศึกษา งบ 1000");
+
+        assertThat(result.maxPrice()).isEqualByComparingTo("1000");
+        assertThat(result.minPrice()).isNull();
+        assertThat(result.priceTier()).isEqualTo(PriceTier.NONE);
+        assertThat(result.priceTierTerm()).isNull();
+    }
+
+    @Test
+    void programmer_isNotAPriceTier() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("โน้ตบุ๊คราคาโปรแกรมเมอร์");
+
+        assertThat(result.priceTier()).isEqualTo(PriceTier.NONE);
+        assertThat(result.minPrice()).isNull();
+        assertThat(result.maxPrice()).isNull();
+    }
+
+    @Test
+    void laptopWordContainingTop_isNotPremium() {
+        assertThat(parser.parse("แล็ปท็อปสุดคุ้ม").priceTier()).isEqualTo(PriceTier.NONE);
+        assertThat(parser.parse("แล็ปท็อปรุ่นท็อป").priceTier()).isEqualTo(PriceTier.PREMIUM);
+    }
+
+    @Test
+    void savingPhraseNotAboutPrice_isNotBudget() {
+        assertThat(parser.parse("ปริ้นเตอร์ประหยัดหมึก").priceTier()).isEqualTo(PriceTier.NONE);
+    }
+
+    @Test
+    void bothTiersMentioned_isAmbiguous() {
+        assertThat(parser.parse("หูฟังหรูแต่ราคาถูก").priceTier()).isEqualTo(PriceTier.NONE);
+    }
+
+    @Test
+    void tierWithoutCategoryData_keepsTierButNoPriceFilter() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("ลำโพงราคาประหยัด");
+
+        assertThat(result.priceTier()).isEqualTo(PriceTier.BUDGET);
+        assertThat(result.maxPrice()).isNull();
     }
 }
