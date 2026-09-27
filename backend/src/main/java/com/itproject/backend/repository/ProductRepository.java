@@ -35,14 +35,16 @@ public interface ProductRepository extends JpaRepository<Product, Integer>,
     List<Product> findByIdIn(List<Integer> ids);
 
     // ใช้สำหรับ AI recommend โหมด auto (user ที่มี favorite) — ดึงสินค้าจากหลายหมวดพร้อมกันใน query เดียว
-    @Query("SELECT p FROM Product p WHERE p.category IN :categories AND p.id NOT IN :excludeIds ORDER BY p.createdAt DESC")
-    List<Product> findByCategoryInAndIdNotIn(@Param("categories") List<String> categories,
-                                              @Param("excludeIds") List<Integer> excludeIds,
-                                              Pageable pageable);
+    // เฉพาะสินค้าที่มีราคา (ไม่แนะนำของที่ร้านขึ้น N/A / หมดชั่วคราว)
+    @Query("SELECT p FROM Product p WHERE p.category IN :categories AND p.id NOT IN :excludeIds "
+           + "AND p.priceMin IS NOT NULL AND p.priceMax IS NOT NULL ORDER BY p.createdAt DESC")
+    List<Product> findPricedByCategoryInAndIdNotIn(@Param("categories") List<String> categories,
+                                                   @Param("excludeIds") List<Integer> excludeIds,
+                                                   Pageable pageable);
 
-    // ใช้สำหรับ AI recommend โหมด auto (fallback ตอนไม่ login/ไม่มี favorite) — สินค้าใหม่ล่าสุด
-    @Query("SELECT p FROM Product p ORDER BY p.createdAt DESC")
-    List<Product> findAllByOrderByCreatedAtDesc(Pageable pageable);
+    // ใช้สำหรับ AI recommend โหมด auto (fallback ตอนไม่ login/ไม่มี favorite) — สินค้าใหม่ล่าสุดที่มีราคา
+    @Query("SELECT p FROM Product p WHERE p.priceMin IS NOT NULL AND p.priceMax IS NOT NULL ORDER BY p.createdAt DESC")
+    List<Product> findPricedNewestFirst(Pageable pageable);
 
     /**
      * ใช้สำหรับ AI recommend (คำบอกราคาเชิงคุณภาพ) — P30/P70 ของราคาต่อ categoryKey ใน category_group

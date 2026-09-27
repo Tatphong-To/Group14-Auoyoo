@@ -45,6 +45,7 @@ class RecommendationControllerTest {
     @Autowired private WebApplicationContext context;
     @Autowired private ProductRepository productRepository;
     @Autowired private CategoryPriceRangeCache priceRangeCache;
+    @Autowired private com.itproject.backend.service.ProductService productService;
     @Value("${llm.num-predict}") private int numPredict;
     @MockitoBean private OllamaClient ollamaClient;
 
@@ -138,6 +139,25 @@ class RecommendationControllerTest {
         org.mockito.Mockito.verify(ollamaClient, org.mockito.Mockito.atLeastOnce()).generate(anyString(), anyString());
     }
 
+    // สินค้าไม่มีราคา (JIB ขึ้น "N/A" / หมดชั่วคราว) ห้ามถูกแนะนำ แต่หน้าดูสินค้าทั่วไปยังเห็นได้
+    @Test
+    void recommendQueriesSkipProductsWithoutPrice_butBrowseStillShowsThem() {
+        long browseUnpriced = productService.getProducts("Computer Hardware", null, null, null, null, PageRequest.of(0, 5000))
+                .getContent().stream().filter(p -> p.getPriceMin() == null || p.getPriceMax() == null).count();
+        assumeThat(browseUnpriced).as("ต้องมีสินค้าไม่มีราคาใน DB").isPositive();
+
+        assertThat(productService.getRecommendableProducts("Computer Hardware", null, null, null, PageRequest.of(0, 5000))
+                .getContent())
+                .isNotEmpty()
+                .allSatisfy(p -> {
+                    assertThat(p.getPriceMin()).isNotNull();
+                    assertThat(p.getPriceMax()).isNotNull();
+                });
+        assertThat(productRepository.findPricedNewestFirst(PageRequest.of(0, 10_000)))
+                .isNotEmpty()
+                .allSatisfy(p -> assertThat(p.getPriceMin()).isNotNull());
+    }
+
     @Test
     void query_blankMessage_returns400WithThaiMessage() throws Exception {
         mvc.perform(post("/api/recommend/query")
@@ -171,7 +191,7 @@ class RecommendationControllerTest {
 
     @Test
     void compareExplain_unknownId_returns404WithThaiMessage() throws Exception {
-        List<Product> products = productRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(0, 1));
+        List<Product> products = productRepository.findPricedNewestFirst(PageRequest.of(0, 1));
         assumeThat(products).as("ต้องมีสินค้าใน DB อย่างน้อย 1 ชิ้น").hasSize(1);
 
         mvc.perform(get("/api/recommend/compare-explain").param("ids", products.get(0).getId() + ",99999999"))
@@ -181,7 +201,7 @@ class RecommendationControllerTest {
 
     @Test
     void compareExplain_duplicateIdsAreCollapsedBeforeTheLimit() throws Exception {
-        List<Product> products = productRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(0, 1));
+        List<Product> products = productRepository.findPricedNewestFirst(PageRequest.of(0, 1));
         assumeThat(products).hasSize(1);
         String id = String.valueOf(products.get(0).getId());
         when(ollamaClient.generate(anyString(), anyString())).thenReturn("คำอธิบายเปรียบเทียบ");
@@ -228,7 +248,7 @@ class RecommendationControllerTest {
 
     @Test
     void compareExplain_worksWithoutLogin() throws Exception {
-        List<Product> products = productRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(0, 2));
+        List<Product> products = productRepository.findPricedNewestFirst(PageRequest.of(0, 2));
         assumeThat(products).as("ต้องมีสินค้าใน DB อย่างน้อย 2 ชิ้น").hasSize(2);
         String ids = products.stream().map(p -> String.valueOf(p.getId())).collect(Collectors.joining(","));
         when(ollamaClient.generate(anyString(), anyString())).thenReturn("คำอธิบายเปรียบเทียบ");

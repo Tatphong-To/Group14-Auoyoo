@@ -5,7 +5,9 @@ import com.itproject.backend.dto.ProductResponse;
 import com.itproject.backend.entity.Product;
 import com.itproject.backend.repository.ProductRepository;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
@@ -32,15 +34,43 @@ public class ProductService {
         List<String> brands = (brand == null || brand.isEmpty()) ? null : brand;
         String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
 
-        Specification<Product> spec = buildSpecification(categories, brands, minPrice, maxPrice, normalizedKeyword);
+        Specification<Product> spec = buildSpecification(categories, brands, minPrice, maxPrice, normalizedKeyword, false);
 
+        return productRepository.findAll(spec, withNullsLast(pageable)).map(this::toResponse);
+    }
+
+    /**
+     * Postgres เรียง DESC แล้วเอา NULL ขึ้นก่อน — เรียงราคามากไปน้อยจะได้สินค้าไม่มีราคา (JIB ขึ้น N/A) อยู่บนสุด
+     * บังคับ NULL ไว้ท้ายเสมอทุกทิศทาง
+     */
+    private static Pageable withNullsLast(Pageable pageable) {
+        if (pageable.isUnpaged() || pageable.getSort().isUnsorted()) {
+            return pageable;
+        }
+        Sort sort = Sort.by(pageable.getSort().stream().map(Sort.Order::nullsLast).toList());
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
+    }
+
+    /**
+     * เหมือน getProducts แต่เอาเฉพาะสินค้าที่มีราคา — ใช้กับ AI แนะนำสินค้า (หน้าดูสินค้าทั่วไปยังเห็นสินค้าไม่มีราคาได้)
+     * สินค้าไม่มีราคาส่วนใหญ่คือของที่ร้านขึ้น "N/A" / สินค้าหมดชั่วคราว ไม่ควรถูกแนะนำ
+     */
+    public Page<ProductResponse> getRecommendableProducts(String category, List<String> brand,
+                                                          BigDecimal minPrice, BigDecimal maxPrice,
+                                                          Pageable pageable) {
+        List<String> brands = (brand == null || brand.isEmpty()) ? null : brand;
+        Specification<Product> spec = buildSpecification(splitCsv(category), brands, minPrice, maxPrice, null, true);
         return productRepository.findAll(spec, pageable).map(this::toResponse);
     }
 
     private Specification<Product> buildSpecification(List<String> categories, List<String> brands,
                                                         BigDecimal minPrice, BigDecimal maxPrice,
-                                                        String keyword) {
+                                                        String keyword, boolean pricedOnly) {
         List<Specification<Product>> specs = new ArrayList<>();
+
+        if (pricedOnly) {
+            specs.add((root, query, cb) -> cb.and(cb.isNotNull(root.get("priceMin")), cb.isNotNull(root.get("priceMax"))));
+        }
 
         if (categories != null && !categories.isEmpty()) {
             specs.add((root, query, cb) -> root.get("category").in(categories));

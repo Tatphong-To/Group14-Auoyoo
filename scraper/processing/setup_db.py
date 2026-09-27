@@ -15,7 +15,6 @@ import os
 import getpass
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import psycopg2
 from psycopg2.extras import execute_values
@@ -161,8 +160,17 @@ def load_dataframe():
     if dropped:
         print(f"⚠ ตัดแถวที่ไม่มี URL ออก: {dropped} แถว")
 
-    df = df.replace({np.nan: None})
+    # ค่าว่าง (NaN/NaT) แปลงเป็น None ตอนสร้าง record ใน upsert_products() ไม่ใช่ที่นี่
     return df
+
+
+def to_db_value(value):
+    """NaN/NaT/None -> None (= NULL)
+    ห้ามพึ่ง df.replace({np.nan: None}) แล้ววน df.iterrows(): iterrows สร้าง Series ใหม่ต่อแถวและแปลง None
+    กลับเป็น float('nan') ทำให้ psycopg2 เขียน 'NaN'::numeric ลง price_min/price_max (เคยเกิดกับสินค้า 83 ชิ้น
+    ที่ JIB แสดงราคา "N/A" — Java อ่าน NaN เป็น BigDecimal ไม่ได้ หน้าไหนมีสินค้านี้ backend ตอบ 500)
+    """
+    return None if pd.isna(value) else value
 
 
 # =========================================================
@@ -181,7 +189,11 @@ def upsert_products(host, port, user, password, dbname, df):
         "scrape_datetime", "source",
     ]
 
-    records = [tuple(row[c] for c in columns) for _, row in df.iterrows()]
+    records = [tuple(to_db_value(v) for v in row)
+               for row in df[columns].itertuples(index=False, name=None)]
+    leftover_nan = sum(1 for r in records for v in r if isinstance(v, float) and v != v)
+    if leftover_nan:
+        raise ValueError(f"ยังมีค่า NaN หลุดไป {leftover_nan} ช่อง — ไม่ import เพื่อกันข้อมูลเสีย")
 
     insert_sql = f"""
         INSERT INTO products ({", ".join(columns)})

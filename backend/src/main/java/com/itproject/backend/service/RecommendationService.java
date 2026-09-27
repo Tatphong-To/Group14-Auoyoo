@@ -74,8 +74,8 @@ public class RecommendationService {
 
         List<String> brandFilter = parsed.brand() == null ? null : List.of(parsed.brand());
         int limit = parsed.requestedQuantity() != null ? parsed.requestedQuantity() : CANDIDATE_LIMIT;
-        Page<ProductResponse> page = productService.getProducts(
-                parsed.category(), brandFilter, parsed.minPrice(), parsed.maxPrice(), null,
+        Page<ProductResponse> page = productService.getRecommendableProducts(
+                parsed.category(), brandFilter, parsed.minPrice(), parsed.maxPrice(),
                 PageRequest.of(0, limit, sortFor(parsed.priceTier())));
         List<ProductResponse> candidates = page.getContent();
 
@@ -116,12 +116,12 @@ public class RecommendationService {
             List<Integer> excludeIds = favoritedProductIds.isEmpty() ? List.of(-1) : favoritedProductIds;
 
             candidates = productRepository
-                    .findByCategoryInAndIdNotIn(favoritedCategories, excludeIds, PageRequest.of(0, CANDIDATE_LIMIT))
+                    .findPricedByCategoryInAndIdNotIn(favoritedCategories, excludeIds, PageRequest.of(0, CANDIDATE_LIMIT))
                     .stream().map(this::toResponse).toList();
             reason = "จากหมวดที่คุณถูกใจ";
         } else {
             candidates = productRepository
-                    .findAllByOrderByCreatedAtDesc(PageRequest.of(0, CANDIDATE_LIMIT))
+                    .findPricedNewestFirst(PageRequest.of(0, CANDIDATE_LIMIT))
                     .stream().map(this::toResponse).toList();
             reason = "สินค้าใหม่ล่าสุด";
         }

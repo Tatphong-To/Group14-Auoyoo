@@ -63,7 +63,7 @@ class RecommendationServiceTest {
         SecurityContextHolder.getContext().setAuthentication(new AnonymousAuthenticationToken(
                 "key", "anonymousUser", AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS")));
         when(userRepository.findByUsername("anonymousUser")).thenReturn(Optional.empty());
-        when(productRepository.findAllByOrderByCreatedAtDesc(any(Pageable.class)))
+        when(productRepository.findPricedNewestFirst(any(Pageable.class)))
                 .thenReturn(List.of(product(1, "Notebook")));
 
         RecommendationResponse res = service.auto();
@@ -71,7 +71,7 @@ class RecommendationServiceTest {
         assertThat(res.isUnderstood()).isTrue();
         assertThat(res.getReason()).isEqualTo("สินค้าใหม่ล่าสุด");
         assertThat(res.getProducts()).extracting("id").containsExactly(1);
-        verify(productRepository, never()).findByCategoryInAndIdNotIn(anyList(), anyList(), any());
+        verify(productRepository, never()).findPricedByCategoryInAndIdNotIn(anyList(), anyList(), any());
     }
 
     @Test
@@ -83,14 +83,14 @@ class RecommendationServiceTest {
         when(userRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
         when(favoriteRepository.findFavoritedCategories(7L)).thenReturn(List.of("Mouse"));
         when(favoriteRepository.findByUserIdOrderByCreatedAtDesc(7L)).thenReturn(List.of(new Favorite(7L, 10)));
-        when(productRepository.findByCategoryInAndIdNotIn(eq(List.of("Mouse")), eq(List.of(10)), any(Pageable.class)))
+        when(productRepository.findPricedByCategoryInAndIdNotIn(eq(List.of("Mouse")), eq(List.of(10)), any(Pageable.class)))
                 .thenReturn(List.of(product(11, "Mouse")));
 
         RecommendationResponse res = service.auto();
 
         assertThat(res.getReason()).isEqualTo("จากหมวดที่คุณถูกใจ");
         assertThat(res.getProducts()).extracting("id").containsExactly(11);
-        verify(productRepository, never()).findAllByOrderByCreatedAtDesc(any());
+        verify(productRepository, never()).findPricedNewestFirst(any());
     }
 
     @Test
@@ -110,7 +110,7 @@ class RecommendationServiceTest {
     void query_unknownBrand_addsFixedNoticeAndDoesNotFilterByBrand() {
         when(queryParser.parse("โน้ตบุ๊ค Apple")).thenReturn(
                 new RecommendationQueryParser.ParsedQuery("Notebook", null, null, null, false, "Apple"));
-        when(productService.getProducts(eq("Notebook"), isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
+        when(productService.getRecommendableProducts(eq("Notebook"), isNull(), isNull(), isNull(), any(Pageable.class)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(
                         new com.itproject.backend.dto.ProductResponse(3, "Notebook", "ASUS", "P3", "", null, null, null, null, null))));
 
@@ -125,8 +125,8 @@ class RecommendationServiceTest {
     void query_brandAndBudgetWithoutCategory_searchesAllCategoriesAndCallsLlm() {
         when(queryParser.parse("อยากได้ asus งบ 20000")).thenReturn(new RecommendationQueryParser.ParsedQuery(
                 null, null, new java.math.BigDecimal("20000"), "ASUS", false, null));
-        when(productService.getProducts(isNull(), eq(List.of("ASUS")), isNull(),
-                eq(new java.math.BigDecimal("20000")), isNull(), any(Pageable.class)))
+        when(productService.getRecommendableProducts(isNull(), eq(List.of("ASUS")), isNull(),
+                eq(new java.math.BigDecimal("20000")), any(Pageable.class)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(
                         new com.itproject.backend.dto.ProductResponse(5, "Mouse", "ASUS", "ASUS TUF M3", "", null, null, null, null, null))));
 
@@ -137,13 +137,15 @@ class RecommendationServiceTest {
         assertThat(res.getNarration()).isEqualTo("คำอธิบาย");
         assertThat(res.getProducts()).extracting("id").containsExactly(5);
         verify(narrationService).explainRecommendation(any());
+        // ต้องใช้ query ที่กรองเฉพาะสินค้ามีราคา ไม่ใช่ getProducts ของหน้าดูสินค้าทั่วไป
+        verify(productService, never()).getProducts(any(), any(), any(), any(), any(), any());
     }
 
     @Test
     void query_noMatchingProducts_answersFixedTextWithoutLlm_andKeepsNotices() {
         when(queryParser.parse("โน้ตบุ๊ค Apple งบ 100")).thenReturn(new RecommendationQueryParser.ParsedQuery(
                 "Notebook", null, new java.math.BigDecimal("100"), null, false, "Apple"));
-        when(productService.getProducts(any(), any(), any(), any(), any(), any(Pageable.class)))
+        when(productService.getRecommendableProducts(any(), any(), any(), any(), any(Pageable.class)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
 
         RecommendationResponse res = service.query("โน้ตบุ๊ค Apple งบ 100");
@@ -171,7 +173,7 @@ class RecommendationServiceTest {
     void query_budgetTierWithoutCategory_explainsWhyNoPriceRange() {
         when(queryParser.parse("อยากได้ของราคานักศึกษา")).thenReturn(new RecommendationQueryParser.ParsedQuery(
                 null, null, null, null, false, null, null, RecommendationQueryParser.PriceTier.BUDGET, "นักศึกษา"));
-        when(productService.getProducts(any(), any(), any(), any(), any(), any(Pageable.class)))
+        when(productService.getRecommendableProducts(any(), any(), any(), any(), any(Pageable.class)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
 
         RecommendationResponse res = service.query("อยากได้ของราคานักศึกษา");
@@ -185,13 +187,13 @@ class RecommendationServiceTest {
         when(queryParser.parse("หูฟังราคานักศึกษา 3 ชิ้น")).thenReturn(new RecommendationQueryParser.ParsedQuery(
                 "Headphone", null, new java.math.BigDecimal("890"), null, false, null,
                 3, RecommendationQueryParser.PriceTier.BUDGET, "นักศึกษา"));
-        when(productService.getProducts(eq("Headphone"), isNull(), isNull(), any(), isNull(), any(Pageable.class)))
+        when(productService.getRecommendableProducts(eq("Headphone"), isNull(), isNull(), any(), any(Pageable.class)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
 
         RecommendationResponse res = service.query("หูฟังราคานักศึกษา 3 ชิ้น");
 
         org.mockito.ArgumentCaptor<Pageable> pageable = org.mockito.ArgumentCaptor.forClass(Pageable.class);
-        verify(productService).getProducts(any(), any(), any(), any(), any(), pageable.capture());
+        verify(productService).getRecommendableProducts(any(), any(), any(), any(), pageable.capture());
         assertThat(pageable.getValue().getPageSize()).isEqualTo(3);
         assertThat(pageable.getValue().getSort().getOrderFor("priceMin").isAscending()).isTrue();
         assertThat(res.getMessage()).isEqualTo(
@@ -204,13 +206,13 @@ class RecommendationServiceTest {
         when(queryParser.parse("โน้ตบุ๊คพรีเมียม")).thenReturn(new RecommendationQueryParser.ParsedQuery(
                 "Notebook", new java.math.BigDecimal("45990"), null, null, false, null,
                 null, RecommendationQueryParser.PriceTier.PREMIUM, "พรีเมียม"));
-        when(productService.getProducts(any(), any(), any(), any(), any(), any(Pageable.class)))
+        when(productService.getRecommendableProducts(any(), any(), any(), any(), any(Pageable.class)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
 
         service.query("โน้ตบุ๊คพรีเมียม");
 
         org.mockito.ArgumentCaptor<Pageable> pageable = org.mockito.ArgumentCaptor.forClass(Pageable.class);
-        verify(productService).getProducts(any(), any(), any(), any(), any(), pageable.capture());
+        verify(productService).getRecommendableProducts(any(), any(), any(), any(), pageable.capture());
         assertThat(pageable.getValue().getPageSize()).isEqualTo(5);
         assertThat(pageable.getValue().getSort().getOrderFor("priceMin").isDescending()).isTrue();
     }
