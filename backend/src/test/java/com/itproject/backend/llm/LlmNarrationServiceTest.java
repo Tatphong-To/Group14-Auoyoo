@@ -117,6 +117,30 @@ class LlmNarrationServiceTest {
         assertThat(result).isEqualTo("ไม่พบสินค้าที่ตรงกับเงื่อนไขในขณะนี้");
     }
 
+    @Test
+    void placeholderBrandUnknown_isNotSentToLlm() {
+        LlmProductFact noBrand = LlmProductFact.from(new com.itproject.backend.dto.ProductResponse(
+                1, "Headphone", "Unknown", "IN EAR HEADPHONE NUBWO NE01C - WHITE", "USB-C connection",
+                new BigDecimal("89"), new BigDecimal("89"), null, null, null));
+        when(ollamaClient.generate(anyString(), anyString())).thenReturn("- NUBWO NE01C ราคา 89 บาท");
+
+        service.explainRecommendation(new RecommendationLlmPayload("หมวด Headphone", null, List.of(noBrand)));
+
+        org.mockito.ArgumentCaptor<String> payloadJson = org.mockito.ArgumentCaptor.forClass(String.class);
+        org.mockito.Mockito.verify(ollamaClient).generate(anyString(), payloadJson.capture());
+        assertThat(noBrand.brand()).isNull();
+        assertThat(payloadJson.getValue()).doesNotContain("Unknown").doesNotContain("\"brand\"");
+    }
+
+    @Test
+    void fallbackWithoutBrand_doesNotMentionBrand() {
+        LlmProductFact noBrand = new LlmProductFact("IN EAR HEADPHONE NUBWO NE01C - WHITE", null, "Headphone",
+                new BigDecimal("89"), null, "USB-C connection");
+
+        assertThat(explain("回答", noBrand))
+                .isEqualTo(FALLBACK_PREFIX + ": IN EAR HEADPHONE NUBWO NE01C - WHITE (89 บาท)");
+    }
+
     private static ProductRepository.BrandCount brand(String name) {
         return new ProductRepository.BrandCount() {
             @Override public String getBrand() { return name; }

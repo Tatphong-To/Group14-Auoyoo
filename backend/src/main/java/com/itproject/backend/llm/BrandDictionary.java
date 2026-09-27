@@ -64,6 +64,11 @@ final class BrandDictionary {
                 .findFirst();
     }
 
+    /** แบรนด์จริงหรือไม่ — scraper ใส่ "Unknown" ให้สินค้าที่ไม่ระบุแบรนด์ (~57% ของสินค้าทั้งหมด) ซึ่งไม่ใช่ชื่อแบรนด์ */
+    static boolean isRealBrand(String brand) {
+        return brand != null && !brand.isBlank() && !"unknown".equalsIgnoreCase(brand.trim());
+    }
+
     /** payload พูดถึงแบรนด์นี้ ทั้งแบบชื่อตรง ๆ หรือผ่านคำที่สื่อถึงแบรนด์ (IMPLIED_BY) */
     static boolean isCoveredBy(String payload, String brand) {
         if (mentions(payload, brand)) {

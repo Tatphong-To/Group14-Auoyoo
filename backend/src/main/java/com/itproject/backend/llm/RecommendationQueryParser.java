@@ -167,7 +167,7 @@ public class RecommendationQueryParser {
         List<TermMatch> categoryMatches = findCategoryMatches(normalized);
         CategoryResult category = extractCategory(categoryMatches);
         List<String> catalogBrands = productRepository.findAllDistinctBrands().stream()
-                .filter(b -> b != null && !b.isBlank() && !"unknown".equalsIgnoreCase(b))
+                .filter(BrandDictionary::isRealBrand)
                 .toList();
         String brand = extractBrand(lower, catalogBrands);
         String unknownBrand = brand != null ? null

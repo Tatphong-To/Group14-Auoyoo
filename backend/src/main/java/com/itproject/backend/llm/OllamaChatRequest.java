@@ -11,6 +11,7 @@ public record OllamaChatRequest(
         List<OllamaChatMessage> messages,
         boolean stream,
         Map<String, Object> options,
-        @JsonProperty("keep_alive") String keepAlive
+        @JsonProperty("keep_alive") String keepAlive,
+        boolean think
 ) {
 }

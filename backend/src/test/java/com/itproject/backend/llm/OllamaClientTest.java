@@ -19,7 +19,7 @@ class OllamaClientTest {
     @Test
     void unreachableOllama_throwsLlmUnavailable() {
         // port 1 ไม่มีอะไรฟังอยู่ -> connection refused ทันที (จำลอง Ollama ไม่ได้เปิด)
-        OllamaClient client = new OllamaClient("http://127.0.0.1:1", "qwen2.5:7b", 2000, 2, 600, "30m");
+        OllamaClient client = new OllamaClient("http://127.0.0.1:1", "qwen2.5:7b", 2000, 2, 600, "30m", false);
 
         assertThatThrownBy(() -> client.generate("system", "{}"))
                 .isInstanceOf(LlmUnavailableException.class);
@@ -41,10 +41,10 @@ class OllamaClientTest {
         server.start();
         try {
             OllamaClient client = new OllamaClient(
-                    "http://127.0.0.1:" + server.getAddress().getPort(), "qwen2.5:7b", 5_000, 1, 555, "45m");
+                    "http://127.0.0.1:" + server.getAddress().getPort(), "qwen2.5:7b", 5_000, 1, 555, "45m", false);
 
             assertThat(client.generate("s", "{}")).isEqualTo("ok");
-            assertThat(sentBody.get()).contains("\"num_predict\":555").contains("\"temperature\":0").contains("\"keep_alive\":\"45m\"");
+            assertThat(sentBody.get()).contains("\"num_predict\":555").contains("\"temperature\":0").contains("\"keep_alive\":\"45m\"").contains("\"think\":false");
         } finally {
             server.stop(0);
         }
@@ -82,7 +82,7 @@ class OllamaClientTest {
         server.start();
         try {
             OllamaClient client = new OllamaClient(
-                    "http://127.0.0.1:" + server.getAddress().getPort(), "m", 10_000, 1, 600, "30m");
+                    "http://127.0.0.1:" + server.getAddress().getPort(), "m", 10_000, 1, 600, "30m", false);
 
             CompletableFuture<String> first = CompletableFuture.supplyAsync(() -> client.generate("s", "{}"));
             assertThat(requestArrived.await(5, TimeUnit.SECONDS)).isTrue();
