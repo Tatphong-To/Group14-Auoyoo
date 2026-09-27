@@ -98,8 +98,28 @@ class RecommendationQueryParserTest {
         RecommendationQueryParser.ParsedQuery result = parser.parse("อยากได้ยี่ห้อ HP สักตัว");
 
         assertThat(result.category()).isNull();
-        assertThat(result.isUnderstood()).isFalse();
         assertThat(result.brand()).isEqualTo("HP");
+        // มีแบรนด์ก็ค้นทุกหมวดได้ ไม่ต้องบังคับให้ระบุหมวด
+        assertThat(result.isUnderstood()).isTrue();
+    }
+
+    @Test
+    void brandAndBudgetWithoutCategory_isUnderstood() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("อยากได้ asus งบ 20000");
+
+        assertThat(result.category()).isNull();
+        assertThat(result.brand()).isEqualTo("ASUS");
+        assertThat(result.maxPrice()).isEqualByComparingTo("20000");
+        assertThat(result.isUnderstood()).isTrue();
+    }
+
+    @Test
+    void budgetOnlyOrTierOnly_isUnderstood() {
+        assertThat(parser.parse("ขอของงบ 500").isUnderstood()).isTrue();
+        RecommendationQueryParser.ParsedQuery tierOnly = parser.parse("อยากได้ของราคานักศึกษา");
+        assertThat(tierOnly.priceTier()).isEqualTo(PriceTier.BUDGET);
+        assertThat(tierOnly.maxPrice()).isNull(); // ไม่รู้หมวดเลยไม่มี percentile ให้ใช้
+        assertThat(tierOnly.isUnderstood()).isTrue();
     }
 
     @Test
@@ -196,6 +216,7 @@ class RecommendationQueryParserTest {
 
         assertThat(result.category()).isNull();
         assertThat(result.unsupportedCategory()).isFalse();
+        assertThat(result.isUnderstood()).isFalse();
     }
 
     @Test

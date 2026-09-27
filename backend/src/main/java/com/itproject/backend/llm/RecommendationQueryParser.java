@@ -125,8 +125,10 @@ public class RecommendationQueryParser {
             this(category, minPrice, maxPrice, brand, unsupportedCategory, unknownBrand, null, PriceTier.NONE, null);
         }
 
+        /** มีเงื่อนไขให้กรอง/เรียงอย่างน้อย 1 อย่าง — เช่น "อยากได้ asus งบ 20000" ไม่มีหมวดแต่มีแบรนด์และงบ ก็ค้นทุกหมวดได้ */
         public boolean isUnderstood() {
-            return category != null;
+            return category != null || brand != null || minPrice != null || maxPrice != null
+                    || (priceTier != null && priceTier != PriceTier.NONE);
         }
     }
 

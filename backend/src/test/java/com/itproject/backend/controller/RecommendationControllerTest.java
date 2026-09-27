@@ -119,6 +119,26 @@ class RecommendationControllerTest {
     }
 
     @Test
+    void query_brandAndBudgetWithoutCategory_isUnderstoodAndCallsLlm() throws Exception {
+        when(ollamaClient.generate(anyString(), anyString())).thenReturn("คำอธิบายจาก AI");
+
+        String body = mvc.perform(post("/api/recommend/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"อยากได้ asus งบ 20000\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.understood").value(true))
+                .andExpect(jsonPath("$.reason").value("ทุกหมวด แบรนด์ ASUS งบไม่เกิน 20000 บาท"))
+                .andExpect(jsonPath("$.narration").value("คำอธิบายจาก AI"))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+
+        List<String> brands = com.jayway.jsonpath.JsonPath.read(body, "$.products[*].brand");
+        List<Number> priceMaxes = com.jayway.jsonpath.JsonPath.read(body, "$.products[*].priceMax");
+        assertThat(brands).isNotEmpty().allMatch("ASUS"::equals);
+        assertThat(priceMaxes).allSatisfy(p -> assertThat(p.doubleValue()).isLessThanOrEqualTo(20000));
+        org.mockito.Mockito.verify(ollamaClient, org.mockito.Mockito.atLeastOnce()).generate(anyString(), anyString());
+    }
+
+    @Test
     void query_blankMessage_returns400WithThaiMessage() throws Exception {
         mvc.perform(post("/api/recommend/query")
                         .contentType(MediaType.APPLICATION_JSON)

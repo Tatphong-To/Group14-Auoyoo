@@ -152,7 +152,8 @@ public class RecommendationService {
     }
 
     private String buildQueryReason(RecommendationQueryParser.ParsedQuery parsed) {
-        StringBuilder sb = new StringBuilder("หมวด ").append(parsed.category());
+        // ไม่มีหมวด (เช่น "อยากได้ asus งบ 20000") = ค้นทุกหมวด
+        StringBuilder sb = new StringBuilder(parsed.category() != null ? "หมวด " + parsed.category() : "ทุกหมวด");
         if (parsed.brand() != null) {
             sb.append(" แบรนด์ ").append(parsed.brand());
         }
@@ -181,13 +182,17 @@ public class RecommendationService {
 
     private String buildPriceTierNotice(RecommendationQueryParser.ParsedQuery parsed) {
         String term = "\"" + parsed.priceTierTerm() + "\"";
+        // ช่วงราคาคิดจาก percentile ของหมวด — ไม่รู้หมวด หรือหมวดนั้นไม่มีข้อมูลราคา ก็ได้แค่เรียงลำดับ
+        String noRange = parsed.category() == null
+                ? "แต่ไม่ได้ระบุประเภทสินค้า"
+                : "แต่ยังไม่มีข้อมูลช่วงราคาของหมวดนี้";
         return switch (parsed.priceTier()) {
             case BUDGET -> parsed.maxPrice() == null
-                    ? "ตีความ " + term + " เป็นกลุ่มราคาประหยัด แต่ยังไม่มีข้อมูลช่วงราคาของหมวดนี้ จึงเรียงจากราคาถูกไปแพงแทน"
+                    ? "ตีความ " + term + " เป็นกลุ่มราคาประหยัด " + noRange + " จึงเรียงจากราคาถูกไปแพงแทน"
                     : "ตีความ " + term + " เป็นช่วงราคาไม่เกิน " + parsed.maxPrice().toPlainString()
                       + " บาท (กลุ่มราคาถูกสุด 30% ของหมวดนี้) เรียงจากราคาถูกไปแพง";
             case PREMIUM -> parsed.minPrice() == null
-                    ? "ตีความ " + term + " เป็นกลุ่มราคาพรีเมียม แต่ยังไม่มีข้อมูลช่วงราคาของหมวดนี้ จึงเรียงจากราคาแพงไปถูกแทน"
+                    ? "ตีความ " + term + " เป็นกลุ่มราคาพรีเมียม " + noRange + " จึงเรียงจากราคาแพงไปถูกแทน"
                     : "ตีความ " + term + " เป็นช่วงราคาตั้งแต่ " + parsed.minPrice().toPlainString()
                       + " บาทขึ้นไป (กลุ่มราคาสูงสุด 30% ของหมวดนี้) เรียงจากราคาแพงไปถูก";
             case NONE -> null;

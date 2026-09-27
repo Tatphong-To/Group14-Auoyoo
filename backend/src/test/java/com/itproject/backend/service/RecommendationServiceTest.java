@@ -121,6 +121,49 @@ class RecommendationServiceTest {
     }
 
     @Test
+    void query_brandAndBudgetWithoutCategory_searchesAllCategoriesAndCallsLlm() {
+        when(queryParser.parse("อยากได้ asus งบ 20000")).thenReturn(new RecommendationQueryParser.ParsedQuery(
+                null, null, new java.math.BigDecimal("20000"), "ASUS", false, null));
+        when(productService.getProducts(isNull(), eq(List.of("ASUS")), isNull(),
+                eq(new java.math.BigDecimal("20000")), isNull(), any(Pageable.class)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(
+                        new com.itproject.backend.dto.ProductResponse(5, "Mouse", "ASUS", "ASUS TUF M3", "", null, null, null, null, null))));
+
+        RecommendationResponse res = service.query("อยากได้ asus งบ 20000");
+
+        assertThat(res.isUnderstood()).isTrue();
+        assertThat(res.getReason()).isEqualTo("ทุกหมวด แบรนด์ ASUS งบไม่เกิน 20000 บาท");
+        assertThat(res.getNarration()).isEqualTo("คำอธิบาย");
+        assertThat(res.getProducts()).extracting("id").containsExactly(5);
+        verify(narrationService).explainRecommendation(any());
+    }
+
+    @Test
+    void query_nothingToFilterOn_isNotUnderstoodAndSkipsLlm() {
+        when(queryParser.parse("วันนี้อากาศเป็นยังไง")).thenReturn(
+                new RecommendationQueryParser.ParsedQuery(null, null, null, null, false, null));
+
+        RecommendationResponse res = service.query("วันนี้อากาศเป็นยังไง");
+
+        assertThat(res.isUnderstood()).isFalse();
+        assertThat(res.getMessage()).isEqualTo("ไม่เข้าใจคำขอ กรุณาระบุประเภทสินค้า");
+        verifyNoInteractions(narrationService, productService);
+    }
+
+    @Test
+    void query_budgetTierWithoutCategory_explainsWhyNoPriceRange() {
+        when(queryParser.parse("อยากได้ของราคานักศึกษา")).thenReturn(new RecommendationQueryParser.ParsedQuery(
+                null, null, null, null, false, null, null, RecommendationQueryParser.PriceTier.BUDGET, "นักศึกษา"));
+        when(productService.getProducts(any(), any(), any(), any(), any(), any(Pageable.class)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
+
+        RecommendationResponse res = service.query("อยากได้ของราคานักศึกษา");
+
+        assertThat(res.getMessage()).isEqualTo(
+                "ตีความ \"นักศึกษา\" เป็นกลุ่มราคาประหยัด แต่ไม่ได้ระบุประเภทสินค้า จึงเรียงจากราคาถูกไปแพงแทน");
+    }
+
+    @Test
     void query_requestedQuantityAndBudgetTier_setPageSizeSortAndNotice() {
         when(queryParser.parse("หูฟังราคานักศึกษา 3 ชิ้น")).thenReturn(new RecommendationQueryParser.ParsedQuery(
                 "Headphone", null, new java.math.BigDecimal("890"), null, false, null,
