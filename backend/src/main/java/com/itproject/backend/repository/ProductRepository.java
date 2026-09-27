@@ -35,21 +35,24 @@ public interface ProductRepository extends JpaRepository<Product, Integer>,
     List<Product> findByIdIn(List<Integer> ids);
 
     // ใช้สำหรับ AI recommend โหมด auto (user ที่มี favorite) — ดึงสินค้าจากหลายหมวดพร้อมกันใน query เดียว
-    // เฉพาะสินค้าที่มีราคา (ไม่แนะนำของที่ร้านขึ้น N/A / หมดชั่วคราว)
+    // เฉพาะสินค้าที่มีราคา (ไม่แนะนำของที่ร้านขึ้น N/A / หมดชั่วคราว) และไม่ได้ถูก exclude (migrations/006)
     @Query("SELECT p FROM Product p WHERE p.category IN :categories AND p.id NOT IN :excludeIds "
-           + "AND p.priceMin IS NOT NULL AND p.priceMax IS NOT NULL ORDER BY p.createdAt DESC")
+           + "AND p.priceMin IS NOT NULL AND p.priceMax IS NOT NULL AND p.excludeFromRecommend = false "
+           + "ORDER BY p.createdAt DESC")
     List<Product> findPricedByCategoryInAndIdNotIn(@Param("categories") List<String> categories,
                                                    @Param("excludeIds") List<Integer> excludeIds,
                                                    Pageable pageable);
 
     // ใช้สำหรับ AI recommend โหมด auto (fallback ตอนไม่ login/ไม่มี favorite) — สินค้าใหม่ล่าสุดที่มีราคา
-    @Query("SELECT p FROM Product p WHERE p.priceMin IS NOT NULL AND p.priceMax IS NOT NULL ORDER BY p.createdAt DESC")
+    @Query("SELECT p FROM Product p WHERE p.priceMin IS NOT NULL AND p.priceMax IS NOT NULL "
+           + "AND p.excludeFromRecommend = false ORDER BY p.createdAt DESC")
     List<Product> findPricedNewestFirst(Pageable pageable);
 
     /**
      * ใช้สำหรับ AI recommend (คำบอกราคาเชิงคุณภาพ) — P30/P70 ของราคาต่อ categoryKey ใน category_group
      * คำนวณรวมทุกหมวดย่อยของ key ที่มีหลายค่า (เช่น "Computer Set,Computer / PC") เพราะ percentile รวมกันทีหลังไม่ได้
      * budgetMax ใช้ price_max และ premiumMin ใช้ price_min ให้ตรงกับคอลัมน์ที่ ProductService ใช้กรอง maxPrice/minPrice
+     * ไม่นับสินค้าที่ถูก exclude จากการแนะนำ (เช่น LED Wall ราคาหลักแสน) ไม่ให้ดันเกณฑ์ "พรีเมียม" ของหมวดขึ้นไป
      */
     @Query(value = """
             SELECT cg.category_key AS "categoryKey",
@@ -58,7 +61,7 @@ public interface ProductRepository extends JpaRepository<Product, Integer>,
             FROM (SELECT DISTINCT category_key FROM category_group
                   WHERE category_key IS NOT NULL AND category_key <> '') cg
             CROSS JOIN LATERAL unnest(string_to_array(cg.category_key, ',')) AS k(part)
-            JOIN products p ON p.category = trim(k.part)
+            JOIN products p ON p.category = trim(k.part) AND NOT p.exclude_from_recommend
             GROUP BY cg.category_key
             """, nativeQuery = true)
     List<CategoryPricePercentiles> findPricePercentilesByCategoryKey();

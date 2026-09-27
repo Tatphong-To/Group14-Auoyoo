@@ -48,4 +48,39 @@ class NarrationSanitizerTest {
     void thaiEnglishAndCommonSymbolsAreNotCjk(String text) {
         assertThat(NarrationSanitizer.containsCjk(text)).isFalse();
     }
+
+    @Test
+    void stripsMissingBrandNotesInParenthesesAndOnTheirOwnLine() {
+        // รูปแบบที่ qwen3.5 เขียนจริงในชุดทดสอบ A/B (A1-Accessories-2, A5-5 และคำตอบหูฟัง NUBWO)
+        String llm = """
+                - เครื่องอ่านบัตร Smart card + SIM card (ไม่ระบุแบรนด์) ราคา 660 บาท
+                - IN EAR HEADPHONE NUBWO NE01C - WHITE
+                  - แบรนด์: ไม่ระบุ
+                  - ราคา 89 บาท
+                - Card Reader USB-C ( ไม่มีข้อมูลแบรนด์ )""";
+
+        String cleaned = NarrationSanitizer.stripMissingBrandNotes(llm);
+
+        assertThat(cleaned).isEqualTo("""
+                - เครื่องอ่านบัตร Smart card + SIM card ราคา 660 บาท
+                - IN EAR HEADPHONE NUBWO NE01C - WHITE
+                  - ราคา 89 บาท
+                - Card Reader USB-C""");
+        assertThat(NarrationSanitizer.mentionsMissingBrand(cleaned)).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"สินค้านี้ไม่ระบุแบรนด์ แต่ราคาถูก", "รุ่นนี้ไม่มีแบรนด์ ใช้งานทั่วไป", "ไม่ทราบแบรนด์ของสินค้า",
+            "ตัวนี้ไม่ได้ระบุชื่อแบรนด์", "แบรนด์ Unknown ราคา 89 บาท"})
+    void detectsMissingBrandMidSentence(String text) {
+        assertThat(NarrationSanitizer.stripMissingBrandNotes(text)).isEqualTo(text);
+        assertThat(NarrationSanitizer.mentionsMissingBrand(text)).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"แบรนด์ NUBWO ราคา 89 บาท", "แบรนด์: ASUS", "ไม่มีสาย ใช้แบตในตัว", "ระบุรุ่น S3607CA"})
+    void realBrandMentionsAreKept(String text) {
+        assertThat(NarrationSanitizer.stripMissingBrandNotes(text)).isEqualTo(text);
+        assertThat(NarrationSanitizer.mentionsMissingBrand(text)).isFalse();
+    }
 }

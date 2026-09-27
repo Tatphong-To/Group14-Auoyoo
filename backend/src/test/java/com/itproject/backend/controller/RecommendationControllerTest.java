@@ -1,5 +1,6 @@
 package com.itproject.backend.controller;
 
+import com.itproject.backend.dto.ProductResponse;
 import com.itproject.backend.entity.Product;
 import com.itproject.backend.exception.LlmBusyException;
 import com.itproject.backend.exception.LlmUnavailableException;
@@ -156,6 +157,26 @@ class RecommendationControllerTest {
         assertThat(productRepository.findPricedNewestFirst(PageRequest.of(0, 10_000)))
                 .isNotEmpty()
                 .allSatisfy(p -> assertThat(p.getPriceMin()).isNotNull());
+    }
+
+    // สินค้าที่ migrations/006 ตั้ง exclude_from_recommend (LED Wall ฯลฯ ในหมวด Monitor) ห้ามถูกแนะนำ แต่หน้าดูสินค้าทั่วไปยังเห็นได้
+    @Test
+    void recommendQueriesSkipExcludedProducts_butBrowseStillShowsThem() {
+        java.util.Set<Integer> excludedIds = productRepository.findAll().stream()
+                .filter(Product::isExcludeFromRecommend)
+                .map(Product::getId)
+                .collect(java.util.stream.Collectors.toSet());
+        assumeThat(excludedIds).as("ต้องรัน database/migrations/006 แล้ว").isNotEmpty();
+
+        assertThat(productService.getProducts("Monitor", null, null, null, null, PageRequest.of(0, 5000)).getContent())
+                .extracting(ProductResponse::getId).containsAnyElementsOf(excludedIds);
+        assertThat(productService.getRecommendableProducts("Monitor", null, null, null,
+                        PageRequest.of(0, 5000, org.springframework.data.domain.Sort.by(
+                                org.springframework.data.domain.Sort.Direction.DESC, "priceMin"))).getContent())
+                .isNotEmpty()
+                .extracting(ProductResponse::getId).doesNotContainAnyElementsOf(excludedIds);
+        assertThat(productRepository.findPricedNewestFirst(PageRequest.of(0, 10_000)))
+                .extracting(Product::getId).doesNotContainAnyElementsOf(excludedIds);
     }
 
     @Test

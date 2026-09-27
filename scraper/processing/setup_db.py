@@ -103,7 +103,9 @@ CREATE TABLE IF NOT EXISTS products (
     scrape_datetime   TIMESTAMP,
     source            TEXT,
     created_at        TIMESTAMP DEFAULT NOW(),
-    updated_at        TIMESTAMP DEFAULT NOW()
+    updated_at        TIMESTAMP DEFAULT NOW(),
+    -- ตั้งค่าด้วย database/migrations/006 (ไม่ถูก upsert ข้างล่างเขียนทับ)
+    exclude_from_recommend BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE INDEX IF NOT EXISTS idx_products_category ON products(category);

@@ -35,8 +35,11 @@ public class LlmNarrationService {
               ตัวอย่าง: สเปกมี "Warranty : 1 Year" ให้เขียนว่า "รับประกัน 1 ปี" ห้ามเติมว่าเป็นประกันศูนย์ไทยหรือประกันร้าน
             - ห้ามใช้คำโฆษณาหรือคำบรรยายคุณภาพที่ไม่มีอยู่ในข้อมูลสินค้า เช่น "เสียงชัดเจน" "คุณภาพดีเยี่ยม" "คุ้มค่า" "ทนทาน"
               ใช้ได้เฉพาะเมื่อข้อมูลสินค้ามีคำนั้นอยู่แล้ว (เช่น สเปกเขียน "Clear stereo sound" จึงเขียนว่าเสียงชัดได้)
-            - สินค้าที่ไม่มีฟิลด์ brand ให้ข้ามเรื่องแบรนด์ของสินค้านั้นไปเลย ห้ามเขียนว่า "ไม่ระบุแบรนด์" หรือ "Unknown"
+            - สินค้าที่ไม่มีฟิลด์ brand ให้ข้ามเรื่องแบรนด์ของสินค้านั้นไปเงียบ ๆ ไม่ต้องพูดถึงแบรนด์เลย
+              ห้ามเขียนข้อความใดที่บอกว่าไม่มีข้อมูลแบรนด์ ทั้งในวงเล็บ ในประโยค หรือเป็นบรรทัดแยก
+              ตัวอย่างที่ห้ามเขียน: "(ไม่ระบุแบรนด์)" "แบรนด์: ไม่ระบุ" "ไม่มีแบรนด์" "ไม่ทราบแบรนด์" "Unknown"
             - ห้ามเดาหรือสมมติข้อมูลที่ขาดหายไป หากข้อมูลไม่เพียงพอที่จะตอบส่วนใด ให้บอกตรง ๆ ว่าข้อมูลไม่เพียงพอ
+              (ยกเว้นเรื่องแบรนด์ ซึ่งให้ข้ามไปเงียบ ๆ ตามกฎข้อก่อนหน้า)
             - หน้าที่ของคุณคือเรียบเรียงคำอธิบาย ไม่ใช่การเลือกหรือคัดกรองสินค้าเอง (ระบบเลือกให้แล้ว)
             - หากเป็นการเปรียบเทียบสินค้า ให้อธิบายความแตกต่างจากฟิลด์ที่ให้มาเท่านั้น และพูดแบบมีเงื่อนไข เช่น "หากให้ความสำคัญกับ RAM สินค้า A มี RAM สูงกว่า B ตามข้อมูลที่แสดง" ห้ามสรุปแบบเหมารวมว่าสินค้าใดดีกว่าทุกด้าน
             - อธิบายให้ครบถ้วนทุกสินค้าที่ให้มา แต่เขียนให้กระชับ ไม่ยืดเยื้อหรือใส่รายละเอียดปลีกย่อยเกินความจำเป็น
@@ -68,8 +71,14 @@ public class LlmNarrationService {
 
     private String explain(Object payload, List<LlmProductFact> products) {
         String json = toJson(payload);
-        String narration = NarrationSanitizer.stripMarkdown(ollamaClient.generate(SYSTEM_PROMPT, json));
+        String narration = NarrationSanitizer.stripMissingBrandNotes(
+                NarrationSanitizer.stripMarkdown(ollamaClient.generate(SYSTEM_PROMPT, json)));
 
+        if (NarrationSanitizer.mentionsMissingBrand(narration)) {
+            // ตัดแบบวงเล็บ/บรรทัดแยกไปแล้ว ที่เหลืออยู่กลางประโยคตัดไม่ได้โดยไม่ให้ประโยคพัง
+            log.warn("LLM narration said a product has no brand — falling back to templated text");
+            return buildFallbackNarration(products);
+        }
         if (NarrationSanitizer.containsCjk(narration)) {
             log.warn("LLM narration contained CJK characters — falling back to templated text");
             return buildFallbackNarration(products);

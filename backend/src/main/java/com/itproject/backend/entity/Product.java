@@ -50,4 +50,8 @@ public class Product {
 
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    // ของที่อยู่ในหมวดได้แต่ไม่ควรถูก AI แนะนำ (เช่น LED Wall ในหมวด Monitor) — ตั้งค่าด้วย database/migrations/006
+    @Column(name = "exclude_from_recommend", nullable = false)
+    private boolean excludeFromRecommend;
 }

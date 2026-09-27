@@ -335,6 +335,13 @@ class RecommendationQueryParserTest {
             อุปกรณ์เสริม                                | Accessories
             คีย์บอร์ดกับเมาส์                           | Keyboard
             เมาส์กับคีย์บอร์ด                           | Mouse
+            พาวเวอร์แบงค์ดีๆ                            | Accessories
+            แบตสำรองชาร์จเร็ว                           | Accessories
+            power bank 10000mah                         | Accessories
+            แรม 16gb                                    | Computer Hardware
+            ซีพียูแรงๆ                                  | Computer Hardware
+            คอมเล่นเกม                                  | Computer Set,Computer / PC
+            soundbar                                    | Speaker
             """)
     void recognisesCommonSpellingsAndSynonyms(String message, String expectedCategory) {
         RecommendationQueryParser.ParsedQuery result = parser.parse(message.strip());
@@ -524,6 +531,28 @@ class RecommendationQueryParserTest {
     @Test
     void savingPhraseNotAboutPrice_isNotBudget() {
         assertThat(parser.parse("ปริ้นเตอร์ประหยัดหมึก").priceTier()).isEqualTo(PriceTier.NONE);
+    }
+
+    @ParameterizedTest(name = "\"{0}\" -> BUDGET ({1})")
+    @CsvSource(delimiter = '|', textBlock = """
+            หูฟังถูกๆ                  | ถูกๆ
+            ขอหูฟังถูก ๆ หน่อย         | ถูก ๆ
+            หูฟังดีๆ ราคาไม่แพง        | ราคาไม่แพง
+            """)
+    void colloquialCheapWords_areBudgetTier(String message, String term) {
+        RecommendationQueryParser.ParsedQuery result = parser.parse(message.strip());
+
+        assertThat(result.priceTier()).isEqualTo(PriceTier.BUDGET);
+        assertThat(result.priceTierTerm()).isEqualTo(term.strip());
+        assertThat(result.maxPrice()).isEqualByComparingTo("890");
+    }
+
+    @Test
+    void colloquialCheapWord_explicitNumberStillWins() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("หูฟัง งบ 1000 แต่ขอถูกๆ");
+
+        assertThat(result.priceTier()).isEqualTo(PriceTier.NONE);
+        assertThat(result.maxPrice()).isEqualByComparingTo("1000");
     }
 
     @Test

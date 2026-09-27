@@ -141,6 +141,29 @@ class LlmNarrationServiceTest {
                 .isEqualTo(FALLBACK_PREFIX + ": IN EAR HEADPHONE NUBWO NE01C - WHITE (89 บาท)");
     }
 
+    @Test
+    void missingBrandNoteInParentheses_isRemovedAndRestOfAnswerKept() {
+        LlmProductFact reader = new LlmProductFact("Smart Card Reader DRAGON DBT-168", null, "Accessories",
+                new BigDecimal("660"), null, "USB 2.0 / เครื่องอ่านบัตร Smart card + SIM card");
+
+        String result = explain("- Smart Card Reader DRAGON DBT-168 ราคา 660 บาท สเปก USB 2.0 (ไม่ระบุแบรนด์)\n"
+                + "  - แบรนด์: ไม่ระบุ", reader);
+
+        assertThat(result).isEqualTo("- Smart Card Reader DRAGON DBT-168 ราคา 660 บาท สเปก USB 2.0")
+                .doesNotContain("ไม่ระบุแบรนด์").doesNotContain("ไม่มีแบรนด์");
+    }
+
+    @Test
+    void missingBrandMidSentence_triggersFallbackWithoutBrandWording() {
+        LlmProductFact reader = new LlmProductFact("Smart Card Reader DRAGON DBT-168", null, "Accessories",
+                new BigDecimal("660"), null, "USB 2.0");
+
+        String result = explain("เครื่องอ่านบัตรตัวนี้ไม่มีแบรนด์ แต่ราคา 660 บาท", reader);
+
+        assertThat(result).startsWith(FALLBACK_PREFIX)
+                .doesNotContain("ไม่ระบุแบรนด์").doesNotContain("ไม่มีแบรนด์");
+    }
+
     private static ProductRepository.BrandCount brand(String name) {
         return new ProductRepository.BrandCount() {
             @Override public String getBrand() { return name; }

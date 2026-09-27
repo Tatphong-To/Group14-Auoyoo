@@ -54,6 +54,7 @@ public class ProductService {
     /**
      * เหมือน getProducts แต่เอาเฉพาะสินค้าที่มีราคา — ใช้กับ AI แนะนำสินค้า (หน้าดูสินค้าทั่วไปยังเห็นสินค้าไม่มีราคาได้)
      * สินค้าไม่มีราคาส่วนใหญ่คือของที่ร้านขึ้น "N/A" / สินค้าหมดชั่วคราว ไม่ควรถูกแนะนำ
+     * และไม่เอาสินค้าที่ถูก exclude จากการแนะนำ (เช่น LED Wall ในหมวด Monitor — database/migrations/006)
      */
     public Page<ProductResponse> getRecommendableProducts(String category, List<String> brand,
                                                           BigDecimal minPrice, BigDecimal maxPrice,
@@ -65,11 +66,12 @@ public class ProductService {
 
     private Specification<Product> buildSpecification(List<String> categories, List<String> brands,
                                                         BigDecimal minPrice, BigDecimal maxPrice,
-                                                        String keyword, boolean pricedOnly) {
+                                                        String keyword, boolean recommendableOnly) {
         List<Specification<Product>> specs = new ArrayList<>();
 
-        if (pricedOnly) {
-            specs.add((root, query, cb) -> cb.and(cb.isNotNull(root.get("priceMin")), cb.isNotNull(root.get("priceMax"))));
+        if (recommendableOnly) {
+            specs.add((root, query, cb) -> cb.and(cb.isNotNull(root.get("priceMin")), cb.isNotNull(root.get("priceMax")),
+                    cb.isFalse(root.get("excludeFromRecommend"))));
         }
 
         if (categories != null && !categories.isEmpty()) {

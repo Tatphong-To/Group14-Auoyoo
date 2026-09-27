@@ -86,7 +86,8 @@ public class RecommendationQueryParser {
      * "ท็อป" เดี่ยว ๆ ไม่ใส่ เพราะอยู่ในคำว่า "แล็ปท็อป"/"เดสก์ท็อป" ใช้เฉพาะวลีที่ชัดว่าหมายถึงระดับสูงสุด
      */
     private static final List<String> BUDGET_TERMS =
-            List.of("นักศึกษา", "ประหยัด", "มือใหม่", "ราคาถูก", "student", "cheap", "budget", "affordable");
+            List.of("นักศึกษา", "ประหยัด", "มือใหม่", "ราคาถูก", "ราคาไม่แพง", "ถูกๆ", "ถูก ๆ",
+                    "student", "cheap", "budget", "affordable");
     private static final List<String> PREMIUM_TERMS = List.of("พรีเมียม", "หรู", "เรือธง", "รุ่นท็อป", "ตัวท็อป", "ระดับท็อป", "ท็อปสุด",
             "premium", "flagship", "high-end", "high end");
     // วลีที่มีคำข้างบนอยู่แต่ไม่ได้พูดถึงราคา (เช่น ปริ้นเตอร์ "ประหยัดหมึก") — ตัดทิ้งก่อนหาคำบอกระดับราคา
@@ -114,10 +115,11 @@ public class RecommendationQueryParser {
                     "earbud", "earbuds", "หูฟังเกมมิ่ง")),
             Map.entry("Printer", List.of("ปริ้นเตอร์", "ปรินเตอร์", "พรินเตอร์", "เครื่องปริ้น", "เครื่องปรินท์",
                     "เครื่องพิมพ์", "printer", "printers")),
-            Map.entry("Speaker", List.of("ลำโพง", "speaker", "speakers")),
-            Map.entry("Accessories", List.of("accessory")),
-            Map.entry("Computer Hardware", List.of("ฮาร์ดแวร์", "การ์ดจอ", "hardware")),
-            Map.entry("Computer Set,Computer / PC", List.of("คอมเซ็ต", "คอมพิวเตอร์ตั้งโต๊ะ", "คอมตั้งโต๊ะ", "คอมประกอบ")),
+            Map.entry("Speaker", List.of("ลำโพง", "speaker", "speakers", "soundbar")),
+            Map.entry("Accessories", List.of("accessory", "พาวเวอร์แบงค์", "แบตสำรอง", "power bank")),
+            Map.entry("Computer Hardware", List.of("ฮาร์ดแวร์", "การ์ดจอ", "hardware", "แรม", "ซีพียู")),
+            Map.entry("Computer Set,Computer / PC", List.of("คอมเซ็ต", "คอมพิวเตอร์ตั้งโต๊ะ", "คอมตั้งโต๊ะ", "คอมประกอบ",
+                    "คอมเล่นเกม")),
             // ประเภทที่ร้านยังไม่มีขาย — ใส่ไว้เพื่อ "กัน" ไม่ให้คำสั้นกว่าข้างในไปตรงกับหมวดอื่น
             // และตอบผู้ใช้ว่ายังไม่มีสินค้าประเภทนี้ (ถ้าวันหนึ่งมีใน DB ก็จะถูกใช้เป็นหมวดปกติทันที)
             Map.entry("Smartphone", List.of("มือถือ", "สมาร์ทโฟน", "โทรศัพท์มือถือ", "smartphone", "smartphones", "iphone")),

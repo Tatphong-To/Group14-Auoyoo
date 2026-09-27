@@ -11,7 +11,9 @@ CREATE TABLE IF NOT EXISTS products (
     scrape_datetime TIMESTAMP,
     source          TEXT,
     created_at      TIMESTAMP DEFAULT NOW(),
-    updated_at      TIMESTAMP DEFAULT NOW()
+    updated_at      TIMESTAMP DEFAULT NOW(),
+    -- สินค้าที่ไม่ควรถูก AI แนะนำ (เช่น LED Wall ในหมวด Monitor) — ตั้งค่าด้วย migrations/006
+    exclude_from_recommend BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE INDEX IF NOT EXISTS idx_products_category ON products(category);
