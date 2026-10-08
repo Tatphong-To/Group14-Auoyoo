@@ -1,5 +1,7 @@
 package com.itproject.backend.llm;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -9,6 +11,8 @@ public record RecommendationLlmPayload(
         Criteria criteria,
         List<LlmProductFact> products
 ) {
-    public record Criteria(String category, BigDecimal maxPrice) {
+    // ฟิลด์ที่ไม่ได้ใช้กรองไม่ส่งเข้า prompt (เหมือน LlmProductFact) — ไม่ให้ LLM เห็น "brand": null แล้วเขียนถึง
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Criteria(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand) {
     }
 }

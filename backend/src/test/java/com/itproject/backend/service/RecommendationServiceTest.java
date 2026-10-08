@@ -1,11 +1,18 @@
 package com.itproject.backend.service;
 
+import com.itproject.backend.dto.ProductResponse;
+import com.itproject.backend.dto.RecommendationCriteria;
 import com.itproject.backend.dto.RecommendationResponse;
+import com.itproject.backend.entity.CategoryGroup;
 import com.itproject.backend.entity.Favorite;
 import com.itproject.backend.entity.Product;
 import com.itproject.backend.entity.User;
 import com.itproject.backend.llm.LlmNarrationService;
+import com.itproject.backend.llm.LlmProductFact;
+import com.itproject.backend.llm.RecommendationContextResolver;
+import com.itproject.backend.llm.RecommendationLlmPayload;
 import com.itproject.backend.llm.RecommendationQueryParser;
+import com.itproject.backend.repository.CategoryGroupRepository;
 import com.itproject.backend.repository.FavoriteRepository;
 import com.itproject.backend.repository.ProductRepository;
 import com.itproject.backend.repository.UserRepository;
@@ -13,14 +20,17 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,14 +53,24 @@ class RecommendationServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private RecommendationQueryParser queryParser;
     @Mock private LlmNarrationService narrationService;
+    @Mock private CategoryGroupRepository categoryGroupRepository;
+    @Mock private CategoryPriceRangeCache priceRangeCache;
 
     private RecommendationService service;
 
     @BeforeEach
     void setUp() {
+        // resolver ตัวจริง (rule-based ล้วน) ต่อกับ repository ที่ mock ไว้ — ทดสอบการรวม context ผ่าน service ได้ตรง ๆ
+        RecommendationContextResolver contextResolver =
+                new RecommendationContextResolver(categoryGroupRepository, productRepository, priceRangeCache);
         service = new RecommendationService(productService, productRepository, favoriteRepository,
-                userRepository, queryParser, narrationService);
+                userRepository, queryParser, narrationService, contextResolver);
         lenient().when(narrationService.explainRecommendation(any())).thenReturn("คำอธิบาย");
+        lenient().when(categoryGroupRepository.findAllByOrderBySortOrderAsc()).thenReturn(List.of(
+                new CategoryGroup(5L, "หูฟัง", null, 1L, "Headphone", 3),
+                new CategoryGroup(8L, "เมาส์", null, 1L, "Mouse", 6),
+                new CategoryGroup(13L, "คอมพิวเตอร์เซ็ต", null, 2L, "Computer Set,Computer / PC", 1)));
+        lenient().when(productRepository.findAllDistinctBrands()).thenReturn(List.of("ASUS", "Logitech", "Unknown"));
     }
 
     @AfterEach
@@ -128,7 +148,9 @@ class RecommendationServiceTest {
         when(productService.getRecommendableProducts(isNull(), eq(List.of("ASUS")), isNull(),
                 eq(new java.math.BigDecimal("20000")), any(Pageable.class)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(
-                        new com.itproject.backend.dto.ProductResponse(5, "Mouse", "ASUS", "ASUS TUF M3", "", null, null, null, null, null))));
+                        // ต้องมีราคาในงบ — ด่านตรวจก่อนส่ง LLM ตัดสินค้าที่ยืนยันไม่ได้ว่าอยู่ในงบทิ้ง
+                        new com.itproject.backend.dto.ProductResponse(5, "Mouse", "ASUS", "ASUS TUF M3", "",
+                                new BigDecimal("590"), new BigDecimal("590"), null, null, null))));
 
         RecommendationResponse res = service.query("อยากได้ asus งบ 20000");
 
@@ -169,15 +191,30 @@ class RecommendationServiceTest {
         verifyNoInteractions(narrationService, productService);
     }
 
+    // เดิมค้นทุกหมวดเรียงถูกไปแพง (ได้ของคนละประเภทปนกัน) — ตอนนี้ไม่รู้ประเภทสินค้าและไม่มี context ต้องถามกลับ
     @Test
-    void query_budgetTierWithoutCategory_explainsWhyNoPriceRange() {
+    void query_budgetTierWithoutCategoryOrContext_asksForProductType() {
         when(queryParser.parse("อยากได้ของราคานักศึกษา")).thenReturn(new RecommendationQueryParser.ParsedQuery(
                 null, null, null, null, false, null, null, RecommendationQueryParser.PriceTier.BUDGET, "นักศึกษา"));
-        when(productService.getRecommendableProducts(any(), any(), any(), any(), any(Pageable.class)))
-                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
 
         RecommendationResponse res = service.query("อยากได้ของราคานักศึกษา");
 
+        assertThat(res.isUnderstood()).isFalse();
+        assertThat(res.getMessage()).isEqualTo(RecommendationService.ASK_CATEGORY_MESSAGE);
+        assertThat(res.getCriteria()).isNull();
+        verifyNoInteractions(productService, narrationService);
+    }
+
+    // แบรนด์ + ระดับราคา แต่ไม่มีหมวด ยังค้นทุกหมวดได้เหมือนเดิม และแจ้งว่าคิดช่วงราคาไม่ได้เพราะไม่รู้ประเภทสินค้า
+    @Test
+    void query_brandAndBudgetTierWithoutCategory_stillSearchesAndExplainsWhyNoPriceRange() {
+        when(queryParser.parse("asus ราคานักศึกษา")).thenReturn(new RecommendationQueryParser.ParsedQuery(
+                null, null, null, "ASUS", false, null, null, RecommendationQueryParser.PriceTier.BUDGET, "นักศึกษา"));
+        stubPool(List.of());
+
+        RecommendationResponse res = service.query("asus ราคานักศึกษา");
+
+        assertThat(res.isUnderstood()).isTrue();
         assertThat(res.getMessage()).isEqualTo(
                 "ตีความ \"นักศึกษา\" เป็นกลุ่มราคาประหยัด แต่ไม่ได้ระบุประเภทสินค้า จึงเรียงจากราคาถูกไปแพงแทน");
     }
@@ -330,6 +367,208 @@ class RecommendationServiceTest {
         assertThat(pageable.getValue().getPageSize()).isEqualTo(5);
         assertThat(res.getReason()).isEqualTo("หมวด Headphone");
         assertThat(res.getMessage()).isNull();
+    }
+
+    // ---- แชทต่อเนื่อง: context จากข้อความก่อนหน้า (ปัญหาเดิม: "หูฟัง" -> "งบไม่เกิน 2000" ได้สินค้าทุกหมวด) ----
+
+    private static final RecommendationCriteria HEADPHONE_CONTEXT = new RecommendationCriteria("Headphone", null, null, null);
+
+    private static RecommendationQueryParser.ParsedQuery parsed(String category, BigDecimal maxPrice,
+                                                               List<String> unsupportedFeatures, boolean relativePrice) {
+        return new RecommendationQueryParser.ParsedQuery(category, null, maxPrice, null, false, null, null,
+                RecommendationQueryParser.PriceTier.NONE, null, RecommendationQueryParser.Persona.NONE,
+                unsupportedFeatures, relativePrice);
+    }
+
+    private static ProductResponse priced(int id, String category, String price) {
+        BigDecimal p = new BigDecimal(price);
+        return new ProductResponse(id, category, "Logitech", category + " " + id, "", p, p, null, null, null);
+    }
+
+    private RecommendationLlmPayload capturedPayload() {
+        ArgumentCaptor<RecommendationLlmPayload> payload = ArgumentCaptor.forClass(RecommendationLlmPayload.class);
+        verify(narrationService).explainRecommendation(payload.capture());
+        return payload.getValue();
+    }
+
+    @Test
+    void followUp_budgetOnly_keepsHeadphoneCategoryFromContext() {
+        when(queryParser.parse("ของบไม่เกิน 2000 สเปคดีๆ"))
+                .thenReturn(parsed(null, new BigDecimal("2000"), List.of("สเปคดี"), false));
+        when(productService.getRecommendableProducts(eq("Headphone"), isNull(), isNull(), eq(new BigDecimal("2000")),
+                any(Pageable.class))).thenReturn(new PageImpl<>(List.of(priced(1, "Headphone", "1490"))));
+
+        RecommendationResponse res = service.query("ของบไม่เกิน 2000 สเปคดีๆ", HEADPHONE_CONTEXT);
+
+        assertThat(res.isUnderstood()).isTrue();
+        assertThat(res.getProducts()).extracting("category").containsOnly("Headphone");
+        assertThat(res.getReason()).isEqualTo("หมวด Headphone งบไม่เกิน 2000 บาท");
+        assertThat(res.getMessage()).contains("ค้นต่อจากเงื่อนไขก่อนหน้า: หมวด Headphone");
+        assertThat(res.getCriteria()).isEqualTo(new RecommendationCriteria("Headphone", null, new BigDecimal("2000"), null));
+        RecommendationLlmPayload payload = capturedPayload();
+        assertThat(payload.criteria().category()).isEqualTo("Headphone");
+        assertThat(payload.criteria().maxPrice()).isEqualByComparingTo("2000");
+    }
+
+    // "สเปคดี" ไม่มีเกณฑ์นิยาม -> ค้นหมวดเดิมตามลำดับปกติ (id) แล้วบอกตรง ๆ ว่ากรองตามสเปคไม่ได้ ไม่แต่งเกณฑ์จัดอันดับเอง
+    @Test
+    void followUp_goodSpec_keepsCategory_andSaysItCannotFilterBySpec() {
+        when(queryParser.parse("ขอสเปคดีๆ")).thenReturn(parsed(null, null, List.of("สเปคดี"), false));
+        when(productService.getRecommendableProducts(eq("Headphone"), isNull(), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(priced(1, "Headphone", "990"))));
+
+        RecommendationResponse res = service.query("ขอสเปคดีๆ", HEADPHONE_CONTEXT);
+
+        assertThat(res.isUnderstood()).isTrue();
+        assertThat(res.getMessage()).contains("ยังกรองตาม \"สเปคดี\" ไม่ได้");
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(productService).getRecommendableProducts(any(), any(), any(), any(), pageable.capture());
+        assertThat(pageable.getValue().getSort().getOrderFor("id")).isNotNull();
+    }
+
+    @Test
+    void followUp_wirelessWithBudget_filtersCategoryAndBudget_andSaysWirelessIsNotFiltered() {
+        when(queryParser.parse("ขอแบบไร้สาย งบไม่เกิน 2000"))
+                .thenReturn(parsed(null, new BigDecimal("2000"), List.of("ไร้สาย/บลูทูธ"), false));
+        when(productService.getRecommendableProducts(eq("Headphone"), isNull(), isNull(), eq(new BigDecimal("2000")),
+                any(Pageable.class))).thenReturn(new PageImpl<>(List.of(priced(1, "Headphone", "1990"))));
+
+        RecommendationResponse res = service.query("ขอแบบไร้สาย งบไม่เกิน 2000", HEADPHONE_CONTEXT);
+
+        assertThat(res.getMessage())
+                .contains("ค้นต่อจากเงื่อนไขก่อนหน้า: หมวด Headphone")
+                .contains("ยังกรองตาม \"ไร้สาย/บลูทูธ\" ไม่ได้");
+    }
+
+    // ระบุหมวดใหม่เอง = หัวข้อใหม่: ใช้หมวด/งบของข้อความใหม่ ไม่พกแบรนด์หรืองบของหูฟังติดไป
+    @Test
+    void followUp_explicitNewCategory_switchesCategory_andDropsOldConditions() {
+        when(queryParser.parse("เปลี่ยนเป็นเมาส์ งบไม่เกิน 1000"))
+                .thenReturn(parsed("Mouse", new BigDecimal("1000"), List.of(), false));
+        when(productService.getRecommendableProducts(eq("Mouse"), isNull(), isNull(), eq(new BigDecimal("1000")),
+                any(Pageable.class))).thenReturn(new PageImpl<>(List.of(priced(2, "Mouse", "590"))));
+
+        RecommendationResponse res = service.query("เปลี่ยนเป็นเมาส์ งบไม่เกิน 1000",
+                new RecommendationCriteria("Headphone", null, new BigDecimal("2000"), "Logitech"));
+
+        assertThat(res.getProducts()).extracting("id").containsExactly(2);
+        assertThat(res.getMessage()).isNull(); // ไม่ได้ค้นต่อจากเงื่อนไขเดิม
+        assertThat(res.getCriteria()).isEqualTo(new RecommendationCriteria("Mouse", null, new BigDecimal("1000"), null));
+    }
+
+    @Test
+    void followUp_cheaperThanThis_asksForNumber_withoutSearchingOrGuessingBudget() {
+        when(queryParser.parse("ขอถูกกว่านี้")).thenReturn(parsed(null, null, List.of(), true));
+
+        RecommendationResponse res = service.query("ขอถูกกว่านี้",
+                new RecommendationCriteria("Headphone", null, new BigDecimal("2000"), null));
+
+        assertThat(res.isUnderstood()).isFalse();
+        assertThat(res.getMessage()).isEqualTo(RecommendationService.RELATIVE_PRICE_MESSAGE);
+        assertThat(res.getCriteria()).isNull(); // หน้าแชทเก็บ context เดิมไว้ ผู้ใช้พิมพ์งบเป็นตัวเลขต่อได้เลย
+        verifyNoInteractions(productService, narrationService);
+    }
+
+    @Test
+    void newChat_budgetOnly_asksForProductType_insteadOfSearchingAllCategories() {
+        when(queryParser.parse("งบไม่เกิน 2000")).thenReturn(parsed(null, new BigDecimal("2000"), List.of(), false));
+
+        RecommendationResponse res = service.query("งบไม่เกิน 2000", null);
+
+        assertThat(res.isUnderstood()).isFalse();
+        assertThat(res.getMessage()).isEqualTo(RecommendationService.ASK_CATEGORY_MESSAGE);
+        verifyNoInteractions(productService, narrationService);
+    }
+
+    // context มาจาก client — ค่าที่ไม่มีจริง/ไม่สมเหตุสมผลต้องถูกทิ้ง ไม่เอาไปค้น (ถือว่าเริ่มคุยใหม่ -> ถามประเภทสินค้า)
+    @Test
+    void invalidContext_isIgnored_andNeverUsedAsSearchCondition() {
+        when(queryParser.parse("งบไม่เกิน 2000")).thenReturn(parsed(null, new BigDecimal("2000"), List.of(), false));
+        List<RecommendationCriteria> invalid = List.of(
+                new RecommendationCriteria("Smartphone", null, null, null),                 // ไม่มีหมวดนี้ในระบบ
+                new RecommendationCriteria("'; DROP TABLE products;--", null, null, null),
+                new RecommendationCriteria("Headphone", null, null, "Apple"),                // แบรนด์ไม่มีในร้าน
+                new RecommendationCriteria("Headphone", null, null, "Unknown"),              // ไม่ใช่แบรนด์จริง
+                new RecommendationCriteria("Headphone", new BigDecimal("3000"), new BigDecimal("1000"), null),
+                new RecommendationCriteria("Headphone", null, new BigDecimal("-1"), null),
+                new RecommendationCriteria("Headphone", null, new BigDecimal("99999999999"), null),
+                new RecommendationCriteria(null, new BigDecimal("100"), new BigDecimal("2000"), null)); // ไม่มีหัวข้อให้ต่อ
+
+        for (RecommendationCriteria context : invalid) {
+            RecommendationResponse res = service.query("งบไม่เกิน 2000", context);
+            assertThat(res.getMessage()).as("context %s", context).isEqualTo(RecommendationService.ASK_CATEGORY_MESSAGE);
+        }
+        verifyNoInteractions(productService, narrationService);
+    }
+
+    @Test
+    void candidatesOutsideCategoryOrBudget_areDroppedBeforeLlmPayload() {
+        when(queryParser.parse("หูฟัง งบไม่เกิน 2000"))
+                .thenReturn(parsed("Headphone", new BigDecimal("2000"), List.of(), false));
+        stubPool(List.of(
+                priced(1, "Headphone", "1490"),
+                priced(2, "Mouse", "490"),        // ผิดหมวด
+                priced(3, "Headphone", "2490"),   // เกินงบ
+                new ProductResponse(4, "Headphone", "Logitech", "No price", "", null, null, null, null, null)));
+
+        RecommendationResponse res = service.query("หูฟัง งบไม่เกิน 2000");
+
+        assertThat(res.getProducts()).extracting("id").containsExactly(1);
+        assertThat(capturedPayload().products()).extracting(LlmProductFact::productName).containsExactly("Headphone 1");
+    }
+
+    @Test
+    void allCandidatesOutsideCriteria_answersNotFound_withoutCallingLlm() {
+        when(queryParser.parse("หูฟัง")).thenReturn(parsed("Headphone", null, List.of(), false));
+        stubPool(List.of(priced(2, "Mouse", "490"), priced(5, "Keyboard", "990")));
+
+        RecommendationResponse res = service.query("หูฟัง");
+
+        assertThat(res.getProducts()).isEmpty();
+        assertThat(res.getNarration()).isEqualTo(RecommendationService.NO_MATCH_NARRATION);
+        verifyNoInteractions(narrationService);
+    }
+
+    @Test
+    void multiKeyCategory_keepsProductsFromEveryPartOfTheKey() {
+        when(queryParser.parse("คอมเซ็ต")).thenReturn(parsed("Computer Set,Computer / PC", null, List.of(), false));
+        stubPool(List.of(priced(1, "Computer Set", "15900"), priced(2, "Computer / PC", "12900")));
+
+        assertThat(service.query("คอมเซ็ต").getProducts()).extracting("id").containsExactly(1, 2);
+    }
+
+    // ไม่มีสินค้าในงบ -> แจ้งไม่พบ ไม่ขยายงบ/เปลี่ยนหมวดเอง และยังส่ง criteria กลับ ให้ผู้ใช้ขยายงบต่อจากหมวดเดิมได้
+    @Test
+    void followUp_noProductsInBudget_saysNotFound_andKeepsCriteria() {
+        when(queryParser.parse("งบไม่เกิน 100")).thenReturn(parsed(null, new BigDecimal("100"), List.of(), false));
+        when(productService.getRecommendableProducts(eq("Headphone"), isNull(), isNull(), eq(new BigDecimal("100")),
+                any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
+
+        RecommendationResponse res = service.query("งบไม่เกิน 100", HEADPHONE_CONTEXT);
+
+        assertThat(res.getProducts()).isEmpty();
+        assertThat(res.getNarration()).isEqualTo(RecommendationService.NO_MATCH_NARRATION);
+        assertThat(res.getCriteria()).isEqualTo(new RecommendationCriteria("Headphone", null, new BigDecimal("100"), null));
+        verifyNoInteractions(narrationService);
+    }
+
+    // context ไม่ทำให้ข้อความที่ไม่เกี่ยวกับสินค้ากลายเป็นการค้นซ้ำชุดเดิม
+    @Test
+    void followUp_unrelatedMessage_isNotUnderstood_evenWithContext() {
+        when(queryParser.parse("สวัสดีครับ")).thenReturn(parsed(null, null, List.of(), false));
+
+        RecommendationResponse res = service.query("สวัสดีครับ", HEADPHONE_CONTEXT);
+
+        assertThat(res.isUnderstood()).isFalse();
+        assertThat(res.getMessage()).isEqualTo("ไม่เข้าใจคำขอ กรุณาระบุประเภทสินค้า");
+        verifyNoInteractions(productService, narrationService);
+    }
+
+    @Test
+    void auto_doesNotReturnCriteria_soChatStartsFreshAfterAuto() {
+        when(productRepository.findPricedNewestFirst(any(Pageable.class))).thenReturn(List.of(product(1, "Notebook")));
+
+        assertThat(service.auto().getCriteria()).isNull();
     }
 
     @Test

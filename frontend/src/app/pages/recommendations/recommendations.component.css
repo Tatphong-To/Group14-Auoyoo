@@ -143,6 +143,27 @@
   cursor: not-allowed;
 }
 
+.ai-panel-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 24px 0;
+}
+
+.ai-new-chat-btn {
+  background: transparent;
+  color: var(--btn);
+  border: 1px solid var(--btn);
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ai-new-chat-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .ai-chat {
   display: flex;
   flex-direction: column;

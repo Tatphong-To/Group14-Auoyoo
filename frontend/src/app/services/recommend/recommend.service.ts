@@ -4,12 +4,22 @@ import { Observable, timeout } from 'rxjs';
 import { Product } from '../../models/product';
 import { environment } from '../../../environments/environment';
 
+/** เงื่อนไขที่ backend ใช้ค้นจริง — ส่งกลับไปเป็น context ของข้อความถัดไป (backend ตรวจซ้ำทุกครั้ง หน้าเว็บไม่ต้องแก้ค่า) */
+export interface RecommendationCriteria {
+  category: string | null;
+  minPrice: number | null;
+  maxPrice: number | null;
+  brand: string | null;
+}
+
 export interface RecommendationResponse {
   understood: boolean;
   reason: string | null;
   message: string | null;
   narration: string | null;
   products: Product[];
+  /** null เมื่อ backend ไม่ได้ค้น (ถามกลับ / ไม่เข้าใจ / โหมด auto) */
+  criteria?: RecommendationCriteria | null;
 }
 
 /** ความยาวข้อความสูงสุด — ต้องตรงกับ app.recommend.max-message-length ฝั่ง backend */
@@ -25,9 +35,9 @@ export class RecommendService {
 
   constructor(private http: HttpClient) {}
 
-  /** โหมด 1 — ผู้ใช้พิมพ์ความต้องการเอง */
-  query(message: string): Observable<RecommendationResponse> {
-    return this.http.post<RecommendationResponse>(`${this.baseUrl}/query`, { message })
+  /** โหมด 1 — ผู้ใช้พิมพ์ความต้องการเอง; context = criteria จากคำตอบก่อนหน้าในแชทเดียวกัน (ข้อความแรก = null) */
+  query(message: string, context: RecommendationCriteria | null = null): Observable<RecommendationResponse> {
+    return this.http.post<RecommendationResponse>(`${this.baseUrl}/query`, { message, context })
       .pipe(timeout(AI_REQUEST_TIMEOUT_MS));
   }
 

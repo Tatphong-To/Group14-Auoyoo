@@ -51,6 +51,13 @@
 
         <div class="ai-panel">
 
+          <!-- เริ่มแชทใหม่ = ล้างเงื่อนไขเดิมด้วย (โชว์หลังเริ่มคุยแล้วเท่านั้น) -->
+          <div class="ai-panel-toolbar" *ngIf="chatMessages.length > 1">
+            <button type="button" class="ai-new-chat-btn" [disabled]="chatLoading" (click)="newChat()">
+              เริ่มแชทใหม่
+            </button>
+          </div>
+
           <!-- welcome (โชว์เฉพาะตอนยังไม่มีข้อความในแชทเลย นอกจากบอทเริ่มต้น) -->
           <div class="ai-welcome" *ngIf="chatMessages.length <= 1">
             <div class="ai-robot-placeholder">🤖</div>

@@ -38,7 +38,7 @@ public class RecommendationController {
         if (message.codePointCount(0, message.length()) > maxMessageLength) {
             throw new InvalidRecommendationRequestException("ข้อความยาวเกินไป พิมพ์ได้ไม่เกิน " + maxMessageLength + " ตัวอักษร");
         }
-        return recommendationService.query(message);
+        return recommendationService.query(message, request.getContext());
     }
 
     @GetMapping("/auto")

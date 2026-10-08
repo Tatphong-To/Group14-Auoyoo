@@ -75,6 +75,80 @@ describe('RecommendationsComponent', () => {
       .toBe('ไม่พบแบรนด์ Apple ในระบบ จึงแสดงสินค้าแบรนด์อื่นให้แทน\n\nคำอธิบายจาก AI');
   });
 
+  // ---- แชทต่อเนื่อง: ส่ง criteria ของคำตอบก่อนหน้ากลับไปเป็น context ----
+
+  const headphoneCriteria = { category: 'Headphone', minPrice: null, maxPrice: null, brand: null };
+
+  function ask(text: string) {
+    const httpMock = TestBed.inject(HttpTestingController);
+    component.chatInput = text;
+    component.sendQuery();
+    return httpMock.expectOne(req => req.url.endsWith('/recommend/query'));
+  }
+
+  function answered(criteria: unknown, understood = true) {
+    return { understood, reason: null, message: null, narration: 'คำอธิบาย', products: [], criteria };
+  }
+
+  it('sends no context on the first message of a chat', () => {
+    const req = ask('ช่วยแนะนำหูฟังที่น่าใช้หน่อย');
+
+    expect(req.request.body).toEqual({ message: 'ช่วยแนะนำหูฟังที่น่าใช้หน่อย', context: null });
+  });
+
+  it('sends the previous criteria as context on the follow-up message', () => {
+    ask('ช่วยแนะนำหูฟังที่น่าใช้หน่อย').flush(answered(headphoneCriteria));
+
+    const followUp = ask('ของบไม่เกิน 2000 สเปคดีๆ');
+
+    expect(followUp.request.body).toEqual({ message: 'ของบไม่เกิน 2000 สเปคดีๆ', context: headphoneCriteria });
+  });
+
+  it('keeps the previous context when the backend asks back instead of searching', () => {
+    ask('แนะนำหูฟังหน่อย').flush(answered(headphoneCriteria));
+    ask('ขอถูกกว่านี้').flush({ ...answered(null, false), message: 'กรุณาระบุงบเป็นตัวเลข' });
+
+    const next = ask('งบไม่เกิน 1500');
+
+    expect(next.request.body.context).toEqual(headphoneCriteria);
+  });
+
+  it('replaces the context with the newest criteria from the backend', () => {
+    const mouse = { category: 'Mouse', minPrice: null, maxPrice: 1000, brand: null };
+    ask('แนะนำหูฟังหน่อย').flush(answered(headphoneCriteria));
+    ask('เปลี่ยนเป็นเมาส์ งบไม่เกิน 1000').flush(answered(mouse));
+
+    expect(ask('ขอแบบไร้สาย').request.body.context).toEqual(mouse);
+  });
+
+  it('new chat clears messages and context', () => {
+    ask('แนะนำหูฟังหน่อย').flush(answered(headphoneCriteria));
+
+    component.newChat();
+
+    expect(component.chatMessages.length).toBe(1); // เหลือแค่ข้อความทักทายของบอท
+    expect(ask('งบไม่เกิน 2000').request.body.context).toBeNull();
+  });
+
+  it('new chat is ignored while a request is still loading', () => {
+    ask('แนะนำหูฟังหน่อย');
+    const before = component.chatMessages.length;
+
+    component.newChat();
+
+    expect(component.chatMessages.length).toBe(before);
+  });
+
+  it('auto recommend clears the context', () => {
+    const httpMock = TestBed.inject(HttpTestingController);
+    ask('แนะนำหูฟังหน่อย').flush(answered(headphoneCriteria));
+
+    component.autoRecommend();
+    httpMock.expectOne(req => req.url.endsWith('/recommend/auto')).flush(answered(null));
+
+    expect(ask('งบไม่เกิน 2000').request.body.context).toBeNull();
+  });
+
   it('shows a polite message on 503 without a body and stops loading', () => {
     const httpMock = TestBed.inject(HttpTestingController);
 

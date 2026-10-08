@@ -7,6 +7,12 @@ public class RecommendationQueryRequest {
     @NotBlank(message = "กรุณาพิมพ์ข้อความที่ต้องการค้นหา")
     private String message;
 
+    // เงื่อนไขจาก response ก่อนหน้าในแชทเดียวกัน — ไม่บังคับ (ข้อความแรกของแชท / เริ่มแชทใหม่ = null)
+    private RecommendationCriteria context;
+
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
+
+    public RecommendationCriteria getContext() { return context; }
+    public void setContext(RecommendationCriteria context) { this.context = context; }
 }

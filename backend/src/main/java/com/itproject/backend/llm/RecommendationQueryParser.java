@@ -107,6 +107,21 @@ public class RecommendationQueryParser {
     private static final List<String> VIDEO_EDITOR_TERMS = List.of("นักตัดต่อ", "ตัดต่อวิดีโอ", "video editor", "editor");
 
     /**
+     * คุณสมบัติที่ผู้ใช้ขอได้ แต่ระบบยังไม่มีข้อมูล/กฎให้กรอง (key = ป้ายที่แสดงให้ผู้ใช้เห็น) — ใช้แจ้งผู้ใช้ตรง ๆ ว่ายังกรองไม่ได้
+     * ไม่ mask ชื่อหมวดก่อนหา: "หูฟังไร้สาย" เป็นคำพ้องของหูฟัง แต่ก็ยังกรองเฉพาะรุ่นไร้สายไม่ได้ จึงต้องแจ้งเหมือนกัน
+     * "สเปคดี" ไม่มีเกณฑ์นิยามไว้ (persona จัดลำดับได้แค่ RAM/GPU ในบางหมวด) จึงห้ามตีความเป็นการจัดอันดับ
+     */
+    private static final List<Map.Entry<String, List<String>>> UNSUPPORTED_FEATURE_TERMS = List.of(
+            Map.entry("ไร้สาย/บลูทูธ", List.of("ไร้สาย", "บลูทูธ", "wireless", "bluetooth")),
+            Map.entry("สเปคดี", List.of("สเปคดี", "สเปกดี", "สเปคแรง", "สเปกแรง", "สเปคสูง", "สเปกสูง",
+                    "สเปคเทพ", "สเปกเทพ", "high spec", "good spec")),
+            Map.entry("ตัดเสียงรบกวน", List.of("ตัดเสียงรบกวน", "noise cancelling", "noise canceling", "anc")));
+
+    // ขอราคาเทียบกับผลก่อนหน้า ("ถูกกว่านี้") — ยังไม่มีกฎว่าลดจากราคาไหนเท่าไร จึงถามตัวเลขกลับ ไม่เดางบให้
+    private static final List<String> RELATIVE_PRICE_TERMS =
+            List.of("ถูกกว่า", "แพงกว่า", "ถูกลง", "cheaper", "more expensive");
+
+    /**
      * คำพ้อง/รูปสะกดที่พบบ่อยของแต่ละหมวด (hardcode — งานนี้ไม่ต้องรองรับแก้ผ่าน DB) key = categoryKey จริงใน DB
      * ไม่ต้องใส่รูปที่ต่างกันแค่วรรณยุกต์/ไม้ไต่คู้/การันต์ เพราะถูก normalize ทิ้งก่อนเทียบแล้ว
      * ชื่อหมวด (name) และ categoryKey ใน DB ถูกใช้เป็นคำค้นอัตโนมัติอยู่แล้ว ตารางนี้เป็นคำเสริมเท่านั้น
@@ -158,11 +173,24 @@ public class RecommendationQueryParser {
      * @param priceTier           ระดับราคาจากคำเชิงคุณภาพ — เป็น NONE เสมอเมื่อผู้ใช้พิมพ์ตัวเลขราคาเอง (ตัวเลขชนะ ไม่รวมกัน)
      * @param priceTierTerm       คำที่ทำให้ได้ priceTier (เช่น "นักศึกษา") ใช้แจ้งผู้ใช้ว่าตีความจากคำไหน
      * @param persona             อาชีพที่ผู้ใช้ระบุ — ไม่นับเป็นเงื่อนไขใน isUnderstood() เพราะใช้ได้แค่จัดลำดับในหมวดที่มีสเปก RAM/GPU
+     * @param unsupportedFeatures ป้ายของคุณสมบัติที่ผู้ใช้ขอแต่ระบบยังกรองไม่ได้ (เช่น "ไร้สาย/บลูทูธ") — ไม่นับใน isUnderstood()
+     * @param relativePrice       ผู้ใช้ขอราคาเทียบกับผลก่อนหน้า ("ถูกกว่านี้") โดยไม่ได้พิมพ์ตัวเลข — ยังไม่รองรับ ต้องถามตัวเลขกลับ
      */
     public record ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
                               boolean unsupportedCategory, String unknownBrand,
                               Integer requestedQuantity, PriceTier priceTier, String priceTierTerm,
-                              Persona persona) {
+                              Persona persona, List<String> unsupportedFeatures, boolean relativePrice) {
+
+        public ParsedQuery {
+            unsupportedFeatures = unsupportedFeatures == null ? List.of() : List.copyOf(unsupportedFeatures);
+        }
+
+        public ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
+                           boolean unsupportedCategory, String unknownBrand,
+                           Integer requestedQuantity, PriceTier priceTier, String priceTierTerm, Persona persona) {
+            this(category, minPrice, maxPrice, brand, unsupportedCategory, unknownBrand,
+                    requestedQuantity, priceTier, priceTierTerm, persona, List.of(), false);
+        }
 
         public ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
                            boolean unsupportedCategory, String unknownBrand) {
@@ -228,7 +256,9 @@ public class RecommendationQueryParser {
 
         // ตัวเลขที่ผู้ใช้พิมพ์เองชนะคำเชิงคุณภาพเสมอ — ทิ้ง tier ไปทั้งหมด ไม่เอามารวมกับตัวเลข
         boolean explicitPrice = priceRange.min() != null || priceRange.max() != null;
-        TierMatch tier = explicitPrice ? TierMatch.NONE : extractPriceTier(normalized, categoryMatches);
+        // "ราคาถูกกว่านี้" มีคำว่า "ราคาถูก" อยู่ข้างใน แต่หมายถึงเทียบกับผลก่อนหน้า ไม่ใช่กลุ่มราคาประหยัดของหมวด
+        boolean relativePrice = !explicitPrice && containsAnyTerm(normalized, RELATIVE_PRICE_TERMS);
+        TierMatch tier = explicitPrice || relativePrice ? TierMatch.NONE : extractPriceTier(normalized, categoryMatches);
         if (tier.tier() != PriceTier.NONE) {
             // percentile ผูกกับหมวด จึงต้องทำหลัง extractCategory — ไม่รู้หมวด/ไม่มีข้อมูลราคา ก็ไม่กรองราคา (ยังเรียงตาม tier)
             priceRange = priceRangeCache.boundsFor(category.categoryKey())
@@ -240,7 +270,14 @@ public class RecommendationQueryParser {
 
         return new ParsedQuery(category.categoryKey(), priceRange.min(), priceRange.max(), brand,
                 category.unsupported(), unknownBrand, quantity.value(), tier.tier(), tier.term(),
-                extractPersona(normalized));
+                extractPersona(normalized), extractUnsupportedFeatures(normalized), relativePrice);
+    }
+
+    private static List<String> extractUnsupportedFeatures(String normalizedMessage) {
+        return UNSUPPORTED_FEATURE_TERMS.stream()
+                .filter(e -> containsAnyTerm(normalizedMessage, e.getValue()))
+                .map(Map.Entry::getKey)
+                .toList();
     }
 
     /** เจอทั้งสองอาชีพ ("โปรแกรมเมอร์ที่ตัดต่อวิดีโอด้วย") ใช้นักตัดต่อ — เกณฑ์ RAM ครอบคลุมของโปรแกรมเมอร์อยู่แล้ว */

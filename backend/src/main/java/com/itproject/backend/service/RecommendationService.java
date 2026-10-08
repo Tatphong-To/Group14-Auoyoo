@@ -2,6 +2,7 @@ package com.itproject.backend.service;
 
 import com.itproject.backend.dto.CompareExplanationResponse;
 import com.itproject.backend.dto.ProductResponse;
+import com.itproject.backend.dto.RecommendationCriteria;
 import com.itproject.backend.dto.RecommendationResponse;
 import com.itproject.backend.entity.Favorite;
 import com.itproject.backend.entity.Product;
@@ -10,6 +11,7 @@ import com.itproject.backend.exception.ProductNotFoundException;
 import com.itproject.backend.llm.ComparisonLlmPayload;
 import com.itproject.backend.llm.LlmNarrationService;
 import com.itproject.backend.llm.LlmProductFact;
+import com.itproject.backend.llm.RecommendationContextResolver;
 import com.itproject.backend.llm.RecommendationLlmPayload;
 import com.itproject.backend.llm.RecommendationQueryParser;
 import com.itproject.backend.llm.RecommendationQueryParser.Persona;
@@ -17,6 +19,8 @@ import com.itproject.backend.llm.RecommendationQueryParser.PriceTier;
 import com.itproject.backend.repository.FavoriteRepository;
 import com.itproject.backend.repository.ProductRepository;
 import com.itproject.backend.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -25,6 +29,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -38,6 +43,8 @@ import java.util.stream.Collectors;
 @Service
 public class RecommendationService {
 
+    private static final Logger log = LoggerFactory.getLogger(RecommendationService.class);
+
     private static final int CANDIDATE_LIMIT = 5;
     // จำนวนสินค้าที่ดึงมาจัดลำดับตามอาชีพ — หมวดใหญ่สุด (Computer Hardware) มี ~1,800 ชิ้น ดึงตามลำดับราคา/id ของเดิม
     private static final int PERSONA_POOL_SIZE = 1000;
@@ -45,6 +52,10 @@ public class RecommendationService {
     private static final Set<String> SPEC_CATEGORIES = Set.of("Notebook", "Computer Set,Computer / PC", "Computer Hardware");
     private static final int VIDEO_EDITOR_MIN_GPU_TIER = 3;
     static final String NO_MATCH_NARRATION = "ไม่พบสินค้าตามเงื่อนไขที่ระบุ ลองขยายงบหรือเปลี่ยนแบรนด์/หมวดสินค้าดูครับ";
+    static final String ASK_CATEGORY_MESSAGE =
+            "ต้องการสินค้าประเภทไหนครับ เช่น หูฟัง เมาส์ คีย์บอร์ด จอมอนิเตอร์ หรือโน้ตบุ๊ค พิมพ์ประเภทสินค้าพร้อมงบได้เลย";
+    static final String RELATIVE_PRICE_MESSAGE =
+            "ตอนนี้ยังปรับราคาเทียบกับผลก่อนหน้าให้ไม่ได้ครับ กรุณาระบุงบเป็นตัวเลข เช่น \"งบไม่เกิน 1500\"";
 
     private final ProductService productService;
     private final ProductRepository productRepository;
@@ -52,31 +63,54 @@ public class RecommendationService {
     private final UserRepository userRepository;
     private final RecommendationQueryParser queryParser;
     private final LlmNarrationService narrationService;
+    private final RecommendationContextResolver contextResolver;
 
     public RecommendationService(ProductService productService,
                                   ProductRepository productRepository,
                                   FavoriteRepository favoriteRepository,
                                   UserRepository userRepository,
                                   RecommendationQueryParser queryParser,
-                                  LlmNarrationService narrationService) {
+                                  LlmNarrationService narrationService,
+                                  RecommendationContextResolver contextResolver) {
         this.productService = productService;
         this.productRepository = productRepository;
         this.favoriteRepository = favoriteRepository;
         this.userRepository = userRepository;
         this.queryParser = queryParser;
         this.narrationService = narrationService;
+        this.contextResolver = contextResolver;
     }
 
-    /** Mode 1 — ผู้ใช้พิมพ์ความต้องการเอง */
+    /** Mode 1 — ผู้ใช้พิมพ์ความต้องการเอง (ข้อความแรกของแชท ไม่มี context) */
     public RecommendationResponse query(String message) {
+        return query(message, null);
+    }
+
+    /**
+     * Mode 1 — ผู้ใช้พิมพ์ความต้องการเอง
+     * @param context เงื่อนไขที่ใช้ค้นในข้อความก่อนหน้าของแชทเดียวกัน (ไม่บังคับ) — ตรวจและรวมด้วย RecommendationContextResolver
+     */
+    public RecommendationResponse query(String message, RecommendationCriteria context) {
         RecommendationQueryParser.ParsedQuery parsed = queryParser.parse(message);
         if (parsed.unsupportedCategory()) {
             return new RecommendationResponse(false, null,
                     "ขออภัย ตอนนี้ยังไม่มีสินค้าประเภทนี้ในระบบ", null, List.of());
         }
-        if (!parsed.isUnderstood()) {
+        if (parsed.relativePrice()) {
+            return new RecommendationResponse(false, null, RELATIVE_PRICE_MESSAGE, null, List.of());
+        }
+        // ข้อความต้องมีอะไรให้ทำเอง — ขอคุณสมบัติที่ยังกรองไม่ได้ก็นับ (ค้นต่อจากเดิมแล้วแจ้งข้อจำกัด) แต่ "สวัสดี" ไม่นับ
+        // ไม่งั้นทุกข้อความที่ไม่เข้าใจจะได้ผลค้นชุดเดิมซ้ำแทนที่จะบอกว่าไม่เข้าใจ
+        if (!parsed.isUnderstood() && parsed.unsupportedFeatures().isEmpty()) {
             return new RecommendationResponse(false, null,
                     "ไม่เข้าใจคำขอ กรุณาระบุประเภทสินค้า", null, List.of());
+        }
+
+        RecommendationContextResolver.Resolved resolved = contextResolver.resolve(parsed, context);
+        parsed = resolved.query();
+        // มีแค่งบ/ระดับราคา/คุณสมบัติ แต่ไม่รู้ว่าสินค้าอะไร -> ถามกลับ ไม่ค้นทุกหมวดแล้วได้ของมั่ว ๆ (มีแบรนด์ยังค้นทุกหมวดได้)
+        if (parsed.category() == null && parsed.brand() == null) {
+            return new RecommendationResponse(false, null, ASK_CATEGORY_MESSAGE, null, List.of());
         }
 
         List<String> brandFilter = parsed.brand() == null ? null : List.of(parsed.brand());
@@ -86,9 +120,9 @@ public class RecommendationService {
         Page<ProductResponse> page = productService.getRecommendableProducts(
                 parsed.category(), brandFilter, parsed.minPrice(), parsed.maxPrice(),
                 PageRequest.of(0, persona == Persona.NONE ? limit : PERSONA_POOL_SIZE, sortFor(parsed.priceTier())));
-        List<ProductResponse> candidates = persona == Persona.NONE
+        List<ProductResponse> candidates = keepMatchingCriteria(persona == Persona.NONE
                 ? page.getContent()
-                : rankForPersona(page.getContent(), persona).stream().limit(limit).toList();
+                : rankForPersona(page.getContent(), persona).stream().limit(limit).toList(), parsed);
 
         String reason = buildQueryReason(parsed, persona);
         // ไม่มีสินค้าให้อธิบาย -> ตอบข้อความคงที่ ไม่เรียก LLM (เร็วกว่า 1-2 วิ และไม่ได้คำตอบแข็ง ๆ อย่าง "รายการว่างเปล่า")
@@ -96,11 +130,19 @@ public class RecommendationService {
                 ? NO_MATCH_NARRATION
                 : narrationService.explainRecommendation(new RecommendationLlmPayload(
                         reason,
-                        new RecommendationLlmPayload.Criteria(parsed.category(), parsed.maxPrice()),
+                        new RecommendationLlmPayload.Criteria(parsed.category(), parsed.minPrice(), parsed.maxPrice(),
+                                parsed.brand()),
                         toFacts(candidates)));
 
         // ข้อความคงที่จากโค้ด (ไม่ให้ LLM เขียน) — แจ้งตรง ๆ ว่าไม่ได้กรองตามแบรนด์ที่ขอ / ตีความคำบอกราคาเป็นช่วงไหน
         List<String> notices = new ArrayList<>();
+        if (resolved.inheritedFromContext()) {
+            notices.add(buildContextNotice(parsed));
+        }
+        if (!parsed.unsupportedFeatures().isEmpty()) {
+            notices.add("ยังกรองตาม" + parsed.unsupportedFeatures().stream().map(f -> " \"" + f + "\"")
+                    .collect(Collectors.joining(",")) + " ไม่ได้ จึงแสดงสินค้าตามหมวด/งบที่ระบุแทน");
+        }
         if (parsed.unknownBrand() != null) {
             notices.add("ไม่พบแบรนด์ " + parsed.unknownBrand() + " ในระบบ จึงแสดงสินค้าแบรนด์อื่นให้แทน");
         }
@@ -112,7 +154,44 @@ public class RecommendationService {
             notices.add(buildPersonaNotice(candidates, persona));
         }
         String notice = notices.isEmpty() ? null : String.join("\n", notices);
-        return new RecommendationResponse(true, reason, notice, narration, candidates);
+        RecommendationCriteria applied = new RecommendationCriteria(
+                parsed.category(), parsed.minPrice(), parsed.maxPrice(), parsed.brand());
+        return new RecommendationResponse(true, reason, notice, narration, candidates, applied);
+    }
+
+    /**
+     * ด่านสุดท้ายก่อนส่งให้ LLM/หน้าเว็บ: ตัดสินค้าที่ไม่ตรงเงื่อนไขที่ rule engine สรุปไว้ทิ้ง (ปกติ query กรองให้แล้ว จึงไม่ควรเจอ)
+     * เงื่อนไขเดียวกับ ProductService.buildSpecification: หมวด IN key, แบรนด์ตรง, priceMin >= min, priceMax <= max
+     * มีขอบราคาแต่สินค้าไม่มีราคา = ไม่ตรง (ยืนยันไม่ได้ว่าอยู่ในงบ)
+     */
+    static List<ProductResponse> keepMatchingCriteria(List<ProductResponse> products,
+                                                      RecommendationQueryParser.ParsedQuery criteria) {
+        List<String> categories = criteria.category() == null ? null
+                : Arrays.stream(criteria.category().split(",")).map(String::trim).toList();
+        List<ProductResponse> kept = products.stream()
+                .filter(p -> categories == null || categories.contains(p.getCategory()))
+                .filter(p -> criteria.brand() == null || criteria.brand().equals(p.getBrand()))
+                .filter(p -> criteria.minPrice() == null
+                        || (p.getPriceMin() != null && p.getPriceMin().compareTo(criteria.minPrice()) >= 0))
+                .filter(p -> criteria.maxPrice() == null
+                        || (p.getPriceMax() != null && p.getPriceMax().compareTo(criteria.maxPrice()) <= 0))
+                .toList();
+        if (kept.size() < products.size()) {
+            // log แค่ id สินค้าที่ถูกตัดกับหมวดที่ระบบสรุป (ไม่ log ข้อความผู้ใช้)
+            List<Integer> dropped = products.stream().filter(p -> !kept.contains(p)).map(ProductResponse::getId).toList();
+            log.warn("Dropped {} recommend candidate(s) outside the resolved criteria (category={}): ids={}",
+                    dropped.size(), criteria.category(), dropped);
+        }
+        return kept;
+    }
+
+    private static String buildContextNotice(RecommendationQueryParser.ParsedQuery parsed) {
+        StringBuilder sb = new StringBuilder("ค้นต่อจากเงื่อนไขก่อนหน้า:");
+        sb.append(parsed.category() != null ? " หมวด " + parsed.category() : " ทุกหมวด");
+        if (parsed.brand() != null) {
+            sb.append(" แบรนด์ ").append(parsed.brand());
+        }
+        return sb.append(" (ถ้าต้องการสินค้าประเภทอื่น พิมพ์ชื่อประเภทสินค้าได้เลย)").toString();
     }
 
     /** Mode 2 — ไม่ต้องพิมพ์อะไร แนะนำให้อัตโนมัติ */

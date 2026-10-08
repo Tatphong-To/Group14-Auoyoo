@@ -619,4 +619,82 @@ class RecommendationQueryParserTest {
         assertThat(result.priceTier()).isEqualTo(PriceTier.BUDGET);
         assertThat(result.maxPrice()).isNull();
     }
+
+    // ---- ข้อความถามต่อ: คุณสมบัติที่ยังกรองไม่ได้ / ขอราคาเทียบกับผลก่อนหน้า ----
+
+    // ข้อความจริงที่เจอปัญหา — parser ต้องได้งบ 2000 ไม่มีหมวด (หมวดมาจาก context ใน RecommendationContextResolver)
+    @Test
+    void originalFollowUpMessage_hasBudgetNoCategory_andFlagsSpecAsUnsupported() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("ของบไม่เกิน 2000 สเปคดีๆ");
+
+        assertThat(result.category()).isNull();
+        assertThat(result.maxPrice()).isEqualByComparingTo("2000");
+        assertThat(result.unsupportedFeatures()).containsExactly("สเปคดี");
+        assertThat(result.priceTier()).isEqualTo(PriceTier.NONE);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            ขอแบบไร้สาย งบไม่เกิน 2000   | ไร้สาย/บลูทูธ
+            หูฟังไร้สาย                   | ไร้สาย/บลูทูธ
+            ลำโพงบลูทูธ                   | ไร้สาย/บลูทูธ
+            wireless mouse               | ไร้สาย/บลูทูธ
+            ขอสเปกแรงๆ                    | สเปคดี
+            high spec notebook           | สเปคดี
+            หูฟังตัดเสียงรบกวน             | ตัดเสียงรบกวน
+            headphone anc                | ตัดเสียงรบกวน
+            """)
+    void unsupportedFeatures_areDetected(String message, String feature) {
+        assertThat(parser.parse(message).unsupportedFeatures()).containsExactly(feature);
+    }
+
+    // "หูฟังไร้สาย" เป็นคำพ้องของหมวด — ยังได้หมวดหูฟังเหมือนเดิม แค่มีป้ายแจ้งว่ากรองรุ่นไร้สายไม่ได้
+    @Test
+    void wirelessSynonym_stillMapsToHeadphone() {
+        assertThat(parser.parse("หูฟังไร้สาย").category()).isEqualTo("Headphone");
+    }
+
+    @Test
+    void noUnsupportedFeatures_inOrdinaryRequests() {
+        assertThat(parser.parse("ช่วยแนะนำหูฟังที่น่าใช้หน่อย").unsupportedFeatures()).isEmpty();
+        assertThat(parser.parse("โน้ตบุ๊ค งบ 20000").unsupportedFeatures()).isEmpty();
+        // "anc" ต้องเป็นทั้งคำ
+        assertThat(parser.parse("หูฟัง ancestor").unsupportedFeatures()).isEmpty();
+    }
+
+    @Test
+    void unsupportedFeatureAlone_isNotUnderstoodByItself() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("ขอสเปคดีๆ");
+
+        assertThat(result.isUnderstood()).isFalse();
+        assertThat(result.unsupportedFeatures()).containsExactly("สเปคดี");
+    }
+
+    @Test
+    void cheaperThanBefore_isRelativePrice_notBudgetTier() {
+        RecommendationQueryParser.ParsedQuery plain = parser.parse("ขอถูกกว่านี้");
+        RecommendationQueryParser.ParsedQuery withTierWord = parser.parse("ขอราคาถูกกว่านี้"); // มี "ราคาถูก" อยู่ข้างใน
+
+        assertThat(plain.relativePrice()).isTrue();
+        assertThat(withTierWord.relativePrice()).isTrue();
+        assertThat(withTierWord.priceTier()).isEqualTo(PriceTier.NONE);
+        assertThat(withTierWord.maxPrice()).isNull();
+    }
+
+    // พิมพ์ตัวเลขมาด้วยแล้ว = ไม่ต้องเดา ใช้ตัวเลขนั้นเลย
+    @Test
+    void relativeWordWithExplicitBudget_usesTheNumber() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("ขอถูกกว่านี้ งบไม่เกิน 1500");
+
+        assertThat(result.relativePrice()).isFalse();
+        assertThat(result.maxPrice()).isEqualByComparingTo("1500");
+    }
+
+    @Test
+    void cheapTierWord_isStillBudgetTier() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("หูฟังราคาถูก");
+
+        assertThat(result.relativePrice()).isFalse();
+        assertThat(result.priceTier()).isEqualTo(PriceTier.BUDGET);
+    }
 }

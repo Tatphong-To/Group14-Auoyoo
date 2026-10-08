@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.client.RestClientException;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -40,7 +41,7 @@ class RecommendationErrorResponseTest {
     // เดิมหลุดไป catch-all: 500 "Something went wrong. Please try again later."
     @Test
     void databaseDown_returns503WithThaiMessage() throws Exception {
-        when(service.query(anyString())).thenThrow(new DataAccessResourceFailureException("Unable to acquire JDBC Connection"));
+        when(service.query(anyString(), any())).thenThrow(new DataAccessResourceFailureException("Unable to acquire JDBC Connection"));
 
         mvc.perform(post("/api/recommend/query").contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"เมาส์\"}"))
                 .andExpect(status().isServiceUnavailable())
@@ -53,7 +54,7 @@ class RecommendationErrorResponseTest {
     void ollamaMalformedJson_returns503NotBlamingUser() throws Exception {
         HttpMessageNotReadableException parseError = new HttpMessageNotReadableException(
                 "JSON parse error: Unexpected end-of-input", new MockHttpInputMessage(new byte[0]));
-        when(service.query(anyString())).thenThrow(new LlmUnavailableException("Ollama request failed",
+        when(service.query(anyString(), any())).thenThrow(new LlmUnavailableException("Ollama request failed",
                 new RestClientException("Error while extracting response", parseError)));
 
         mvc.perform(post("/api/recommend/query").contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"เมาส์\"}"))

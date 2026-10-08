@@ -6,7 +6,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription, TimeoutError } from 'rxjs';
 import { ProductService } from '../../services/product/product.service';
 import { ProductCardComponent } from '../category/product-card/product-card.component';
-import { AI_MAX_MESSAGE_LENGTH, RecommendService, RecommendationResponse } from '../../services/recommend/recommend.service';
+import {
+  AI_MAX_MESSAGE_LENGTH, RecommendService, RecommendationCriteria, RecommendationResponse
+} from '../../services/recommend/recommend.service';
 import { AuthService } from '../../services/authen/auth.service';
 import { AuthModalService } from '../../services/auth-modal/auth-modal.service';
 import { Product } from '../../models/product';
@@ -56,6 +58,10 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
   chatLoading = false;
   isLoggedIn = false;
   guestRemaining = this.guestQuotaMax;
+
+  // เงื่อนไขที่ backend ใช้ค้นในคำตอบล่าสุด — ส่งกลับไปกับข้อความถัดไป ("หูฟัง" -> "งบไม่เกิน 2000" ยังเป็นหูฟัง)
+  // backend เป็นคนรวม/ตรวจเงื่อนไขเอง หน้านี้แค่เก็บแล้วส่งคืน
+  private chatContext: RecommendationCriteria | null = null;
 
   private authSub?: Subscription;
 
@@ -163,6 +169,17 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** เริ่มแชทใหม่ — ล้างทั้งข้อความและเงื่อนไขเดิม ข้อความถัดไปจึงไม่ถูกตีความต่อจากหัวข้อเก่า (ไม่คืนโควตา guest) */
+  newChat(): void {
+    if (this.chatLoading) {
+      return; // กันคำตอบของ request ที่ค้างอยู่ไปโผล่ในแชทใหม่
+    }
+    this.chatMessages = [];
+    this.chatInput = '';
+    this.chatContext = null;
+    this.initChat();
+  }
+
   canUseAi(): boolean {
     return this.isLoggedIn || this.guestRemaining > 0;
   }
@@ -179,7 +196,7 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
     this.chatMessages.push({ role: 'user', text });
     this.chatInput = '';
     this.chatLoading = true;
-    this.recommendService.query(text).subscribe({
+    this.recommendService.query(text, this.chatContext).subscribe({
       next: res => this.handleAiResponse(res),
       error: err => this.handleAiError(err)
     });
@@ -194,6 +211,8 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
       return;
     }
     this.chatMessages.push({ role: 'user', text: 'แนะนำอัตโนมัติ' });
+    // ผลอัตโนมัติไม่ได้มาจากเงื่อนไขที่ผู้ใช้พิมพ์ — ข้อความถัดไปเริ่มนับใหม่ ไม่ต่อจากหัวข้อก่อนหน้า
+    this.chatContext = null;
     this.chatLoading = true;
     this.recommendService.getAuto().subscribe({
       next: res => this.handleAiResponse(res),
@@ -208,6 +227,10 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
   private handleAiResponse(res: RecommendationResponse): void {
     this.chatLoading = false;
     this.recordGuestUsage();
+    // ได้ criteria = backend ค้นจริงตามเงื่อนไขนี้ -> ใช้ต่อ; ไม่ได้ (ถามกลับ/ไม่เข้าใจ) -> เก็บของเดิมไว้ ผู้ใช้ตอบต่อจากหัวข้อเดิมได้
+    if (res.criteria) {
+      this.chatContext = res.criteria;
+    }
 
     if (!res.understood) {
       this.chatMessages.push({ role: 'bot', text: res.message ?? 'ไม่เข้าใจคำขอ กรุณาระบุประเภทสินค้า' });

@@ -140,6 +140,60 @@ class RecommendationControllerTest {
         org.mockito.Mockito.verify(ollamaClient, org.mockito.Mockito.atLeastOnce()).generate(anyString(), anyString());
     }
 
+    // ปัญหาเดิม: "แนะนำหูฟัง" -> "ของบไม่เกิน 2000 สเปคดีๆ" ได้สินค้าทุกหมวด — ตอนนี้หน้าแชทส่ง criteria เดิมกลับมาเป็น context
+    @Test
+    void query_followUpWithContext_staysInHeadphoneWithinBudget() throws Exception {
+        when(ollamaClient.generate(anyString(), anyString())).thenReturn("คำอธิบายจาก AI");
+
+        String first = mvc.perform(post("/api/recommend/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"ช่วยแนะนำหูฟังที่น่าใช้หน่อย\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.criteria.category").value("Headphone"))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        Object criteria = com.jayway.jsonpath.JsonPath.read(first, "$.criteria");
+        String context = new tools.jackson.databind.ObjectMapper().writeValueAsString(criteria);
+
+        String body = mvc.perform(post("/api/recommend/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"ของบไม่เกิน 2000 สเปคดีๆ\",\"context\":" + context + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.understood").value(true))
+                .andExpect(jsonPath("$.reason").value("หมวด Headphone งบไม่เกิน 2000 บาท"))
+                .andExpect(jsonPath("$.criteria.category").value("Headphone"))
+                .andExpect(jsonPath("$.criteria.maxPrice").value(2000))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+
+        List<String> categories = com.jayway.jsonpath.JsonPath.read(body, "$.products[*].category");
+        List<Number> priceMaxes = com.jayway.jsonpath.JsonPath.read(body, "$.products[*].priceMax");
+        String message = com.jayway.jsonpath.JsonPath.read(body, "$.message");
+        assertThat(categories).isNotEmpty().allMatch("Headphone"::equals);
+        assertThat(priceMaxes).allSatisfy(p -> assertThat(p.doubleValue()).isLessThanOrEqualTo(2000));
+        assertThat(message).contains("ค้นต่อจากเงื่อนไขก่อนหน้า").contains("\"สเปคดี\"");
+    }
+
+    @Test
+    void query_budgetOnlyInNewChat_asksForProductType() throws Exception {
+        mvc.perform(post("/api/recommend/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"งบไม่เกิน 2000\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.understood").value(false))
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("ต้องการสินค้าประเภทไหน")))
+                .andExpect(jsonPath("$.products").isEmpty());
+        org.mockito.Mockito.verifyNoInteractions(ollamaClient);
+    }
+
+    @Test
+    void query_forgedContextCategory_isIgnored() throws Exception {
+        mvc.perform(post("/api/recommend/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"งบไม่เกิน 2000\",\"context\":{\"category\":\"NotARealCategory\"}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.understood").value(false))
+                .andExpect(jsonPath("$.products").isEmpty());
+    }
+
     // สินค้าไม่มีราคา (JIB ขึ้น "N/A" / หมดชั่วคราว) ห้ามถูกแนะนำ แต่หน้าดูสินค้าทั่วไปยังเห็นได้
     @Test
     void recommendQueriesSkipProductsWithoutPrice_butBrowseStillShowsThem() {

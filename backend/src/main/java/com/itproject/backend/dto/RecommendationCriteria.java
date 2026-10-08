@@ -1,0 +1,11 @@
+package com.itproject.backend.dto;
+
+import java.math.BigDecimal;
+
+/**
+ * เงื่อนไขที่ backend ใช้ค้นสินค้าจริงในข้อความล่าสุดของแชท AI แนะนำสินค้า
+ * response ส่งกลับไปให้หน้าแชทเก็บไว้ แล้วหน้าแชทส่งกลับมาเป็น context ของข้อความถัดไป (ถามต่อ "งบไม่เกิน 2000" ก็ยังเป็นหมวดเดิม)
+ * ค่าที่ส่งกลับมาจาก client ถูกตรวจกับข้อมูลจริงอีกครั้งใน RecommendationContextResolver ก่อนใช้เสมอ
+ */
+public record RecommendationCriteria(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand) {
+}
