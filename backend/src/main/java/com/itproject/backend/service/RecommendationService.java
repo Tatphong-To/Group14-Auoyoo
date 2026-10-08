@@ -12,6 +12,7 @@ import com.itproject.backend.llm.LlmNarrationService;
 import com.itproject.backend.llm.LlmProductFact;
 import com.itproject.backend.llm.RecommendationLlmPayload;
 import com.itproject.backend.llm.RecommendationQueryParser;
+import com.itproject.backend.llm.RecommendationQueryParser.Persona;
 import com.itproject.backend.llm.RecommendationQueryParser.PriceTier;
 import com.itproject.backend.repository.FavoriteRepository;
 import com.itproject.backend.repository.ProductRepository;
@@ -24,6 +25,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -37,6 +39,11 @@ import java.util.stream.Collectors;
 public class RecommendationService {
 
     private static final int CANDIDATE_LIMIT = 5;
+    // จำนวนสินค้าที่ดึงมาจัดลำดับตามอาชีพ — หมวดใหญ่สุด (Computer Hardware) มี ~1,800 ชิ้น ดึงตามลำดับราคา/id ของเดิม
+    private static final int PERSONA_POOL_SIZE = 1000;
+    // หมวด (categoryKey) ที่มีสเปก RAM/การ์ดจอให้จัดลำดับตามอาชีพได้
+    private static final Set<String> SPEC_CATEGORIES = Set.of("Notebook", "Computer Set,Computer / PC", "Computer Hardware");
+    private static final int VIDEO_EDITOR_MIN_GPU_TIER = 3;
     static final String NO_MATCH_NARRATION = "ไม่พบสินค้าตามเงื่อนไขที่ระบุ ลองขยายงบหรือเปลี่ยนแบรนด์/หมวดสินค้าดูครับ";
 
     private final ProductService productService;
@@ -74,12 +81,16 @@ public class RecommendationService {
 
         List<String> brandFilter = parsed.brand() == null ? null : List.of(parsed.brand());
         int limit = parsed.requestedQuantity() != null ? parsed.requestedQuantity() : CANDIDATE_LIMIT;
+        Persona persona = personaFor(parsed);
+        // มีอาชีพ -> ดึงสินค้าตามเงื่อนไขเดิมมาเยอะ ๆ แล้วจัดลำดับตามสเปก ไม่งั้นแค่สลับลำดับกันใน 5 ชิ้นแรก
         Page<ProductResponse> page = productService.getRecommendableProducts(
                 parsed.category(), brandFilter, parsed.minPrice(), parsed.maxPrice(),
-                PageRequest.of(0, limit, sortFor(parsed.priceTier())));
-        List<ProductResponse> candidates = page.getContent();
+                PageRequest.of(0, persona == Persona.NONE ? limit : PERSONA_POOL_SIZE, sortFor(parsed.priceTier())));
+        List<ProductResponse> candidates = persona == Persona.NONE
+                ? page.getContent()
+                : rankForPersona(page.getContent(), persona).stream().limit(limit).toList();
 
-        String reason = buildQueryReason(parsed);
+        String reason = buildQueryReason(parsed, persona);
         // ไม่มีสินค้าให้อธิบาย -> ตอบข้อความคงที่ ไม่เรียก LLM (เร็วกว่า 1-2 วิ และไม่ได้คำตอบแข็ง ๆ อย่าง "รายการว่างเปล่า")
         String narration = candidates.isEmpty()
                 ? NO_MATCH_NARRATION
@@ -96,6 +107,9 @@ public class RecommendationService {
         String tierNotice = buildPriceTierNotice(parsed);
         if (tierNotice != null) {
             notices.add(tierNotice);
+        }
+        if (persona != Persona.NONE && !candidates.isEmpty()) {
+            notices.add(buildPersonaNotice(candidates, persona));
         }
         String notice = notices.isEmpty() ? null : String.join("\n", notices);
         return new RecommendationResponse(true, reason, notice, narration, candidates);
@@ -155,7 +169,83 @@ public class RecommendationService {
         return userRepository.findByUsername(auth.getName()).map(User::getId);
     }
 
-    private String buildQueryReason(RecommendationQueryParser.ParsedQuery parsed) {
+    /** อาชีพมีผลเฉพาะหมวดที่มีสเปก RAM/การ์ดจอ — หมวดอื่น (เช่น "หูฟังสำหรับโปรแกรมเมอร์") เมินไปเงียบ ๆ */
+    private static Persona personaFor(RecommendationQueryParser.ParsedQuery parsed) {
+        // Set.of(...).contains(null) โยน NPE — ไม่มีหมวด (ค้นทุกหมวด) ก็ไม่ใช้อาชีพ
+        boolean specCategory = parsed.category() != null && SPEC_CATEGORIES.contains(parsed.category());
+        return parsed.persona() != null && specCategory ? parsed.persona() : Persona.NONE;
+    }
+
+    private record Scored(ProductResponse product, int criteriaMet, double closeness) {
+    }
+
+    /**
+     * Soft scoring: ไม่ตัดสินค้าออก แค่ให้ตัวที่ผ่านเกณฑ์มากกว่าขึ้นก่อน
+     * จำนวนเกณฑ์เท่ากัน -> ตัวที่สเปกใกล้เกณฑ์กว่าขึ้นก่อน (ตัวที่ผ่านครบมีค่าใกล้เกณฑ์เต็มเท่ากันหมด จึงคงลำดับเดิม)
+     * เท่ากันทั้งคู่ -> คงลำดับเดิม (ราคา/id) เพราะ List.sort เป็น stable sort
+     */
+    static List<ProductResponse> rankForPersona(List<ProductResponse> products, Persona persona) {
+        List<Scored> scored = new ArrayList<>();
+        for (ProductResponse p : products) {
+            SpecExtractor.ProductSpec spec = SpecExtractor.extract(p.getProductName(), p.getSpecification());
+            scored.add(new Scored(p, criteriaMet(spec, persona), closeness(spec, persona)));
+        }
+        scored.sort(Comparator.comparingInt(Scored::criteriaMet).thenComparingDouble(Scored::closeness).reversed());
+        return scored.stream().map(Scored::product).toList();
+    }
+
+    /** จำนวนเกณฑ์ของอาชีพที่สินค้าผ่าน: โปรแกรมเมอร์ 0-1 (RAM), นักตัดต่อ 0-2 (RAM + การ์ดจอ) */
+    static int personaScore(ProductResponse p, Persona persona) {
+        return criteriaMet(SpecExtractor.extract(p.getProductName(), p.getSpecification()), persona);
+    }
+
+    private static int criteriaMet(SpecExtractor.ProductSpec spec, Persona persona) {
+        boolean ramOk = spec.ramGb() != null && spec.ramGb() >= minRamGb(persona);
+        return switch (persona) {
+            case PROGRAMMER -> ramOk ? 1 : 0;
+            case VIDEO_EDITOR -> (ramOk ? 1 : 0) + (spec.gpuTier() >= VIDEO_EDITOR_MIN_GPU_TIER ? 1 : 0);
+            case NONE -> 0;
+        };
+    }
+
+    /** ใกล้เกณฑ์แค่ไหน (แต่ละเกณฑ์ 0-1 ตัดที่ 1): RAM 8GB เทียบเกณฑ์ 16GB = 0.5, การ์ดจอระดับ 2 เทียบเกณฑ์ 3 = 0.67 */
+    private static double closeness(SpecExtractor.ProductSpec spec, Persona persona) {
+        double ram = spec.ramGb() == null ? 0 : Math.min(1.0, spec.ramGb() / (double) minRamGb(persona));
+        return switch (persona) {
+            case PROGRAMMER -> ram;
+            case VIDEO_EDITOR -> ram + Math.min(1.0, spec.gpuTier() / (double) VIDEO_EDITOR_MIN_GPU_TIER);
+            case NONE -> 0;
+        };
+    }
+
+    private static int maxPersonaScore(Persona persona) {
+        return persona == Persona.VIDEO_EDITOR ? 2 : 1;
+    }
+
+    private static int minRamGb(Persona persona) {
+        return persona == Persona.VIDEO_EDITOR ? 32 : 16;
+    }
+
+    private static String personaLabel(Persona persona) {
+        return switch (persona) {
+            case PROGRAMMER -> "โปรแกรมเมอร์ (RAM 16GB ขึ้นไป)";
+            case VIDEO_EDITOR -> "นักตัดต่อวิดีโอ (RAM 32GB ขึ้นไป และการ์ดจอแยกระดับกลางขึ้นไป)";
+            case NONE -> "";
+        };
+    }
+
+    /** บอกตรง ๆ ว่ามีกี่ชิ้นที่ผ่านเกณฑ์ครบ — ไม่ปล่อยให้ผู้ใช้คิดว่าทุกชิ้นเหมาะกับอาชีพนี้ */
+    private static String buildPersonaNotice(List<ProductResponse> shown, Persona persona) {
+        long fullMatch = shown.stream().filter(p -> personaScore(p, persona) == maxPersonaScore(persona)).count();
+        String label = personaLabel(persona);
+        if (fullMatch == 0) {
+            return "ไม่พบสินค้าในเงื่อนไขนี้ที่ตรงเกณฑ์สำหรับ" + label + " จึงแสดงสินค้าที่ใกล้เคียงที่สุดแทน";
+        }
+        return "จัดลำดับให้สินค้าที่เหมาะกับ" + label + " ขึ้นก่อน — ตรงเกณฑ์ครบ " + fullMatch
+                + " จาก " + shown.size() + " รายการที่แสดง";
+    }
+
+    private String buildQueryReason(RecommendationQueryParser.ParsedQuery parsed, Persona persona) {
         // ไม่มีหมวด (เช่น "อยากได้ asus งบ 20000") = ค้นทุกหมวด
         StringBuilder sb = new StringBuilder(parsed.category() != null ? "หมวด " + parsed.category() : "ทุกหมวด");
         if (parsed.brand() != null) {
@@ -171,6 +261,9 @@ public class RecommendationService {
         }
         if (parsed.priceTier() != PriceTier.NONE) {
             sb.append(" (ตีความจากคำว่า \"").append(parsed.priceTierTerm()).append("\")");
+        }
+        if (persona != Persona.NONE) {
+            sb.append(" เน้นสเปกที่เหมาะกับ").append(personaLabel(persona));
         }
         return sb.toString();
     }

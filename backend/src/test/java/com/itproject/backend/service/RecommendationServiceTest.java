@@ -217,6 +217,121 @@ class RecommendationServiceTest {
         assertThat(pageable.getValue().getSort().getOrderFor("priceMin").isDescending()).isTrue();
     }
 
+    // ---- จัดลำดับตามอาชีพ (soft scoring) ----
+
+    private static com.itproject.backend.dto.ProductResponse notebook(int id, String spec) {
+        return new com.itproject.backend.dto.ProductResponse(id, "Notebook", "ASUS", "Notebook N" + id, spec,
+                new java.math.BigDecimal("20000"), new java.math.BigDecimal("20000"), null, null, null);
+    }
+
+    private static RecommendationQueryParser.ParsedQuery notebookWith(RecommendationQueryParser.Persona persona) {
+        return new RecommendationQueryParser.ParsedQuery("Notebook", null, null, null, false, null,
+                null, RecommendationQueryParser.PriceTier.NONE, null, persona);
+    }
+
+    private void stubPool(List<com.itproject.backend.dto.ProductResponse> pool) {
+        when(productService.getRecommendableProducts(any(), any(), any(), any(), any(Pageable.class)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(pool));
+    }
+
+    @Test
+    void query_programmer_putsRam16PlusFirst_butKeepsOthersInResult() {
+        when(queryParser.parse("โน้ตบุ๊คสำหรับโปรแกรมเมอร์"))
+                .thenReturn(notebookWith(RecommendationQueryParser.Persona.PROGRAMMER));
+        stubPool(List.of(
+                notebook(1, "Intel Core i3 / 8GB DDR4 / 256GB SSD"),
+                notebook(2, "Intel Celeron / 4GB DDR4 / 128GB SSD"),
+                notebook(3, "Intel Core 5 120U | 16GB DDR5 | 512GB SSD"),
+                notebook(4, "Ryzen 7 / 32GB LPDDR5X / 1TB SSD"),
+                notebook(5, "Intel Core i5 / 8GB DDR4 / 512GB SSD")));
+
+        RecommendationResponse res = service.query("โน้ตบุ๊คสำหรับโปรแกรมเมอร์");
+
+        // ผ่านเกณฑ์ (3, 4) ขึ้นก่อนตามลำดับเดิม ตัวที่ไม่ผ่านยังอยู่ครบต่อท้าย เรียงตาม RAM ที่ใกล้เกณฑ์ (8GB 1, 5 ก่อน 4GB 2)
+        assertThat(res.getProducts()).extracting("id").containsExactly(3, 4, 1, 5, 2);
+        assertThat(res.getReason()).isEqualTo("หมวด Notebook เน้นสเปกที่เหมาะกับโปรแกรมเมอร์ (RAM 16GB ขึ้นไป)");
+        assertThat(res.getMessage()).isEqualTo(
+                "จัดลำดับให้สินค้าที่เหมาะกับโปรแกรมเมอร์ (RAM 16GB ขึ้นไป) ขึ้นก่อน — ตรงเกณฑ์ครบ 2 จาก 5 รายการที่แสดง");
+    }
+
+    @Test
+    void query_videoEditor_ranksByRamAndGpu_fullMatchFirstThenPartial() {
+        when(queryParser.parse("โน้ตบุ๊คสำหรับนักตัดต่อวิดีโอ"))
+                .thenReturn(notebookWith(RecommendationQueryParser.Persona.VIDEO_EDITOR));
+        stubPool(List.of(
+                notebook(1, "Intel Core 5 / 16GB DDR5 / Intel Graphics"),             // 0 เกณฑ์
+                notebook(2, "Ryzen 7 / 32GB DDR5 / Integrated Graphics"),             // RAM อย่างเดียว
+                notebook(3, "Intel Core 7 / 16GB DDR5 / NVIDIA GeForce RTX 5060"),     // GPU อย่างเดียว
+                notebook(4, "Intel Core Ultra 9 / 32GB DDR5 / NVIDIA GeForce RTX 5070"), // ครบ
+                notebook(5, "Ryzen 5 / 32GB DDR5 / NVIDIA GeForce RTX 3050")));        // RAM อย่างเดียว (3050 ต่ำกว่าระดับกลาง)
+
+        RecommendationResponse res = service.query("โน้ตบุ๊คสำหรับนักตัดต่อวิดีโอ");
+
+        // ครบ 2 เกณฑ์ (4) -> ผ่าน 1 เกณฑ์เรียงตามความใกล้: 3 (RAM 0.5 + GPU 1) > 5 (RAM 1 + GPU 0.33) > 2 (RAM 1 + GPU 0) -> 1
+        assertThat(res.getProducts()).extracting("id").containsExactly(4, 3, 5, 2, 1);
+        assertThat(res.getMessage()).contains("ตรงเกณฑ์ครบ 1 จาก 5 รายการที่แสดง");
+    }
+
+    @Test
+    void query_videoEditorNoFullMatch_closestSpecComesFirst_notJustCheapest() {
+        when(queryParser.parse("โน้ตบุ๊คประหยัดสำหรับนักตัดต่อวิดีโอ"))
+                .thenReturn(notebookWith(RecommendationQueryParser.Persona.VIDEO_EDITOR));
+        stubPool(List.of(  // เรียงถูกไปแพงมาแล้ว
+                notebook(1, "Intel Celeron / 4GB DDR4 / Intel UHD Graphics"),
+                notebook(2, "Intel Core i3 / 8GB DDR4 / Intel UHD Graphics"),
+                notebook(3, "Intel Core i5 / 16GB DDR4 / NVIDIA GeForce RTX 3050"),
+                notebook(4, "Ryzen 5 / 16GB DDR5 / NVIDIA GeForce RTX 4050")));
+
+        RecommendationResponse res = service.query("โน้ตบุ๊คประหยัดสำหรับนักตัดต่อวิดีโอ");
+
+        assertThat(res.getProducts()).extracting("id").containsExactly(4, 3, 2, 1);
+        assertThat(res.getMessage()).startsWith("ไม่พบสินค้าในเงื่อนไขนี้ที่ตรงเกณฑ์");
+    }
+
+    @Test
+    void query_persona_fetchesLargerPoolThenCutsToRequestedSize() {
+        when(queryParser.parse("โน้ตบุ๊คสำหรับโปรแกรมเมอร์")).thenReturn(new RecommendationQueryParser.ParsedQuery(
+                "Notebook", null, null, null, false, null, 2, RecommendationQueryParser.PriceTier.NONE, null,
+                RecommendationQueryParser.Persona.PROGRAMMER));
+        stubPool(List.of(notebook(1, "8GB DDR4"), notebook(2, "8GB DDR4"), notebook(3, "16GB DDR5")));
+
+        RecommendationResponse res = service.query("โน้ตบุ๊คสำหรับโปรแกรมเมอร์");
+
+        org.mockito.ArgumentCaptor<Pageable> pageable = org.mockito.ArgumentCaptor.forClass(Pageable.class);
+        verify(productService).getRecommendableProducts(any(), any(), any(), any(), pageable.capture());
+        assertThat(pageable.getValue().getPageSize()).isGreaterThan(2);
+        assertThat(res.getProducts()).extracting("id").containsExactly(3, 1);
+    }
+
+    @Test
+    void query_personaWithNoMatchingProducts_stillReturnsProductsAndSaysSo() {
+        when(queryParser.parse("โน้ตบุ๊คสำหรับโปรแกรมเมอร์"))
+                .thenReturn(notebookWith(RecommendationQueryParser.Persona.PROGRAMMER));
+        stubPool(List.of(notebook(1, "4GB DDR4"), notebook(2, "8GB DDR4")));
+
+        RecommendationResponse res = service.query("โน้ตบุ๊คสำหรับโปรแกรมเมอร์");
+
+        assertThat(res.getProducts()).extracting("id").containsExactly(2, 1); // 8GB ใกล้เกณฑ์กว่า 4GB
+        assertThat(res.getMessage()).isEqualTo(
+                "ไม่พบสินค้าในเงื่อนไขนี้ที่ตรงเกณฑ์สำหรับโปรแกรมเมอร์ (RAM 16GB ขึ้นไป) จึงแสดงสินค้าที่ใกล้เคียงที่สุดแทน");
+    }
+
+    @Test
+    void query_personaOnCategoryWithoutRamOrGpu_isIgnoredSilently() {
+        when(queryParser.parse("หูฟังสำหรับโปรแกรมเมอร์")).thenReturn(new RecommendationQueryParser.ParsedQuery(
+                "Headphone", null, null, null, false, null, null, RecommendationQueryParser.PriceTier.NONE, null,
+                RecommendationQueryParser.Persona.PROGRAMMER));
+        stubPool(List.of());
+
+        RecommendationResponse res = service.query("หูฟังสำหรับโปรแกรมเมอร์");
+
+        org.mockito.ArgumentCaptor<Pageable> pageable = org.mockito.ArgumentCaptor.forClass(Pageable.class);
+        verify(productService).getRecommendableProducts(any(), any(), any(), any(), pageable.capture());
+        assertThat(pageable.getValue().getPageSize()).isEqualTo(5);
+        assertThat(res.getReason()).isEqualTo("หมวด Headphone");
+        assertThat(res.getMessage()).isNull();
+    }
+
     @Test
     void compareExplain_missingId_throwsThaiNotFound() {
         when(productService.compareProducts(List.of(2, 99999999))).thenReturn(List.of(

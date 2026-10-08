@@ -2,6 +2,7 @@ package com.itproject.backend.llm;
 
 import com.itproject.backend.entity.CategoryGroup;
 import com.itproject.backend.repository.CategoryGroupRepository;
+import com.itproject.backend.llm.RecommendationQueryParser.Persona;
 import com.itproject.backend.llm.RecommendationQueryParser.PriceTier;
 import com.itproject.backend.repository.ProductRepository;
 import com.itproject.backend.service.CategoryPriceRangeCache;
@@ -558,6 +559,57 @@ class RecommendationQueryParserTest {
     @Test
     void bothTiersMentioned_isAmbiguous() {
         assertThat(parser.parse("หูฟังหรูแต่ราคาถูก").priceTier()).isEqualTo(PriceTier.NONE);
+    }
+
+    // ---- อาชีพ (persona) — แยกจากระดับราคา ----
+
+    @Test
+    void programmerIsPersona_notPriceTier() {
+        RecommendationQueryParser.ParsedQuery programmer = parser.parse("โน้ตบุ๊คสำหรับโปรแกรมเมอร์");
+        RecommendationQueryParser.ParsedQuery student = parser.parse("โน้ตบุ๊คราคานักศึกษา");
+
+        assertThat(programmer.persona()).isEqualTo(Persona.PROGRAMMER);
+        assertThat(programmer.priceTier()).isEqualTo(PriceTier.NONE);
+        assertThat(programmer.maxPrice()).isNull();
+        assertThat(programmer.category()).isEqualTo("Notebook");
+
+        assertThat(student.persona()).isEqualTo(Persona.NONE);
+        assertThat(student.priceTier()).isEqualTo(PriceTier.BUDGET);
+        assertThat(student.maxPrice()).isEqualByComparingTo("27490");
+    }
+
+    @ParameterizedTest(name = "\"{0}\" -> {1}")
+    @CsvSource(delimiter = '|', textBlock = """
+            โน้ตบุ๊คสำหรับโปรแกรมเมอร์              | PROGRAMMER
+            คอมเซ็ตไว้เขียนโปรแกรม                  | PROGRAMMER
+            laptop for programmer                   | PROGRAMMER
+            โน้ตบุ๊คราคาโปรแกรมเมอร์                | PROGRAMMER
+            โน้ตบุ๊คสำหรับนักตัดต่อวิดีโอ            | VIDEO_EDITOR
+            คอมเซ็ตตัดต่อวิดีโอ งบ 40000             | VIDEO_EDITOR
+            notebook for video editor               | VIDEO_EDITOR
+            laptop for editor                       | VIDEO_EDITOR
+            โปรแกรมเมอร์ที่ตัดต่อวิดีโอด้วย โน้ตบุ๊ค | VIDEO_EDITOR
+            โน้ตบุ๊คเล่นเกม                          | NONE
+            notebook editorial                      | NONE
+            """)
+    void detectsPersona(String message, Persona expected) {
+        assertThat(parser.parse(message.strip()).persona()).isEqualTo(expected);
+    }
+
+    @Test
+    void personaCombinesWithBudgetTierAndExplicitPrice() {
+        RecommendationQueryParser.ParsedQuery tier = parser.parse("โน้ตบุ๊คประหยัดสำหรับโปรแกรมเมอร์");
+        assertThat(tier.persona()).isEqualTo(Persona.PROGRAMMER);
+        assertThat(tier.priceTier()).isEqualTo(PriceTier.BUDGET);
+
+        RecommendationQueryParser.ParsedQuery price = parser.parse("โน้ตบุ๊คตัดต่อวิดีโอ งบ 40000");
+        assertThat(price.persona()).isEqualTo(Persona.VIDEO_EDITOR);
+        assertThat(price.maxPrice()).isEqualByComparingTo("40000");
+    }
+
+    @Test
+    void personaAloneIsNotEnoughToUnderstand() {
+        assertThat(parser.parse("อยากได้ของสำหรับโปรแกรมเมอร์").isUnderstood()).isFalse();
     }
 
     @Test

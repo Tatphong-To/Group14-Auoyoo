@@ -97,6 +97,16 @@ public class RecommendationQueryParser {
     public enum PriceTier { BUDGET, PREMIUM, NONE }
 
     /**
+     * อาชีพที่ผู้ใช้บอกมา -> ใช้จัดลำดับสินค้าตามสเปก (RecommendationService) ไม่เกี่ยวกับระดับราคา
+     * "ราคาโปรแกรมเมอร์" จึงได้ persona แต่ priceTier ยังเป็น NONE (ไม่รู้ว่างบเท่าไร ไม่เดา)
+     */
+    public enum Persona { PROGRAMMER, VIDEO_EDITOR, NONE }
+
+    // คำภาษาอังกฤษเทียบทั้งคำ ("editor" ไม่ไปตรงกับ "editorial")
+    private static final List<String> PROGRAMMER_TERMS = List.of("โปรแกรมเมอร์", "เขียนโปรแกรม", "programmer");
+    private static final List<String> VIDEO_EDITOR_TERMS = List.of("นักตัดต่อ", "ตัดต่อวิดีโอ", "video editor", "editor");
+
+    /**
      * คำพ้อง/รูปสะกดที่พบบ่อยของแต่ละหมวด (hardcode — งานนี้ไม่ต้องรองรับแก้ผ่าน DB) key = categoryKey จริงใน DB
      * ไม่ต้องใส่รูปที่ต่างกันแค่วรรณยุกต์/ไม้ไต่คู้/การันต์ เพราะถูก normalize ทิ้งก่อนเทียบแล้ว
      * ชื่อหมวด (name) และ categoryKey ใน DB ถูกใช้เป็นคำค้นอัตโนมัติอยู่แล้ว ตารางนี้เป็นคำเสริมเท่านั้น
@@ -147,14 +157,23 @@ public class RecommendationQueryParser {
      * @param requestedQuantity   จำนวนสินค้าที่ขอ (clamp แล้วเป็น 1-10) หรือ null ถ้าไม่ได้ระบุ
      * @param priceTier           ระดับราคาจากคำเชิงคุณภาพ — เป็น NONE เสมอเมื่อผู้ใช้พิมพ์ตัวเลขราคาเอง (ตัวเลขชนะ ไม่รวมกัน)
      * @param priceTierTerm       คำที่ทำให้ได้ priceTier (เช่น "นักศึกษา") ใช้แจ้งผู้ใช้ว่าตีความจากคำไหน
+     * @param persona             อาชีพที่ผู้ใช้ระบุ — ไม่นับเป็นเงื่อนไขใน isUnderstood() เพราะใช้ได้แค่จัดลำดับในหมวดที่มีสเปก RAM/GPU
      */
     public record ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
                               boolean unsupportedCategory, String unknownBrand,
-                              Integer requestedQuantity, PriceTier priceTier, String priceTierTerm) {
+                              Integer requestedQuantity, PriceTier priceTier, String priceTierTerm,
+                              Persona persona) {
 
         public ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
                            boolean unsupportedCategory, String unknownBrand) {
             this(category, minPrice, maxPrice, brand, unsupportedCategory, unknownBrand, null, PriceTier.NONE, null);
+        }
+
+        public ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
+                           boolean unsupportedCategory, String unknownBrand,
+                           Integer requestedQuantity, PriceTier priceTier, String priceTierTerm) {
+            this(category, minPrice, maxPrice, brand, unsupportedCategory, unknownBrand,
+                    requestedQuantity, priceTier, priceTierTerm, Persona.NONE);
         }
 
         /** มีเงื่อนไขให้กรอง/เรียงอย่างน้อย 1 อย่าง — เช่น "อยากได้ asus งบ 20000" ไม่มีหมวดแต่มีแบรนด์และงบ ก็ค้นทุกหมวดได้ */
@@ -220,7 +239,31 @@ public class RecommendationQueryParser {
         }
 
         return new ParsedQuery(category.categoryKey(), priceRange.min(), priceRange.max(), brand,
-                category.unsupported(), unknownBrand, quantity.value(), tier.tier(), tier.term());
+                category.unsupported(), unknownBrand, quantity.value(), tier.tier(), tier.term(),
+                extractPersona(normalized));
+    }
+
+    /** เจอทั้งสองอาชีพ ("โปรแกรมเมอร์ที่ตัดต่อวิดีโอด้วย") ใช้นักตัดต่อ — เกณฑ์ RAM ครอบคลุมของโปรแกรมเมอร์อยู่แล้ว */
+    private static Persona extractPersona(String normalizedMessage) {
+        if (containsAnyTerm(normalizedMessage, VIDEO_EDITOR_TERMS)) {
+            return Persona.VIDEO_EDITOR;
+        }
+        if (containsAnyTerm(normalizedMessage, PROGRAMMER_TERMS)) {
+            return Persona.PROGRAMMER;
+        }
+        return Persona.NONE;
+    }
+
+    private static boolean containsAnyTerm(String normalizedMessage, List<String> terms) {
+        for (String term : terms) {
+            String t = normalize(term);
+            for (int idx = normalizedMessage.indexOf(t); idx >= 0; idx = normalizedMessage.indexOf(t, idx + 1)) {
+                if (!ASCII_TERM.matcher(t).matches() || isWordBoundary(normalizedMessage, idx, idx + t.length())) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** คืนจำนวนที่ขอ (clamp 1-10) และข้อความที่ตัดส่วนบอกจำนวนออกแล้ว เพื่อส่งต่อให้ regex ราคา */
