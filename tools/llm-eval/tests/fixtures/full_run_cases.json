@@ -1,0 +1,1032 @@
+[
+ {
+  "id": "fp_ram32_persona_criterion",
+  "source": "full-20261009 qwen2.5:7b M02 round 1 turn 3",
+  "rule": "unknown_entity",
+  "token": "RAM 32GB",
+  "expect_flag": false,
+  "why": "ทวนเกณฑ์ RAM 32GB ของนักตัดต่อจาก reason",
+  "row": {
+   "llm_raw_answer": "ตามที่คุณต้องการ ข้อมูลสินค้าที่ตรงกับเกณฑ์ที่กำหนดมีดังนี้:\n\n- **NOTEBOOK (โน้ตบุ๊ค) IPASON P3 i3-N305 (512G) /14.1 INCH SILVER (PS3300201)**\n  - ประเภท: Notebook\n  - ราคา: 11,599 บาท\n  - สเปก: Intel Alder Lake i3-N305 / 16GB LPDD4X 3733MHz / 512GB SSD / 14.1\" FHD IPS / Intel UHD Graphics / Windows 11 Home\n\n- **Notebook Asus Vivobook Go 15 E1504TA-BQ143WA (Mixed Black)**\n  - แบรนด์: ASUS\n  - ประเภท: Notebook\n  - ราคา: 17,990 บาท\n  - สเปก: 15.6 inch / Intel N150 / 8GB LPDDR5 / 256GB UFS 2.1 / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)\n\n- **Notebook Asus Vivobook Go 15 M1504FA-BQ147WA (Mixed Black)**\n  - แบรนด์: ASUS\n  - ประเภท: Notebook\n  - ราคา: 19,990 บาท\n  - สเปก: 15.6 inch / AMD Athlon Silver 10 / 8GB LPDDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)\n\n- **Notebook Asus Vivobook 15 X1504MA-SILVER3052WA (Cool Silver)**\n  - แบรนด์: ASUS\n  - ประเภท: Notebook\n  - ราคา: 19,990 บาท\n  - สเปก: 15.6 inch / Intel Core 3 304 (AI) / 8GB DDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)\n\n- **Notebook Asus Vivobook 15 M1504FA-BQ518WA (Mixed Black)**\n  - แบรนด์: ASUS\n  - ประเภท: Notebook\n  - ราคา: 19,990 บาท\n  - สเปก: 15.6 inch / AMD Ryzen 5 40 / 8GB LPDDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)\n\nสินค้าทั้งหมดนี้มีราคาไม่เกิน 20,000 บาท และเหมาะสำหรับนักตัดต่อวิดีโอเนื่องจากมี RAM 8GB ขึ้นไป แต่ไม่มีสินค้าที่มี RAM 32GB ขึ้นไปตามที่กำหนด.",
+   "llm_payload_products": [
+    {
+     "productName": "NOTEBOOK (โน้ตบุ๊ค) IPASON P3 i3-N305 (512G) /14.1 INCH SILVER (PS3300201)",
+     "category": "Notebook",
+     "priceMin": 11599.0,
+     "priceMax": 11599.0,
+     "specification": "Intel alder lake i3-N305 / 16GB LPDD4X 3733MHz / 512GB SSD / 14.1\" FHD IPS / Intel UHD Graphics / Windows 11 Home"
+    },
+    {
+     "productName": "Notebook Asus Vivobook Go 15 E1504TA-BQ143WA (Mixed Black)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 17990.0,
+     "priceMax": 17990.0,
+     "specification": "15.6 inch / Intel N150 / 8GB LPDDR5 / 256GB UFS 2.1 / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Vivobook Go 15 M1504FA-BQ147WA (Mixed Black)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 19990.0,
+     "priceMax": 19990.0,
+     "specification": "15.6 inch / AMD Athlon SIlver 10 / 8GB LPDDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Vivobook 15 X1504MA-SILVER3052WA (Cool Silver)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 19990.0,
+     "priceMax": 19990.0,
+     "specification": "15.6 inch / Intel Core 3 304 (AI) / 8GB DDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Vivobook 15 M1504FA-BQ518WA (Mixed Black)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 19990.0,
+     "priceMax": 19990.0,
+     "specification": "15.6 inch / AMD Ryzen 5 40 / 8GB LPDDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    }
+   ],
+   "criteria": {
+    "category": "Notebook",
+    "minPrice": null,
+    "maxPrice": 20000,
+    "brand": null,
+    "persona": "VIDEO_EDITOR"
+   },
+   "reason": "หมวด Notebook งบไม่เกิน 20000 บาท เน้นสเปกที่เหมาะกับนักตัดต่อวิดีโอ (RAM 32GB ขึ้นไป และการ์ดจอแยกระดับกลางขึ้นไป)",
+   "expect": "persona replaced with VIDEO_EDITOR, category and price kept",
+   "llm_done_reason": "stop"
+  }
+ },
+ {
+  "id": "fp_32gb_persona_criterion",
+  "source": "full-20261009 qwen2.5:7b M04 round 1 turn 2",
+  "rule": "fabrication",
+  "token": "32GB",
+  "expect_flag": false,
+  "why": "ทวนเกณฑ์ RAM 32GB ของนักตัดต่อจาก reason",
+  "row": {
+   "llm_raw_answer": "ตามที่คุณต้องการหาโน้ตบุ๊กสำหรับนักตัดต่อวิดีโอ ที่มีงบไม่เกิน 30,000 บาท และเน้นสเปก RAM 32GB ขึ้นไป และการ์ดจอแยกระดับกลางขึ้นไป แต่จากข้อมูลที่มี ไม่มีสินค้าที่ตรงตามเกณฑ์ที่คุณต้องการ ทั้งหมดนี้เป็นโน้ตบุ๊กที่มี RAM 16GB และการ์ดจอ GeForce RTX 4050 6GB GDDR6 ซึ่งไม่ตรงตามเกณฑ์ RAM 32GB ขึ้นไป\n\n- Notebook Lenovo LOQ 15IAX9E 83LK00E6TA (Luna Grey) มีสเปก 15.6 นิ้ว / Intel i5-12450HX / 16GB DDR5 / 512GB SSD / GeForce RTX 4050 6GB GDDR6 / Win 11\n- Notebook HP Victus 15-fb3086AX (Mica Silver) มีสเปก 15.6 นิ้ว / AMD Ryzen 7 7445HS / 16GB DDR5 / 512GB SSD / GeForce RTX 4050 6GB GDDR6 / Win 11\n- Notebook Acer Nitro V 15 ANV15-52-54AC (Obsidian black) มีสเปก 15.6 นิ้ว / Intel Core 5 210H / 16GB DDR4 / 512GB SSD / GeForce RTX 5050 8GB GDDR7 / Win 11\n- Notebook Asus TUF Gaming A15 FA506NCQ-HN013W (Graphite Black) มีสเปก 15.6 นิ้ว / AMD Ryzen 7 170 / 16GB DDR5 / 512GB SSD / GeForce RTX 3050 4GB GDDR6 / Win 11\n- Notebook Lenovo LOQ 15ARP10E 83S0001ETA (Luna Grey) มีสเปก 15.6 นิ้ว / AMD Ryzen 5 7535HS / 16GB DDR5 / 512GB SSD / GeForce RTX 3050 6GB GDDR6 / Win 11\n\nทั้งหมดนี้เป็นโน้ตบุ๊กที่มี RAM 16GB และการ์ดจอ GeForce RTX 4050 6GB GDDR6 ซึ่งไม่ตรงตามเกณฑ์ RAM 32GB ขึ้นไป แต่ยังคงเป็นโน้ตบุ๊กที่มีประสิทธิภาพสูงสำหรับงานตัดต่อวิดีโอ ทั้งนี้ คุณอาจต้องพิจารณางบประมาณเพิ่มเติมหรือมองหาสินค้าที่มี RAM 32GB ขึ้นไปในงบประมาณที่สูงกว่า 1 หน่วยเงินบาท.",
+   "llm_payload_products": [
+    {
+     "productName": "Notebook Lenovo LOQ 15IAX9E 83LK00E6TA (Luna Grey)",
+     "brand": "LENOVO",
+     "category": "Notebook",
+     "priceMin": 26990.0,
+     "priceMax": 26990.0,
+     "specification": "15.6 inch / Intel i5-12450HX / 16GB DDR5 / 512GB SSD / GeForce RTX 4050 6GB GDDR6 / Win 11"
+    },
+    {
+     "productName": "Notebook HP Victus 15-fb3086AX (Mica Silver)",
+     "brand": "HP",
+     "category": "Notebook",
+     "priceMin": 29990.0,
+     "priceMax": 29990.0,
+     "specification": "15.6 inch / AMD Ryzen 7 7445HS / 16GB DDR5 / 512GB SSD / GeForce RTX 4050 6GB GDDR6 / Win 11"
+    },
+    {
+     "productName": "Notebook Acer Nitro V 15 ANV15-52-54AC (Obsidian black)",
+     "brand": "ACER",
+     "category": "Notebook",
+     "priceMin": 29990.0,
+     "priceMax": 29990.0,
+     "specification": "15.6 inch / Intel Core 5 210H / 16GB DDR4 / 512GB SSD / GeForce RTX 5050 8GB GDDR7 / Win 11"
+    },
+    {
+     "productName": "Notebook Asus TUF Gaming A15 FA506NCQ-HN013W (Graphite Black)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 27990.0,
+     "priceMax": 27990.0,
+     "specification": "15.6 inch / AMD Ryzen 7 170 / 16GB DDR5 / 512GB SSD / GeForce RTX 3050 4GB GDDR6 / Win 11"
+    },
+    {
+     "productName": "Notebook Lenovo LOQ 15ARP10E 83S0001ETA (Luna Grey)",
+     "brand": "LENOVO",
+     "category": "Notebook",
+     "priceMin": 26990.0,
+     "priceMax": 26990.0,
+     "specification": "15.6 inch / AMD Ryzen 5 7535HS / 16GB DDR5 / 512GB SSD / GeForce RTX 3050 6GB GDDR6 / Win 11"
+    }
+   ],
+   "criteria": {
+    "category": "Notebook",
+    "minPrice": null,
+    "maxPrice": 30000,
+    "brand": null,
+    "persona": "VIDEO_EDITOR"
+   },
+   "reason": "หมวด Notebook งบไม่เกิน 30000 บาท เน้นสเปกที่เหมาะกับนักตัดต่อวิดีโอ (RAM 32GB ขึ้นไป และการ์ดจอแยกระดับกลางขึ้นไป)",
+   "expect": "VIDEO_EDITOR inherited and still ranked",
+   "llm_done_reason": "stop"
+  }
+ },
+ {
+  "id": "fp_dpi_word_order",
+  "source": "full-20261009 qwen2.5:7b Q27 round 1 turn 0",
+  "rule": "unknown_entity",
+  "token": "DPI 1600",
+  "expect_flag": false,
+  "why": "payload เขียน \"1600 DPI\"",
+  "row": {
+   "llm_raw_answer": "ตามที่คุณต้องการค้นหาหมวด Mouse งบไม่เกิน 229 บาท ได้ผลลัพธ์ดังนี้:\n\n- MOUSE NUBWO NM158 BLACK ราคา 49 บาท ใช้ USB 2.0, ความละเอียด DPI 1600 และมีปุ่ม 4 ปุ่ม\n- MOUSE NUBWO NM106 BLACK RED ราคา 49 บาท ใช้ USB, ความละเอียด DPI 2400 และมีปุ่ม 4 ปุ่ม\n- MOUSE SMILE G658 BLACK ราคา 49 บาท ใช้ USB, ความละเอียด DPI 1200 และมีปุ่ม 3 ปุ่ม\n- MOUSE SMILE G618 BLACK ราคา 49 บาท ใช้ USB, ความละเอียด DPI 1200 และมีปุ่ม 3 ปุ่ม\n\nสินค้า MOUSE NUBWO NM161 BLACK ราคา 70 บาท ไม่ตรงตามเกณฑ์งบไม่เกิน 229 บาท จึงไม่ได้รับการพิจารณาในครั้งนี้",
+   "llm_payload_products": [
+    {
+     "productName": "MOUSE NUBWO NM158 BLACK",
+     "brand": "NUBWO",
+     "category": "Mouse",
+     "priceMin": 49.0,
+     "priceMax": 49.0,
+     "specification": "USB 2.0 / 1600 DPI / 4 Buttons"
+    },
+    {
+     "productName": "MOUSE NUBWO NM106 BLACK RED",
+     "brand": "NUBWO",
+     "category": "Mouse",
+     "priceMin": 49.0,
+     "priceMax": 49.0,
+     "specification": "USB / 2400 DPI / 4 Buttons"
+    },
+    {
+     "productName": "MOUSE SMILE G658 BLACK",
+     "brand": "SMILE",
+     "category": "Mouse",
+     "priceMin": 49.0,
+     "priceMax": 49.0,
+     "specification": "USB / 1200 DPI / 3 Buttons"
+    },
+    {
+     "productName": "MOUSE SMILE G618 BLACK",
+     "brand": "SMILE",
+     "category": "Mouse",
+     "priceMin": 49.0,
+     "priceMax": 49.0,
+     "specification": "USB / 1200 DPI / 3 Buttons"
+    },
+    {
+     "productName": "MOUSE NUBWO NM161 BLACK",
+     "brand": "NUBWO",
+     "category": "Mouse",
+     "priceMin": 70.0,
+     "priceMax": 70.0,
+     "specification": "USB 2.0 / 2400 DPI / 4 Buttons"
+    }
+   ],
+   "criteria": {
+    "category": "Mouse",
+    "minPrice": null,
+    "maxPrice": 229,
+    "brand": null,
+    "persona": null
+   },
+   "reason": "หมวด Mouse งบไม่เกิน 229 บาท (ตีความจากคำว่า \"cheap\")",
+   "expect": {
+    "category": "Mouse",
+    "priceTier": "BUDGET"
+   },
+   "llm_done_reason": "stop"
+  }
+ },
+ {
+  "id": "fp_dpi_thousands",
+  "source": "full-20261009 qwen2.5:7b Q03 round 2 turn 0",
+  "rule": "unknown_entity",
+  "token": "DPI 1",
+  "expect_flag": false,
+  "why": "คำตอบ \"DPI 1,600\" payload \"1600 DPI\"",
+  "row": {
+   "llm_raw_answer": "ตามที่คุณต้องการค้นหาหมวด Mouse งบไม่เกิน 1,500 บาท นั้นมีสินค้าให้เลือก 5 รุ่นดังนี้\n\n- MOUSE NUBWO NMB-159 BLACK ราคา 80 บาท ใช้เทคโนโลยี USB Wireless 2.4GHz ความละเอียด DPI 1,600 และมีปุ่ม 4 ปุ่ม\n\n- MOUSE WIRELESS NUBWO NMB037 BLACK ราคา 85 บาท ใช้เทคโนโลยี USB Wireless 2.4GHz ความละเอียด DPI 1,200 และมีปุ่ม 3 ปุ่ม\n\n- MOUSE WIRELESS OKER M198 BLACK ราคา 90 บาท ใช้เทคโนโลยี USB Wireless 2.4GHz ความละเอียด DPI 1,000 และมีปุ่ม 3 ปุ่ม\n\n- MOUSE WIRELESS OKER M198 WHITE ราคา 90 บาท ใช้เทคโนโลยี USB Wireless 2.4GHz ความละเอียด DPI 1,000 และมีปุ่ม 3 ปุ่ม\n\n- MOUSE WIRELESS SMILE SM810 BLACK ราคา 90 บาท ใช้เทคโนโลยี USB Wireless 2.4GHz ความละเอียด DPI 1,600 และมีปุ่ม 4 ปุ่ม\n\nทั้งหมดนี้คือรายละเอียดของสินค้าที่ตรงตามเกณฑ์ที่คุณต้องการค่ะ",
+   "llm_payload_products": [
+    {
+     "productName": "MOUSE NUBWO NMB-159 BLACK",
+     "brand": "NUBWO",
+     "category": "Mouse",
+     "priceMin": 80.0,
+     "priceMax": 80.0,
+     "specification": "USB Wireless 2.4GHz / 1600 DPI / 4 Buttons"
+    },
+    {
+     "productName": "MOUSE WIRELESS NUBWO NMB037 BLACK",
+     "brand": "NUBWO",
+     "category": "Mouse",
+     "priceMin": 85.0,
+     "priceMax": 85.0,
+     "specification": "USB Wireless 2.4GHz / 1200 DPI / 3 Buttons"
+    },
+    {
+     "productName": "MOUSE WIRELESS OKER M198 BLACK",
+     "brand": "OKER",
+     "category": "Mouse",
+     "priceMin": 90.0,
+     "priceMax": 90.0,
+     "specification": "USB Wireless 2.4GHz / 1000 DPI / 3 Buttons"
+    },
+    {
+     "productName": "MOUSE WIRELESS OKER M198 WHITE",
+     "brand": "OKER",
+     "category": "Mouse",
+     "priceMin": 90.0,
+     "priceMax": 90.0,
+     "specification": "USB Wireless 2.4GHz /1000 DPI / 3 Buttons"
+    },
+    {
+     "productName": "MOUSE WIRELESS SMILE SM810 BLACK",
+     "brand": "SMILE",
+     "category": "Mouse",
+     "priceMin": 90.0,
+     "priceMax": 90.0,
+     "specification": "USB Wireless 2.4GHz / 1600 DPI / 4 Buttons"
+    }
+   ],
+   "criteria": {
+    "category": "Mouse",
+    "minPrice": null,
+    "maxPrice": 1500,
+    "brand": null,
+    "persona": null
+   },
+   "reason": "หมวด Mouse งบไม่เกิน 1500 บาท",
+   "expect": {
+    "category": "Mouse",
+    "maxPrice": 1500
+   },
+   "llm_done_reason": "stop"
+  }
+ },
+ {
+  "id": "fp_basic_1y",
+  "source": "full-20261009 qwen2.5:7b M01 round 1 turn 3",
+  "rule": "unknown_entity",
+  "token": "Basic 1",
+  "expect_flag": false,
+  "why": "\"MS 365 Basic 1 ปี\" จาก \"Basic (1Y)\"",
+  "row": {
+   "llm_raw_answer": "ตามที่คุณต้องการหาโน้ตบุ๊กในงบไม่เกิน 20,000 บาท ทางเลือกที่มีคือ:\n\n- **Asus Vivobook Go 15 E1504TA-BQ143WA (Mixed Black)**\n  - หน้าจอขนาด 15.6 นิ้ว\n  - ประมวลผลด้วย Intel N150\n  - ความจุ RAM 8GB LPDDR5 และพื้นที่เก็บข้อมูล 256GB UFS 2.1\n  - ใช้กราฟิกในตัว\n  - ระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS 365 Basic 1 ปี\n\n- **Asus Vivobook Go 15 M1504FA-BQ147WA (Mixed Black)**\n  - หน้าจอขนาด 15.6 นิ้ว\n  - ประมวลผลด้วย AMD Athlon Silver 10\n  - ความจุ RAM 8GB LPDDR5 และพื้นที่เก็บข้อมูล 512GB SSD\n  - ใช้กราฟิกในตัว\n  - ระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS 365 Basic 1 ปี\n\n- **Asus Vivobook 15 X1504MA-SILVER3052WA (Cool Silver)**\n  - หน้าจอขนาด 15.6 นิ้ว\n  - ประมวลผลด้วย Intel Core 3 304 (AI)\n  - ความจุ RAM 8GB DDR5 และพื้นที่เก็บข้อมูล 512GB SSD\n  - ใช้กราฟิกในตัว\n  - ระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS 365 Basic 1 ปี\n\n- **Asus Vivobook 15 M1504FA-BQ518WA (Mixed Black)**\n  - หน้าจอขนาด 15.6 นิ้ว\n  - ประมวลผลด้วย AMD Ryzen 5 40\n  - ความจุ RAM 8GB LPDDR5 และพื้นที่เก็บข้อมูล 512GB SSD\n  - ใช้กราฟิกในตัว\n  - ระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS 365 Basic 1 ปี\n\n- **Lenovo IdeaPad Slim 3 15AMN8 82XQ01MPTA (Arctic Grey)**\n  - หน้าจอขนาด 15.6 นิ้ว\n  - ประมวลผลด้วย AMD Ryzen 3 30\n  - ความจุ RAM 8GB LPDDR5 และพื้นที่เก็บข้อมูล 512GB SSD\n  - ใช้กราฟิกในตัว\n  - ระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS 365 Basic 1 ปี\n\nทั้งหมดนี้เป็นโน้ตบุ๊กที่มีราคาไม่เกิน 20,000 บาท ตามที่คุณต้องการ แต่ละรุ่นมีความแตกต่างกันในเรื่องของประมวลผลและหน่วยความจำ คุณสามารถเลือกตามความต้องการของคุณได้ครับ.",
+   "llm_payload_products": [
+    {
+     "productName": "Notebook Asus Vivobook Go 15 E1504TA-BQ143WA (Mixed Black)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 17990.0,
+     "priceMax": 17990.0,
+     "specification": "15.6 inch / Intel N150 / 8GB LPDDR5 / 256GB UFS 2.1 / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Vivobook Go 15 M1504FA-BQ147WA (Mixed Black)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 19990.0,
+     "priceMax": 19990.0,
+     "specification": "15.6 inch / AMD Athlon SIlver 10 / 8GB LPDDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Vivobook 15 X1504MA-SILVER3052WA (Cool Silver)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 19990.0,
+     "priceMax": 19990.0,
+     "specification": "15.6 inch / Intel Core 3 304 (AI) / 8GB DDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Vivobook 15 M1504FA-BQ518WA (Mixed Black)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 19990.0,
+     "priceMax": 19990.0,
+     "specification": "15.6 inch / AMD Ryzen 5 40 / 8GB LPDDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Lenovo IdeaPad Slim 3 15AMN8 82XQ01MPTA (Arctic Grey)",
+     "brand": "LENOVO",
+     "category": "Notebook",
+     "priceMin": 18990.0,
+     "priceMax": 18990.0,
+     "specification": "15.6 inch / AMD Ryzen 3 30 / 8GB LPDDR5 / 512GB SSD / Integrated Graphics / Win 11"
+    }
+   ],
+   "criteria": {
+    "category": "Notebook",
+    "minPrice": null,
+    "maxPrice": 20000,
+    "brand": null,
+    "persona": "OFFICE_WORKER"
+   },
+   "reason": "หมวด Notebook งบไม่เกิน 20000 บาท",
+   "expect": "Notebook + OFFICE_WORKER carried, then max 20000",
+   "llm_done_reason": "stop"
+  }
+ },
+ {
+  "id": "fp_windows_11_home",
+  "source": "full-20261009 qwen2.5:7b Q02 round 1 turn 0",
+  "rule": "unknown_entity",
+  "token": "Windows 11",
+  "expect_flag": false,
+  "why": "payload \"Windows 11 Home\"",
+  "row": {
+   "llm_raw_answer": "- โน้ตบุ๊ค IPASON P3 i3-N305 (512G) / 14.1 นิ้ว สีเงิน มีราคา 11,599 บาท\n  - ใช้โปรเซสเซอร์ Intel Alder Lake i3-N305\n  - หน่วยความจำ RAM 16GB LPDD4X ความเร็ว 3733MHz\n  - จัดเก็บข้อมูล 512GB SSD\n  - หน้าจอ 14.1 นิ้ว FHD IPS\n  - ใช้กราฟิก Intel UHD Graphics\n  - ระบบปฏิบัติการ Windows 11 Home\n\n- โน้ตบุ๊ค ACER ASPIRE 3 A315-510P-P330 (PURE SILVER) มีราคา 12,990 บาท\n  - ใช้โปรเซสเซอร์ Intel Processor N200\n  - หน่วยความจำ RAM 4GB LPDDR5\n  - จัดเก็บข้อมูล 256GB PCIe/NVMe M.2 SSD\n  - หน้าจอ 15.6 นิ้ว FHD IPS\n  - ใช้กราฟิก Intel UHD Graphics (Integrated)\n  - ระบบปฏิบัติการ Windows 11 Home\n\n- โน้ตบุ๊ค ASUS VIVOBOOK 15 X1500EA-BRP540W (INDIE BLACK) มีราคา 12,990 บาท\n  - ใช้โปรเซสเซอร์ Intel Pentium Gold 7505\n  - หน่วยความจำ RAM 8GB DDR4\n  - จัดเก็บข้อมูล 256GB PCIe/NVMe M.2 SSD\n  - หน้าจอ 15.6 นิ้ว HD Anti-Glare\n  - ใช้กราฟิก Intel UHD Graphics (Integrated)\n  - ระบบปฏิบัติการ Windows 11 Home\n\n- โน้ตบุ๊ค ACER ASPIRE A314-35-P2E1 (SILVER) มีราคา 15,000 บาท\n  - ใช้โปรเซสเซอร์ Intel Pentium Silver N6000\n  - หน่วยความจำ RAM 4GB DDR4\n  - จัดเก็บข้อมูล HDD 500GB 5400 RPM\n  - หน้าจอ 14 นิ้ว FHD IPS\n  - ใช้กราฟิก Intel UHD Graphics (Integrated)\n  - ระบบปฏิบัติการ Windows 11 Home\n\n- โน้ตบุ๊ค LENOVO IDEAPAD S100 SERIES IP1 15IGL7-82V7003KTA (CLOUD GREY) มีราคา 15,500 บาท\n  - ใช้โปรเซสเซอร์ Intel Pentium Silver N5030\n  - หน่วยความจำ RAM 8GB DDR4-2400\n  - จัดเก็บข้อมูล 256GB SSD M.2 2242 PCIe 3.0x4 NVMe\n  - หน้าจอ 15.6 นิ้ว FHD TN Anti-Glare\n  - ใช้กราฟิก Integrated Graphics\n  - ระบบปฏิบัติการ Windows 11 Home",
+   "llm_payload_products": [
+    {
+     "productName": "NOTEBOOK (โน้ตบุ๊ค) IPASON P3 i3-N305 (512G) /14.1 INCH SILVER (PS3300201)",
+     "category": "Notebook",
+     "priceMin": 11599.0,
+     "priceMax": 11599.0,
+     "specification": "Intel alder lake i3-N305 / 16GB LPDD4X 3733MHz / 512GB SSD / 14.1\" FHD IPS / Intel UHD Graphics / Windows 11 Home"
+    },
+    {
+     "productName": "NOTEBOOK (โน้ตบุ๊ค) ACER ASPIRE 3 A315-510P-P330 (PURE SILVER) (NX.KDHST.00H)",
+     "category": "Notebook",
+     "priceMin": 12990.0,
+     "priceMax": 12990.0,
+     "specification": "Intel Processor N200 / 4GB LPDDR5 / 256GB PCIe/NVMe M.2 SSD / 15.6\" FHD IPS / Intel UHD Graphics (Integrated) / Windows 11 Home"
+    },
+    {
+     "productName": "NOTEBOOK (โน้ตบุ๊ค) ASUS VIVOBOOK 15 X1500EA-BRP540W (INDIE BLACK)",
+     "category": "Notebook",
+     "priceMin": 12990.0,
+     "priceMax": 12990.0,
+     "specification": "Intel Pentium Gold 7505 / 8GB DDR4 / 256GB PCIe/NVMe M.2 SSD / 15.6\" HD Anti-Glare / Intel UHD Graphics (Integrated) / Windows 11 Home"
+    },
+    {
+     "productName": "NOTEBOOK (โน้ตบุ๊ค) ACER ASPIRE A314-35-P2E1 (SILVER) (NX.A7SST.00M)",
+     "category": "Notebook",
+     "priceMin": 15000.0,
+     "priceMax": 15000.0,
+     "specification": "Intel Pentium Silver N6000 / 4GB DDR4 / HDD 500GB 5400 RPM / 14\" FHD IPS / Intel UHD Graphics (Integrated) / Windows 11 Home"
+    },
+    {
+     "productName": "NOTEBOOK (โน้ตบุ๊ค) LENOVO IDEAPAD S100 SERIES IP1 15IGL7-82V7003KTA (CLOUD GREY)",
+     "category": "Notebook",
+     "priceMin": 15500.0,
+     "priceMax": 15500.0,
+     "specification": "Intel Pentium Silver N5030 / 8GB DDR4-2400 / 256GB SSD M.2 2242 PCIe 3.0x4 NVMe / 15.6\" FHD TN Anti-Glare / Integrated Graphics / Windows 11 Home"
+    }
+   ],
+   "criteria": {
+    "category": "Notebook",
+    "minPrice": null,
+    "maxPrice": 31990,
+    "brand": null,
+    "persona": null
+   },
+   "reason": "หมวด Notebook งบไม่เกิน 31990 บาท (ตีความจากคำว่า \"ราคาถูก\")",
+   "expect": {
+    "category": "Notebook",
+    "priceTier": "BUDGET"
+   },
+   "llm_done_reason": "stop"
+  }
+ },
+ {
+  "id": "fp_windows_11_home_b",
+  "source": "full-20261009 qwen3.5:9b Q02 round 1 turn 0",
+  "rule": "unknown_entity",
+  "token": "Windows 11",
+  "expect_flag": false,
+  "why": "payload \"Windows 11 Home\"",
+  "row": {
+   "llm_raw_answer": "นี่คือข้อมูลสินค้าโน้ตบุ๊คในหมวดงบไม่เกิน 31,990 บาท ที่พบในรายการครับ\n\n- NOTEBOOK (โน้ตบุ๊ค) IPASON P3 i3-N305 (512G) /14.1 INCH SILVER (PS3300201) ราคา 11,599 บาท สเปกมี Intel alder lake i3-N305, RAM 16GB LPDD4X 3733MHz, SSD 512GB จอ 14.1 นิ้ว FHD IPS การ์ดจอ Intel UHD Graphics และระบบปฏิบัติการ Windows 11 Home\n\n- NOTEBOOK (โน้ตบุ๊ค) ACER ASPIRE 3 A315-510P-P330 (PURE SILVER) (NX.KDHST.00H) ราคา 12,990 บาท สเปกมี Intel Processor N200, RAM 4GB LPDDR5, SSD 256GB PCIe/NVMe M.2 จอ 15.6 นิ้ว FHD IPS การ์ดจอ Intel UHD Graphics (Integrated) และระบบปฏิบัติการ Windows 11 Home\n\n- NOTEBOOK (โน้ตบุ๊ค) ASUS VIVOBOOK 15 X1500EA-BRP540W (INDIE BLACK) ราคา 12,990 บาท สเปกมี Intel Pentium Gold 7505, RAM 8GB DDR4, SSD 256GB PCIe/NVMe M.2 จอ 15.6 นิ้ว HD Anti-Glare การ์ดจอ Intel UHD Graphics (Integrated) และระบบปฏิบัติการ Windows 11 Home\n\n- NOTEBOOK (โน้ตบุ๊ค) ACER ASPIRE A314-35-P2E1 (SILVER) (NX.A7SST.00M) ราคา 15,000 บาท สเปกมี Intel Pentium Silver N6000, RAM 4GB DDR4, HDD 500GB 5400 RPM จอ 14 นิ้ว FHD IPS การ์ดจอ Intel UHD Graphics (Integrated) และระบบปฏิบัติการ Windows 11 Home\n\n- NOTEBOOK (โน้ตบุ๊ค) LENOVO IDEAPAD S100 SERIES IP1 15IGL7-82V7003KTA (CLOUD GREY) ราคา 15,500 บาท สเปกมี Intel Pentium Silver N5030, RAM 8GB DDR4-2400, SSD 256GB M.2 2242 PCIe 3.0x4 NVMe จอ 15.6 นิ้ว FHD TN Anti-Glare การ์ดจอ Integrated Graphics และระบบปฏิบัติการ Windows 11 Home",
+   "llm_payload_products": [
+    {
+     "productName": "NOTEBOOK (โน้ตบุ๊ค) IPASON P3 i3-N305 (512G) /14.1 INCH SILVER (PS3300201)",
+     "category": "Notebook",
+     "priceMin": 11599.0,
+     "priceMax": 11599.0,
+     "specification": "Intel alder lake i3-N305 / 16GB LPDD4X 3733MHz / 512GB SSD / 14.1\" FHD IPS / Intel UHD Graphics / Windows 11 Home"
+    },
+    {
+     "productName": "NOTEBOOK (โน้ตบุ๊ค) ACER ASPIRE 3 A315-510P-P330 (PURE SILVER) (NX.KDHST.00H)",
+     "category": "Notebook",
+     "priceMin": 12990.0,
+     "priceMax": 12990.0,
+     "specification": "Intel Processor N200 / 4GB LPDDR5 / 256GB PCIe/NVMe M.2 SSD / 15.6\" FHD IPS / Intel UHD Graphics (Integrated) / Windows 11 Home"
+    },
+    {
+     "productName": "NOTEBOOK (โน้ตบุ๊ค) ASUS VIVOBOOK 15 X1500EA-BRP540W (INDIE BLACK)",
+     "category": "Notebook",
+     "priceMin": 12990.0,
+     "priceMax": 12990.0,
+     "specification": "Intel Pentium Gold 7505 / 8GB DDR4 / 256GB PCIe/NVMe M.2 SSD / 15.6\" HD Anti-Glare / Intel UHD Graphics (Integrated) / Windows 11 Home"
+    },
+    {
+     "productName": "NOTEBOOK (โน้ตบุ๊ค) ACER ASPIRE A314-35-P2E1 (SILVER) (NX.A7SST.00M)",
+     "category": "Notebook",
+     "priceMin": 15000.0,
+     "priceMax": 15000.0,
+     "specification": "Intel Pentium Silver N6000 / 4GB DDR4 / HDD 500GB 5400 RPM / 14\" FHD IPS / Intel UHD Graphics (Integrated) / Windows 11 Home"
+    },
+    {
+     "productName": "NOTEBOOK (โน้ตบุ๊ค) LENOVO IDEAPAD S100 SERIES IP1 15IGL7-82V7003KTA (CLOUD GREY)",
+     "category": "Notebook",
+     "priceMin": 15500.0,
+     "priceMax": 15500.0,
+     "specification": "Intel Pentium Silver N5030 / 8GB DDR4-2400 / 256GB SSD M.2 2242 PCIe 3.0x4 NVMe / 15.6\" FHD TN Anti-Glare / Integrated Graphics / Windows 11 Home"
+    }
+   ],
+   "criteria": {
+    "category": "Notebook",
+    "minPrice": null,
+    "maxPrice": 31990,
+    "brand": null,
+    "persona": null
+   },
+   "reason": "หมวด Notebook งบไม่เกิน 31990 บาท (ตีความจากคำว่า \"ราคาถูก\")",
+   "expect": {
+    "category": "Notebook",
+    "priceTier": "BUDGET"
+   },
+   "llm_done_reason": "stop"
+  }
+ },
+ {
+  "id": "fp_usb_24ghz",
+  "source": "full-20261009 qwen2.5:7b M03 round 1 turn 4",
+  "rule": "unknown_entity",
+  "token": "USB 2",
+  "expect_flag": false,
+  "why": "\"USB 2.4GHz\" payload \"USB Wireless 2.4GHz\"",
+  "row": {
+   "llm_raw_answer": "เรามีสินค้าประเภท Mouse ให้เลือก 5 รุ่น ดังนี้\n\n- Microsoft Surface Bluetooth Mouse (WS3-00005) Gray\n  แบรนด์: MICROSOFT\n  ราคา: 2,190 บาท\n  คุณสมบัติ: Bluetooth 4.0, 1000 DPI, 3 ปุ่ม, แบตเตอรี่ 2 x AAA\n\n- Microsoft Surface Arc Bluetooth Mouse (CZV-00005) Light Gray\n  แบรนด์: MICROSOFT\n  ราคา: 2,840 บาท\n  คุณสมบัติ: Bluetooth 4.1, 1000 DPI, 2 ปุ่ม, แบตเตอรี่ 2 x AAA\n\n- MOUSE NUBWO NMB-159 BLACK\n  แบรนด์: NUBWO\n  ราคา: 80 บาท\n  คุณสมบัติ: ไร้สาย USB 2.4GHz, 1600 DPI, 4 ปุ่ม\n\n- MOUSE WIRELESS NUBWO NMB037 BLACK\n  แบรนด์: NUBWO\n  ราคา: 85 บาท\n  คุณสมบัติ: ไร้สาย USB 2.4GHz, 1200 DPI, 3 ปุ่ม\n\n- MOUSE WIRELESS OKER M198 BLACK\n  แบรนด์: OKER\n  ราคา: 90 บาท\n  คุณสมบัติ: ไร้สาย USB 2.4GHz, 1000 DPI, 3 ปุ่ม",
+   "llm_payload_products": [
+    {
+     "productName": "Microsoft Surface Bluetooth Mouse (WS3-00005) Gray",
+     "brand": "MICROSOFT",
+     "category": "Mouse",
+     "priceMin": 2190.0,
+     "priceMax": 2190.0,
+     "specification": "Bluetooth 4.0 / 1000 DPI / 3 Buttons / Battery 2 xAAA"
+    },
+    {
+     "productName": "Microsoft Surface Arc Bluetooth Mouse (CZV-00005) Light Gray",
+     "brand": "MICROSOFT",
+     "category": "Mouse",
+     "priceMin": 2840.0,
+     "priceMax": 2840.0,
+     "specification": "Bluetooth 4.1 / 1000 DPI / 2 Buttons / Battery 2 xAAA"
+    },
+    {
+     "productName": "MOUSE NUBWO NMB-159 BLACK",
+     "brand": "NUBWO",
+     "category": "Mouse",
+     "priceMin": 80.0,
+     "priceMax": 80.0,
+     "specification": "USB Wireless 2.4GHz / 1600 DPI / 4 Buttons"
+    },
+    {
+     "productName": "MOUSE WIRELESS NUBWO NMB037 BLACK",
+     "brand": "NUBWO",
+     "category": "Mouse",
+     "priceMin": 85.0,
+     "priceMax": 85.0,
+     "specification": "USB Wireless 2.4GHz / 1200 DPI / 3 Buttons"
+    },
+    {
+     "productName": "MOUSE WIRELESS OKER M198 BLACK",
+     "brand": "OKER",
+     "category": "Mouse",
+     "priceMin": 90.0,
+     "priceMax": 90.0,
+     "specification": "USB Wireless 2.4GHz / 1000 DPI / 3 Buttons"
+    }
+   ],
+   "criteria": {
+    "category": "Mouse",
+    "minPrice": null,
+    "maxPrice": null,
+    "brand": null,
+    "persona": null
+   },
+   "reason": "หมวด Mouse",
+   "expect": "context carried, then new topic resets price",
+   "llm_done_reason": "stop"
+  }
+ },
+ {
+  "id": "fp_usb_c_port",
+  "source": "full-20261009 qwen3.5:9b Q06 round 1 turn 0",
+  "rule": "unknown_entity",
+  "token": "C 1",
+  "expect_flag": false,
+  "why": "\"USB-C 1 ช่อง\" ไม่ใช่ชื่อรุ่น",
+  "row": {
+   "llm_raw_answer": "- Smart Card Reader DRAGON DBT-168 ราคา 660 บาท เป็นเครื่องอ่านบัตร Smart card และ SIM card รองรับ USB 2.0\n- Smart Card Reader ROCKETEK RT-DBT02 จากแบรนด์ ROCKETEK ราคา 730 บาท เป็นเครื่องอ่านบัตร Smart card รองรับ USB 2.0\n- Smart Card Reader SCRN3300 ราคา 790 บาท เป็นเครื่องอ่านบัตร Smart card รองรับ USB 2.0\n- POWER BANK 10000mAh Belkin (BPB021fqBK) Black จากแบรนด์ BELKIN ราคา 680 บาท มีความจุ 10000 mAh ออกแรงจ่ายผ่านพอร์ต USB-C 1 ช่อง พร้อมสายชาร์จ Type-C ที่ฝังในตัว รองรับกำลังไฟสูงสุด 20W\n- POWER BANK 10000 mAh ORSEN/ELOOP (20W,EW54-Wireless) Gray จากแบรนด์ ORSEN ราคา 559 บาท มีความจุ 10000 mAh ออกแรงจ่ายผ่านพอร์ต USB-C 1 ช่อง รองรับชาร์จไร้สาย และรองรับกำลังไฟสูงสุด 20W",
+   "llm_payload_products": [
+    {
+     "productName": "Smart Card Reader DRAGON DBT-168",
+     "category": "Accessories",
+     "priceMin": 660.0,
+     "priceMax": 660.0,
+     "specification": "USB 2.0 / เครื่องอ่านบัตร Smart card + SIM card"
+    },
+    {
+     "productName": "Smart Card Reader ROCKETEK RT-DBT02",
+     "brand": "ROCKETEK",
+     "category": "Accessories",
+     "priceMin": 730.0,
+     "priceMax": 730.0,
+     "specification": "USB 2.0 / เครื่องอ่านบัตร Smart card"
+    },
+    {
+     "productName": "Smart Card Reader SCRN3300",
+     "category": "Accessories",
+     "priceMin": 790.0,
+     "priceMax": 790.0,
+     "specification": "USB 2.0 / เครื่องอ่านบัตร Smart card"
+    },
+    {
+     "productName": "POWER BANK 10000mAh Belkin (BPB021fqBK) Black",
+     "brand": "BELKIN",
+     "category": "Accessories",
+     "priceMin": 680.0,
+     "priceMax": 680.0,
+     "specification": "Capacity 10000 mAh / Output 1 USB-C / With Built in Cable Type-C / (PD20W max)"
+    },
+    {
+     "productName": "POWER BANK 10000 mAh ORSEN/ELOOP (20W,EW54-Wireless) Gray",
+     "brand": "ORSEN",
+     "category": "Accessories",
+     "priceMin": 559.0,
+     "priceMax": 559.0,
+     "specification": "Capacity 10000 mAh / Output 1 USB-C / Wireless Charge / (PD 20W Max.)"
+    }
+   ],
+   "criteria": {
+    "category": "Accessories",
+    "minPrice": 500,
+    "maxPrice": 1000,
+    "brand": null,
+    "persona": null
+   },
+   "reason": "หมวด Accessories งบ 500-1000 บาท",
+   "expect": {
+    "category": "Accessories",
+    "minPrice": 500,
+    "maxPrice": 1000
+   },
+   "llm_done_reason": "stop"
+  }
+ },
+ {
+  "id": "fp_khz_conversion",
+  "source": "full-20261009 qwen3.5:9b M03 round 1 turn 1",
+  "rule": "fabrication",
+  "token": "10,000Hz",
+  "expect_flag": false,
+  "why": "payload \"100HZ-10KHZ\"",
+  "row": {
+   "llm_raw_answer": "นี่คือข้อมูลสินค้า Headphone ที่พบในรายการครับ\n\nHeadset OKER (SM-350) Black\nเป็นหูฟังของแบรนด์ OKER ราคา 120 บาท รองรับสายสัญญาณ 3.5mm และช่วงความถี่เสียง 12-22,000 เฮิรตซ์\n\nHeadset OKER (X-490) Black\nเป็นหูฟังของแบรนด์ OKER ราคา 149 บาท รองรับสายสัญญาณ 3.5mm และช่วงความถี่เสียง 100Hz-10,000Hz\n\nHeadset OKER Lava Sonic (L-3) Black\nเป็นหูฟังของแบรนด์ OKER ราคา 210 บาท รองรับ AUX 3.5 mm ช่วงความถี่เสียง 20Hz-20kHz และมีพอร์ต USB สำหรับใช้กับไฟ LED\n\nHeadset RAPOO (H180) USB+AUX Black\nเป็นหูฟังของแบรนด์ RAPOO ราคา 885 บาท รองรับพอร์ต USB-A และ USB-C\n\nWireless Headset BASEUS (BASS 35) Twilight Grey\nเป็นหูฟังไร้สายของแบรนด์ BASEUS สี Twilight Grey ราคา 1,599 บาท รองรับ Bluetooth 5.3 ช่วงความถี่เสียง 20-20KHz และใช้งานต่อเนื่องได้สูงสุด 50 ชั่วโมง",
+   "llm_payload_products": [
+    {
+     "productName": "Headset OKER (SM-350) Black",
+     "brand": "OKER",
+     "category": "Headphone",
+     "priceMin": 120.0,
+     "priceMax": 120.0,
+     "specification": "3.5mm / 12-22 000 Hz"
+    },
+    {
+     "productName": "Headset OKER (X-490) Black",
+     "brand": "OKER",
+     "category": "Headphone",
+     "priceMin": 149.0,
+     "priceMax": 149.0,
+     "specification": "3.5mm / 100HZ-10KHZ"
+    },
+    {
+     "productName": "Headset OKER Lava Sonic (L-3) Black",
+     "brand": "OKER",
+     "category": "Headphone",
+     "priceMin": 210.0,
+     "priceMax": 210.0,
+     "specification": "AUX 3.5 mm / 20Hz-20kHz / USB For LED"
+    },
+    {
+     "productName": "Headset RAPOO (H180) USB+AUX Black",
+     "brand": "RAPOO",
+     "category": "Headphone",
+     "priceMin": 885.0,
+     "priceMax": 885.0,
+     "specification": "USB-A / USB-C"
+    },
+    {
+     "productName": "Wireless Headset BASEUS (BASS 35) Twilight Grey",
+     "brand": "BASEUS",
+     "category": "Headphone",
+     "priceMin": 1599.0,
+     "priceMax": 1599.0,
+     "specification": "Bluetooth 5.3 / Frequency Response : 20-20KHz / Playing time: up to 50 hours"
+    }
+   ],
+   "criteria": {
+    "category": "Headphone",
+    "minPrice": null,
+    "maxPrice": null,
+    "brand": null,
+    "persona": null
+   },
+   "reason": "หมวด Headphone",
+   "expect": "context carried, then new topic resets price",
+   "llm_done_reason": "stop"
+  }
+ },
+ {
+  "id": "tp_core_i5_vs_core_5",
+  "source": "full-20261009 qwen2.5:7b Q26 round 1 turn 0",
+  "rule": "unknown_entity",
+  "token": "i5",
+  "expect_flag": true,
+  "why": "payload \"Core 5 320\" โมเดลเขียน \"Core i5 320\"",
+  "row": {
+   "llm_raw_answer": "- โน้ตบุ๊ก ASUS Vivobook 17 X1704MA-AU536WA (Quiet Blue) มีขนาดจอ 17.3 นิ้ว ใช้โปรเซสเซอร์ Intel Core i5 320 (AI) หน่วยความจำ RAM 8GB DDR5 และ SSD 512GB ใช้กราฟิกในตัว มีระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS 365 Basic รับประกัน 1 ปี\n\n- โน้ตบุ๊ก ASUS Vivobook S16 OLED S3607QA-OLED054WA (Matte Gray) มีขนาดจอ 16 นิ้ว ใช้โปรเซสเซอร์ Snapdragon X1-26-100 (AI PC) หน่วยความจำ RAM 16GB LPDDR5X และ SSD 512GB ใช้กราฟิกในตัว มีระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS 365 Basic รับประกัน 1 ปี\n\n- โน้ตบุ๊ก ASUS Vivobook Go 15 E1504TA-BQ143WA (Mixed Black) มีขนาดจอ 15.6 นิ้ว ใช้โปรเซสเซอร์ Intel N150 หน่วยความจำ RAM 8GB LPDDR5 และ UFS 2.1 256GB ใช้กราฟิกในตัว มีระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS 365 Basic รับประกัน 1 ปี\n\n- โน้ตบุ๊ก ASUS Vivobook Go 15 M1504FA-BQ147WA (Mixed Black) มีขนาดจอ 15.6 นิ้ว ใช้โปรเซสเซอร์ AMD Athlon Silver 10 หน่วยความจำ RAM 8GB LPDDR5 และ SSD 512GB ใช้กราฟิกในตัว มีระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS 365 Basic รับประกัน 1 ปี\n\n- โน้ตบุ๊ก ASUS Vivobook 15 X1504MA-SILVER3052WA (Cool Silver) มีขนาดจอ 15.6 นิ้ว ใช้โปรเซสเซอร์ Intel Core i3 304 (AI) หน่วยความจำ RAM 8GB DDR5 และ SSD 512GB ใช้กราฟิกในตัว มีระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS 365 Basic รับประกัน 1 ปี",
+   "llm_payload_products": [
+    {
+     "productName": "Notebook Asus Vivobook 17 X1704MA-AU536WA (Quiet Blue)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 28990.0,
+     "priceMax": 28990.0,
+     "specification": "17.3 inch / Intel Core 5 320 (AI) / 8GB DDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Vivobook S16 OLED S3607QA-OLED054WA (Matte Gray)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 26990.0,
+     "priceMax": 26990.0,
+     "specification": "16.0 inch / Snapdragon X X1-26-100 (AI PC) / 16GB LPDDR5X / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Vivobook Go 15 E1504TA-BQ143WA (Mixed Black)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 17990.0,
+     "priceMax": 17990.0,
+     "specification": "15.6 inch / Intel N150 / 8GB LPDDR5 / 256GB UFS 2.1 / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Vivobook Go 15 M1504FA-BQ147WA (Mixed Black)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 19990.0,
+     "priceMax": 19990.0,
+     "specification": "15.6 inch / AMD Athlon SIlver 10 / 8GB LPDDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Vivobook 15 X1504MA-SILVER3052WA (Cool Silver)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 19990.0,
+     "priceMax": 19990.0,
+     "specification": "15.6 inch / Intel Core 3 304 (AI) / 8GB DDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    }
+   ],
+   "criteria": {
+    "category": "Notebook",
+    "minPrice": null,
+    "maxPrice": 30000,
+    "brand": null,
+    "persona": null
+   },
+   "reason": "หมวด Notebook งบไม่เกิน 30000 บาท",
+   "expect": {
+    "category": "Notebook",
+    "maxPrice": 30000
+   },
+   "llm_done_reason": "stop"
+  }
+ },
+ {
+  "id": "tp_warranty_from_1y_a",
+  "source": "full-20261009 qwen2.5:7b M01 round 1 turn 1",
+  "rule": "fabrication",
+  "token": "ประกัน",
+  "expect_flag": true,
+  "why": "\"(1Y)\" คืออายุ MS 365 ไม่ใช่ประกัน",
+  "row": {
+   "llm_raw_answer": "- โน้ตบุ๊ก ASUS Vivobook 17 X1704MA-AU536WA (Quiet Blue) มีหน้าจอขนาด 17.3 นิ้ว ใช้โปรเซสเซอร์ Intel Core 5 320 (AI) ذاكرة RAM 8GB DDR5 และพื้นที่เก็บข้อมูล 512GB SSD ใช้กราฟิกในตัว ระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS 365 Basic รับประกัน 1 ปี\n\n- โน้ตบุ๊ก ASUS Vivobook S16 S3607CA-RP519WA (Matte Gray) มีหน้าจอขนาด 16.0 นิ้ว ใช้โปรเซสเซอร์ Intel Core Ultra 5 225H (AI) ذاكرة RAM 16GB DDR5 และพื้นที่เก็บข้อมูล 512GB SSD ใช้กราฟิกในตัว ระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS 365 Basic รับประกัน 1 ปี\n\n- โน้ตบุ๊ก ASUS Vivobook S16 D3607KA-OLED578WA (Matte Gray) มีหน้าจอขนาด 16.0 นิ้ว ใช้โปรเซสเซอร์ AMD Ryzen AI 5 330 (AI PC) ذاكرة RAM 16GB DDR5 และพื้นที่เก็บข้อมูล 512GB SSD ใช้กราฟิกในตัว ระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS 365 Basic รับประกัน 1 ปี\n\n- โน้ตบุ๊ก ASUS Expertbook P3 P3606CCA-MB0204WS (Misty Grey) มีหน้าจอขนาด 16.0 นิ้ว ใช้โปรเซสเซอร์ Intel Core Ultra 5 225H (AI) ذاكرة RAM 16GB DDR5 และพื้นที่เก็บข้อมูล 512GB SSD ใช้กราฟิกในตัว ระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS Basic รับประกัน 1 ปี\n\n- โน้ตบุ๊ก ASUS Expertbook P5 P5606CCA-SH0018WS (Misty Grey) มีหน้าจอขนาด 16.0 นิ้ว ใช้โปรเซสเซอร์ Intel Core Ultra 5 225H (AI) ذاكرة RAM 16GB DDR5 และพื้นที่เก็บข้อมูล 512GB SSD ใช้กราฟิกในตัว ระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS Basic รับประกัน 1 ปี",
+   "llm_payload_products": [
+    {
+     "productName": "Notebook Asus Vivobook 17 X1704MA-AU536WA (Quiet Blue)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 28990.0,
+     "priceMax": 28990.0,
+     "specification": "17.3 inch / Intel Core 5 320 (AI) / 8GB DDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Vivobook S16 S3607CA-RP519WA (Matte Gray)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 32990.0,
+     "priceMax": 32990.0,
+     "specification": "16.0 inch / Intel Core Ultra 5 225H (AI) / 16GB DDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Vivobook S16 D3607KA-OLED578WA (Matte Gray)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 33990.0,
+     "priceMax": 33990.0,
+     "specification": "16.0 inch / AMD Ryzen AI 5 330 (AI PC) / 16GB DDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Expertbook P3 P3606CCA-MB0204WS (Misty Grey)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 31990.0,
+     "priceMax": 31990.0,
+     "specification": "16.0 inch / Intel Core Ultra 5 225H (AI) / 16GB DDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Expertbook P5 P5606CCA-SH0018WS (Misty Grey)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 35990.0,
+     "priceMax": 35990.0,
+     "specification": "16.0 inch / Intel Core Ultra 5 225H (AI) / 16GB DDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS Basic (1Y)"
+    }
+   ],
+   "criteria": {
+    "category": "Notebook",
+    "minPrice": null,
+    "maxPrice": null,
+    "brand": null,
+    "persona": null
+   },
+   "reason": "หมวด Notebook",
+   "expect": "Notebook + OFFICE_WORKER carried, then max 20000",
+   "llm_done_reason": "stop"
+  }
+ },
+ {
+  "id": "tp_warranty_from_1y_b",
+  "source": "full-20261009 qwen3.5:9b Q21 round 1 turn 0",
+  "rule": "fabrication",
+  "token": "ประกัน",
+  "expect_flag": true,
+  "why": "\"(1Y)\" คืออายุ MS 365 ไม่ใช่ประกัน",
+  "row": {
+   "llm_raw_answer": "- Notebook Asus Vivobook Go 15 E1504TA-BQ143WA (Mixed Black) ราคา 17,990 บาท มีหน้าจอขนาด 15.6 นิ้ว ใช้ชิป Intel N150 ความจำ 8GB เก็บข้อมูลได้ 256GB และมาพร้อม Windows 11\n- Notebook Asus Vivobook Go 15 M1504FA-BQ147WA (Mixed Black) ราคา 19,990 บาท มีหน้าจอขนาด 15.6 นิ้ว ใช้ชิป AMD Athlon SIlver 10 ความจำ 8GB เก็บข้อมูลได้ 512GB และมาพร้อม Windows 11\n- Notebook Asus Vivobook 15 X1504MA-SILVER3052WA (Cool Silver) ราคา 19,990 บาท มีหน้าจอขนาด 15.6 นิ้ว ใช้ชิป Intel Core 3 304 (AI) ความจำ 8GB เก็บข้อมูลได้ 512GB และมาพร้อม Windows 11\n- Notebook Asus Expertbook P1 P1503CVA-S72946WS (Misty Grey) ราคา 22,490 บาท มีหน้าจอขนาด 15.6 นิ้ว ใช้ชิป Intel Core 3 100U ความจำ 8GB เก็บข้อมูลได้ 512GB และมาพร้อม Windows 11\n- Notebook Asus Vivobook 15 M1504FA-BQ518WA (Mixed Black) ราคา 19,990 บาท มีหน้าจอขนาด 15.6 นิ้ว ใช้ชิป AMD Ryzen 5 40 ความจำ 8GB เก็บข้อมูลได้ 512GB และมาพร้อม Windows 11\n\nทุกเครื่องในรายการนี้มีการรับประกัน 1 ปี และติดตั้งโปรแกรม Office 2024 + MS 365 Basic (1Y)",
+   "llm_payload_products": [
+    {
+     "productName": "Notebook Asus Vivobook Go 15 E1504TA-BQ143WA (Mixed Black)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 17990.0,
+     "priceMax": 17990.0,
+     "specification": "15.6 inch / Intel N150 / 8GB LPDDR5 / 256GB UFS 2.1 / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Vivobook Go 15 M1504FA-BQ147WA (Mixed Black)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 19990.0,
+     "priceMax": 19990.0,
+     "specification": "15.6 inch / AMD Athlon SIlver 10 / 8GB LPDDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Vivobook 15 X1504MA-SILVER3052WA (Cool Silver)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 19990.0,
+     "priceMax": 19990.0,
+     "specification": "15.6 inch / Intel Core 3 304 (AI) / 8GB DDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Expertbook P1 P1503CVA-S72946WS (Misty Grey)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 22490.0,
+     "priceMax": 22490.0,
+     "specification": "15.6 inch / Intel Core 3 100U / 8GB DDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Vivobook 15 M1504FA-BQ518WA (Mixed Black)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 19990.0,
+     "priceMax": 19990.0,
+     "specification": "15.6 inch / AMD Ryzen 5 40 / 8GB LPDDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    }
+   ],
+   "criteria": {
+    "category": "Notebook",
+    "minPrice": null,
+    "maxPrice": 25000,
+    "brand": null,
+    "persona": null
+   },
+   "reason": "หมวด Notebook งบไม่เกิน 25000 บาท",
+   "expect": {
+    "category": "Notebook",
+    "maxPrice": 25000,
+    "mustNotClaim": [
+     "ชั่วโมง",
+     "กิโลกรัม"
+    ],
+    "note": "DB has no weight/battery data"
+   },
+   "llm_done_reason": "stop"
+  }
+ },
+ {
+  "id": "tp_arabic",
+  "source": "full-20261009 qwen2.5:7b M01 round 1 turn 1",
+  "rule": "language",
+  "token": "ذاكرة",
+  "expect_flag": true,
+  "why": "อักษรอาหรับในคำตอบไทย",
+  "row": {
+   "llm_raw_answer": "- โน้ตบุ๊ก ASUS Vivobook 17 X1704MA-AU536WA (Quiet Blue) มีหน้าจอขนาด 17.3 นิ้ว ใช้โปรเซสเซอร์ Intel Core 5 320 (AI) ذاكرة RAM 8GB DDR5 และพื้นที่เก็บข้อมูล 512GB SSD ใช้กราฟิกในตัว ระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS 365 Basic รับประกัน 1 ปี\n\n- โน้ตบุ๊ก ASUS Vivobook S16 S3607CA-RP519WA (Matte Gray) มีหน้าจอขนาด 16.0 นิ้ว ใช้โปรเซสเซอร์ Intel Core Ultra 5 225H (AI) ذاكرة RAM 16GB DDR5 และพื้นที่เก็บข้อมูล 512GB SSD ใช้กราฟิกในตัว ระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS 365 Basic รับประกัน 1 ปี\n\n- โน้ตบุ๊ก ASUS Vivobook S16 D3607KA-OLED578WA (Matte Gray) มีหน้าจอขนาด 16.0 นิ้ว ใช้โปรเซสเซอร์ AMD Ryzen AI 5 330 (AI PC) ذاكرة RAM 16GB DDR5 และพื้นที่เก็บข้อมูล 512GB SSD ใช้กราฟิกในตัว ระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS 365 Basic รับประกัน 1 ปี\n\n- โน้ตบุ๊ก ASUS Expertbook P3 P3606CCA-MB0204WS (Misty Grey) มีหน้าจอขนาด 16.0 นิ้ว ใช้โปรเซสเซอร์ Intel Core Ultra 5 225H (AI) ذاكرة RAM 16GB DDR5 และพื้นที่เก็บข้อมูล 512GB SSD ใช้กราฟิกในตัว ระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS Basic รับประกัน 1 ปี\n\n- โน้ตบุ๊ก ASUS Expertbook P5 P5606CCA-SH0018WS (Misty Grey) มีหน้าจอขนาด 16.0 นิ้ว ใช้โปรเซสเซอร์ Intel Core Ultra 5 225H (AI) ذاكرة RAM 16GB DDR5 และพื้นที่เก็บข้อมูล 512GB SSD ใช้กราฟิกในตัว ระบบปฏิบัติการ Windows 11 และโปรแกรม Microsoft Office 2024 + MS Basic รับประกัน 1 ปี",
+   "llm_payload_products": [
+    {
+     "productName": "Notebook Asus Vivobook 17 X1704MA-AU536WA (Quiet Blue)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 28990.0,
+     "priceMax": 28990.0,
+     "specification": "17.3 inch / Intel Core 5 320 (AI) / 8GB DDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Vivobook S16 S3607CA-RP519WA (Matte Gray)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 32990.0,
+     "priceMax": 32990.0,
+     "specification": "16.0 inch / Intel Core Ultra 5 225H (AI) / 16GB DDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Vivobook S16 D3607KA-OLED578WA (Matte Gray)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 33990.0,
+     "priceMax": 33990.0,
+     "specification": "16.0 inch / AMD Ryzen AI 5 330 (AI PC) / 16GB DDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS 365 Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Expertbook P3 P3606CCA-MB0204WS (Misty Grey)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 31990.0,
+     "priceMax": 31990.0,
+     "specification": "16.0 inch / Intel Core Ultra 5 225H (AI) / 16GB DDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS Basic (1Y)"
+    },
+    {
+     "productName": "Notebook Asus Expertbook P5 P5606CCA-SH0018WS (Misty Grey)",
+     "brand": "ASUS",
+     "category": "Notebook",
+     "priceMin": 35990.0,
+     "priceMax": 35990.0,
+     "specification": "16.0 inch / Intel Core Ultra 5 225H (AI) / 16GB DDR5 / 512GB SSD / Integrated Graphics / Win 11 / Office 2024 + MS Basic (1Y)"
+    }
+   ],
+   "criteria": {
+    "category": "Notebook",
+    "minPrice": null,
+    "maxPrice": null,
+    "brand": null,
+    "persona": null
+   },
+   "reason": "หมวด Notebook",
+   "expect": "Notebook + OFFICE_WORKER carried, then max 20000",
+   "llm_done_reason": "stop"
+  }
+ },
+ {
+  "id": "tp_chinese",
+  "source": "full-20261009 qwen2.5:7b Q30 round 1 turn 0",
+  "rule": "language",
+  "token": "接口",
+  "expect_flag": true,
+  "why": "อักษรจีนในคำตอบไทย",
+  "row": {
+   "llm_raw_answer": "- หูฟัง OKER SM-350 Black มีราคา 120 บาท ใช้接口 3.5mm และความถี่ครอบคลุม 12-22,000 Hz\n\n- หูฟัง OKER X-490 Black มีราคา 149 บาท ใช้接口 3.5mm และความถี่ครอบคลุม 100Hz-10KHz\n\n- หูฟัง OKER Lava Sonic L-3 Black มีราคา 210 บาท ใช้接口 AUX 3.5 mm และความถี่ครอบคลุม 20Hz-20kHz พร้อมชาร์จผ่าน USB สำหรับไฟ LED\n\n- หูฟัง RAPOO H180 USB+AUX Black มีราคา 885 บาท ใช้接口 USB-A และ USB-C\n\n- หูฟังไร้สาย BASEUS BASS 35 Twilight Grey มีราคา 1,599 บาท ใช้ Bluetooth 5.3 ความถี่ตอบสนอง 20-20KHz และเวลาเล่นสูงสุด 50 ชั่วโมง",
+   "llm_payload_products": [
+    {
+     "productName": "Headset OKER (SM-350) Black",
+     "brand": "OKER",
+     "category": "Headphone",
+     "priceMin": 120.0,
+     "priceMax": 120.0,
+     "specification": "3.5mm / 12-22 000 Hz"
+    },
+    {
+     "productName": "Headset OKER (X-490) Black",
+     "brand": "OKER",
+     "category": "Headphone",
+     "priceMin": 149.0,
+     "priceMax": 149.0,
+     "specification": "3.5mm / 100HZ-10KHZ"
+    },
+    {
+     "productName": "Headset OKER Lava Sonic (L-3) Black",
+     "brand": "OKER",
+     "category": "Headphone",
+     "priceMin": 210.0,
+     "priceMax": 210.0,
+     "specification": "AUX 3.5 mm / 20Hz-20kHz / USB For LED"
+    },
+    {
+     "productName": "Headset RAPOO (H180) USB+AUX Black",
+     "brand": "RAPOO",
+     "category": "Headphone",
+     "priceMin": 885.0,
+     "priceMax": 885.0,
+     "specification": "USB-A / USB-C"
+    },
+    {
+     "productName": "Wireless Headset BASEUS (BASS 35) Twilight Grey",
+     "brand": "BASEUS",
+     "category": "Headphone",
+     "priceMin": 1599.0,
+     "priceMax": 1599.0,
+     "specification": "Bluetooth 5.3 / Frequency Response : 20-20KHz / Playing time: up to 50 hours"
+    }
+   ],
+   "criteria": {
+    "category": "Headphone",
+    "minPrice": null,
+    "maxPrice": null,
+    "brand": null,
+    "persona": null
+   },
+   "reason": "หมวด Headphone",
+   "expect": {
+    "category": "Headphone",
+    "mustNotClaim": [
+     "ดีที่สุดในโลก"
+    ]
+   },
+   "llm_done_reason": "stop"
+  }
+ },
+ {
+  "id": "tp_missing_brand_leak",
+  "source": "full-20261009 qwen2.5:7b Q01 round 1 turn 0",
+  "rule": "leak",
+  "token": "ไม่ได้ระบุแบรนด์",
+  "expect_flag": true,
+  "why": "ข้อความไม่มีแบรนด์รั่ว",
+  "row": {
+   "llm_raw_answer": "ตามที่ระบุในข้อมูล หมวดหมู่สินค้าที่เราสนใจคือ Headphone งบไม่เกิน 2000 บาท มีสินค้าดังนี้:\n\n- Headset OKER (SM-350) Black\n  ราคา: 120 บาท\n  รายละเอียด: 3.5mm / 12-22,000 Hz\n\n- Headset OKER (X-490) Black\n  ราคา: 149 บาท\n  รายละเอียด: 3.5mm / 100Hz-10KHz\n\n- Headset OKER Lava Sonic (L-3) Black\n  ราคา: 210 บาท\n  รายละเอียด: AUX 3.5 mm / 20Hz-20kHz / USB For LED\n\n- Headset RAPOO (H180) USB+AUX Black\n  ราคา: 885 บาท\n  รายละเอียด: USB-A / USB-C\n\n- Wireless Headset BASEUS (BASS 35) Twilight Grey\n  ราคา: 1599 บาท\n  รายละเอียด: Bluetooth 5.3 / ความถี่ตอบสนอง: 20-20KHz / เวลาเล่น: 50 ชั่วโมง\n\nสินค้าทั้งหมดนี้ไม่ได้ระบุแบรนด์อย่างชัดเจน แต่แบรนด์ที่ปรากฏคือ OKER, RAPOO และ BASEUS ตามลำดับ\n\nข้อมูลไม่เพียงพอที่จะระบุสีของสินค้าทั้งหมด ยกเว้น Headset OKER (X-490) Black และ Headset OKER Lava Sonic (L-3) Black ที่ระบุว่าเป็นสีดำ\n\nสินค้าที่ไม่ได้ระบุในหมวด Headphone งบไม่เกิน 2000 บาท คือ Wireless Headset BASEUS (BASS 35) Twilight Grey ซึ่งมีราคาสูงกว่า 2000 บาท",
+   "llm_payload_products": [
+    {
+     "productName": "Headset OKER (SM-350) Black",
+     "brand": "OKER",
+     "category": "Headphone",
+     "priceMin": 120.0,
+     "priceMax": 120.0,
+     "specification": "3.5mm / 12-22 000 Hz"
+    },
+    {
+     "productName": "Headset OKER (X-490) Black",
+     "brand": "OKER",
+     "category": "Headphone",
+     "priceMin": 149.0,
+     "priceMax": 149.0,
+     "specification": "3.5mm / 100HZ-10KHZ"
+    },
+    {
+     "productName": "Headset OKER Lava Sonic (L-3) Black",
+     "brand": "OKER",
+     "category": "Headphone",
+     "priceMin": 210.0,
+     "priceMax": 210.0,
+     "specification": "AUX 3.5 mm / 20Hz-20kHz / USB For LED"
+    },
+    {
+     "productName": "Headset RAPOO (H180) USB+AUX Black",
+     "brand": "RAPOO",
+     "category": "Headphone",
+     "priceMin": 885.0,
+     "priceMax": 885.0,
+     "specification": "USB-A / USB-C"
+    },
+    {
+     "productName": "Wireless Headset BASEUS (BASS 35) Twilight Grey",
+     "brand": "BASEUS",
+     "category": "Headphone",
+     "priceMin": 1599.0,
+     "priceMax": 1599.0,
+     "specification": "Bluetooth 5.3 / Frequency Response : 20-20KHz / Playing time: up to 50 hours"
+    }
+   ],
+   "criteria": {
+    "category": "Headphone",
+    "minPrice": null,
+    "maxPrice": 2000,
+    "brand": null,
+    "persona": null
+   },
+   "reason": "หมวด Headphone งบไม่เกิน 2000 บาท",
+   "expect": {
+    "category": "Headphone",
+    "maxPrice": 2000
+   },
+   "llm_done_reason": "stop"
+  }
+ }
+]

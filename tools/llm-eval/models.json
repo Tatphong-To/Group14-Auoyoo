@@ -1,0 +1,7 @@
+{
+  "_comment": "รายการโมเดลที่เทียบ — เพิ่มรุ่นได้โดยเพิ่ม object ในรายการนี้ ไม่ต้องแก้โค้ด harness (ต้องมีใน `ollama list` ก่อน)",
+  "models": [
+    {"label": "A", "name": "qwen2.5:7b", "think": false},
+    {"label": "B", "name": "qwen3.5:9b", "think": false}
+  ]
+}

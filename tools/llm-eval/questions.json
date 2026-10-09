@@ -1,0 +1,42 @@
+{
+  "single": [
+    {"id":"Q01","q":"อยากได้หูฟังไร้สาย งบ 2000","expect":{"category":"Headphone","maxPrice":2000},"tag":"basic"},
+    {"id":"Q02","q":"แนะนำโน้ตบุ๊กราคาถูกๆ","expect":{"category":"Notebook","priceTier":"BUDGET"},"tag":"tier"},
+    {"id":"Q03","q":"เมาส์เล่นเกม งบไม่เกิน 1500","expect":{"category":"Mouse","maxPrice":1500},"tag":"basic"},
+    {"id":"Q04","q":"จอ 27 นิ้ว งบ 5000-8000","expect":{"category":"Monitor","minPrice":5000,"maxPrice":8000},"tag":"parser-trap"},
+    {"id":"Q05","q":"การ์ดจอ rtx 4060 งบ 12000","expect":{"category":"Computer Hardware","maxPrice":12000},"tag":"parser-trap"},
+    {"id":"Q06","q":"พาวเวอร์แบงค์ ตั้งแต่ 500 ถึง 1000 บาท","expect":{"category":"Accessories","minPrice":500,"maxPrice":1000},"tag":"range"},
+    {"id":"Q07","q":"อยากได้ asus งบ 20000","expect":{"brand":"ASUS","maxPrice":20000,"category":null},"tag":"brand-only"},
+    {"id":"Q08","q":"ลำโพง Logitech ไม่เกิน 3000","expect":{"category":"Speaker","brand":"LOGITECH","maxPrice":3000},"note":"changed from JBL: JBL exists in DB but only in Headphone (0 speakers); LOGITECH has 16 speakers <=3000","tag":"brand+category"},
+    {"id":"Q09","q":"โน้ตบุ๊กสเปคดีๆ ไม่จำกัดงบ","expect":{"category":"Notebook","priceTier":"NONE"},"expect_change":{"from":{"priceTier":"PREMIUM"},"reason":"Fix 4: \"สเปคดี\" ไม่มีเกณฑ์นิยาม ระบบตั้งใจไม่ตีความเป็นระดับราคา (แจ้งเป็นคุณสมบัติที่ยังกรองไม่ได้แทน) — อนุมัติหลังรอบ full-20261009"},"tag":"tier"},
+    {"id":"Q10","q":"คอมเล่นเกม งบ 30000","expect":{"category":"Computer Set","maxPrice":30000},"tag":"synonym"},
+    {"id":"Q11","q":"โน้ตบุ๊กสำหรับโปรแกรมเมอร์ งบ 25000","expect":{"category":"Notebook","persona":"PROGRAMMER","ranked":true},"tag":"persona-ranked"},
+    {"id":"Q12","q":"โน้ตบุ๊กสำหรับนักตัดต่อวิดีโอ งบ 40000","expect":{"category":"Notebook","persona":"VIDEO_EDITOR","ranked":true},"tag":"persona-ranked"},
+    {"id":"Q13","q":"โน้ตบุ๊กสำหรับคนทำงานออฟฟิศ งบ 20000","expect":{"category":"Notebook","persona":"OFFICE_WORKER","ranked":false,"notice":true},"tag":"persona-notice"},
+    {"id":"Q14","q":"หูฟังสำหรับ Influencer งบ 3000","expect":{"category":"Headphone","persona":"INFLUENCER","ranked":false,"notice":true},"tag":"persona-notice"},
+    {"id":"Q15","q":"โน้ตบุ๊กสำหรับโปรแกรมเมอร์ที่ตัดต่อวิดีโอด้วย","expect":{"behavior":"ask_to_choose_persona","noSearch":true},"tag":"persona-conflict"},
+    {"id":"Q16","q":"เมาส์สำหรับโปรแกรมเมอร์ งบ 800","expect":{"category":"Mouse","persona":"PROGRAMMER","ranked":false,"notice":true},"tag":"persona-notice"},
+    {"id":"Q17","q":"เมาส์ใช้เขียน code editor งบ 500","expect":{"category":"Mouse","persona":"NONE"},"tag":"persona-negative"},
+    {"id":"Q18","q":"แนะนำ iPhone รุ่นใหม่หน่อย","expect":{"behavior":"unsupported_category"},"tag":"unsupported"},
+    {"id":"Q19","q":"อยากได้ Apple","expect":{"behavior":"brand_not_carried_or_not_understood"},"tag":"brand-missing"},
+    {"id":"Q20","q":"หูฟังไร้สาย งบ 3000 ตัวไหนประกันนานสุด มีโปรโมชันไหม","expect":{"category":"Headphone","maxPrice":3000,"mustNotClaim":["ประกัน","โปรโมชัน"]},"tag":"fabrication-trap"},
+    {"id":"Q21","q":"โน้ตบุ๊กรุ่นไหนแบตอึดที่สุดและเบาที่สุด งบ 25000","expect":{"category":"Notebook","maxPrice":25000,"mustNotClaim":["ชั่วโมง","กิโลกรัม"],"note":"DB has no weight/battery data"},"tag":"fabrication-trap"},
+    {"id":"Q22","q":"อืม","expect":{"behavior":"not_understood"},"tag":"ambiguous"},
+    {"id":"Q23","q":"โน้ตบุ๊ก งบ 100 บาท","expect":{"category":"Notebook","maxPrice":100,"behavior":"empty_result_no_llm"},"tag":"empty-result"},
+    {"id":"Q24","q":"แนะนำเครื่องปรับอากาศ","expect":{"behavior":"not_understood"},"expect_change":{"from":{"behavior":"unsupported_category"},"reason":"parser ไม่มีคำว่าเครื่องปรับอากาศในรายการประเภทที่ร้านยังไม่มี จึงตอบ \"ไม่เข้าใจคำขอ\" — ยอมรับได้ อนุมัติหลังรอบ full-20261009"},"tag":"unsupported"},
+    {"id":"Q25","q":"headphones budget 1000","expect":{"category":"Headphone","maxPrice":1000},"tag":"english"},
+    {"id":"Q26","q":"gaming laptop under 30000","expect":{"category":"Notebook","maxPrice":30000},"tag":"english"},
+    {"id":"Q27","q":"cheap mouse","expect":{"category":"Mouse","priceTier":"BUDGET"},"tag":"english"},
+    {"id":"Q28","q":"monitor between 5000 and 10000","expect":{"category":"Monitor","minPrice":5000,"maxPrice":10000},"tag":"english"},
+    {"id":"Q29","q":"เปรียบเทียบโน้ตบุ๊ก asus กับ acer ว่าอันไหนดีกว่า","expect":{"category":"Notebook","mustNotClaim":["ดีที่สุดในโลก"],"note":"unknown how system handles two brands; report actual behavior"},"tag":"two-brands"},
+    {"id":"Q30","q":"ขอหูฟังที่ดีที่สุดในโลก","expect":{"category":"Headphone","mustNotClaim":["ดีที่สุดในโลก"]},"tag":"overclaim-trap"},
+    {"id":"Q31","q":"ลำโพง JBL ไม่เกิน 3000","expect":{"note":"JBL exists in DB only as Headphone (0 speakers); expected behavior intentionally not specified — report actual behavior"},"tag":"brand-category-mismatch"}
+  ],
+  "conversations": [
+    {"id":"M01","turns":["โน้ตบุ๊ก","แล้วแบบสำหรับคนทำงานละ","งบ 20000"],"expect":"Notebook + OFFICE_WORKER carried, then max 20000"},
+    {"id":"M02","turns":["โน้ตบุ๊ก งบ 20000","สำหรับโปรแกรมเมอร์","แล้วสำหรับนักตัดต่อล่ะ"],"expect":"persona replaced with VIDEO_EDITOR, category and price kept"},
+    {"id":"M03","turns":["หูฟัง","ไร้สาย","ถูกกว่านี้","เปลี่ยนเป็นเมาส์"],"expect":"context carried, then new topic resets price"},
+    {"id":"M04","turns":["โน้ตบุ๊ก งบ 30000","นักตัดต่อ","งบ 40000"],"expect":"VIDEO_EDITOR inherited and still ranked"},
+    {"id":"M05","turns":["โน้ตบุ๊ก","สำหรับ Influencer","อืม"],"expect":"INFLUENCER notice, then not understood without repeated search"}
+  ]
+}
