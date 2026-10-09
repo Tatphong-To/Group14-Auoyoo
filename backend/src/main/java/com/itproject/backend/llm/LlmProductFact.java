@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.itproject.backend.dto.ProductResponse;
 
 import java.math.BigDecimal;
+import java.util.regex.Pattern;
 
 /**
  * ข้อมูลสินค้าแบบย่อ เฉพาะฟิลด์ที่จำเป็นสำหรับให้ LLM เรียบเรียงคำอธิบาย — ไม่ใช้ entity/ProductResponse เต็มรูปแบบ
@@ -18,10 +19,23 @@ public record LlmProductFact(
         BigDecimal priceMax,
         String specification
 ) {
+    // "Office 2024 + MS 365 Basic (1Y)" — (1Y) คืออายุสมาชิก Microsoft 365 แต่ LLM อ่านเป็น "รับประกัน 1 ปี" (พบในรอบเทียบโมเดล)
+    // พบใน DB 5 รูปแบบ ทั้งหมดเป็นโน้ตบุ๊ก: "MS 365 Basic (1Y)", "MS365 Basic (1Y)", "MS 365 (1Y)", "MS Basic (1Y)"
+    private static final Pattern MS_SUBSCRIPTION_YEARS =
+            Pattern.compile("(?i)(\\bMS(?![a-z])\\s*(?:365)?[^/|()]{0,20}?)\\s*\\((\\d+)\\s*Y\\)"); // "MSI ... (2Y)" ไม่ใช่
+
     public static LlmProductFact from(ProductResponse p) {
         // "Unknown" = scraper ไม่รู้แบรนด์ ไม่ใช่ชื่อแบรนด์ — ไม่ส่งเข้า prompt ไม่งั้น LLM เขียน "แบรนด์ Unknown"
         String brand = BrandDictionary.isRealBrand(p.getBrand()) ? p.getBrand() : null;
         return new LlmProductFact(p.getProductName(), brand, p.getCategory(),
-                p.getPriceMin(), p.getPriceMax(), p.getSpecification());
+                p.getPriceMin(), p.getPriceMax(), clarifySubscriptionTerms(p.getSpecification()));
+    }
+
+    /** "(1Y)" หลัง MS 365 -> "(สมาชิก 1 ปี)" — แก้เฉพาะข้อความที่ส่งให้ LLM หน้าเว็บยังแสดงสเปกเดิม */
+    static String clarifySubscriptionTerms(String specification) {
+        if (specification == null) {
+            return null;
+        }
+        return MS_SUBSCRIPTION_YEARS.matcher(specification).replaceAll("$1 (สมาชิก $2 ปี)");
     }
 }

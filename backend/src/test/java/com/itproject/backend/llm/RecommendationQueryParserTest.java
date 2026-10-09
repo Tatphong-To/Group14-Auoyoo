@@ -699,6 +699,51 @@ class RecommendationQueryParserTest {
         assertThat(result.maxPrice()).isNull();
     }
 
+    // ---- หลายแบรนด์ในข้อความเดียว ----
+
+    // เดิมเลือก ACER (ตัวแรกตามลำดับตัวอักษร) เงียบ ๆ แล้ว ASUS หายไป
+    @Test
+    void twoCatalogBrands_areReportedAsConflict_withoutPickingOne() {
+        when(productRepository.findAllDistinctBrands()).thenReturn(List.of("ACER", "ASUS", "HP", "Lenovo"));
+
+        RecommendationQueryParser.ParsedQuery result = parser.parse("เปรียบเทียบโน้ตบุ๊ก asus กับ acer ว่าอันไหนดีกว่า");
+
+        assertThat(result.brand()).isNull();
+        assertThat(result.conflictingBrands()).containsExactly("ACER", "ASUS");
+        assertThat(result.unknownBrand()).isNull();
+        assertThat(result.category()).isEqualTo("Notebook");
+    }
+
+    @Test
+    void singleBrand_isStillUsedAsFilter() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("อยากได้ asus งบ 20000");
+
+        assertThat(result.brand()).isEqualTo("ASUS");
+        assertThat(result.conflictingBrands()).isEmpty();
+    }
+
+    // แบรนด์เดียวกันที่ DB เก็บต่างตัวพิมพ์ ("Why"/"WHY") หรือพิมพ์ซ้ำ ไม่นับเป็นหลายแบรนด์
+    @Test
+    void sameBrandInDifferentCase_isOneBrand() {
+        when(productRepository.findAllDistinctBrands()).thenReturn(List.of("ASUS", "Why", "WHY"));
+
+        RecommendationQueryParser.ParsedQuery result = parser.parse("หูฟัง why ของ WHY");
+
+        assertThat(result.brand()).isEqualTo("Why");
+        assertThat(result.conflictingBrands()).isEmpty();
+    }
+
+    // ชื่อแบรนด์ที่อยู่ข้างในชื่อแบรนด์อื่นที่ยาวกว่า ไม่นับซ้ำ
+    @Test
+    void brandInsideLongerBrandName_isNotAConflict() {
+        when(productRepository.findAllDistinctBrands()).thenReturn(List.of("ASUS", "ASUS ROG"));
+
+        RecommendationQueryParser.ParsedQuery result = parser.parse("โน้ตบุ๊ก asus rog");
+
+        assertThat(result.brand()).isEqualTo("ASUS ROG");
+        assertThat(result.conflictingBrands()).isEmpty();
+    }
+
     // ---- ข้อความถามต่อ: คุณสมบัติที่ยังกรองไม่ได้ / ขอราคาเทียบกับผลก่อนหน้า ----
 
     // ข้อความจริงที่เจอปัญหา — parser ต้องได้งบ 2000 ไม่มีหมวด (หมวดมาจาก context ใน RecommendationContextResolver)

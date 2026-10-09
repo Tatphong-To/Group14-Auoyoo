@@ -108,6 +108,11 @@ public class RecommendationService {
             return new RecommendationResponse(false, null,
                     "ข้อความนี้มีหลายการใช้งาน (" + names + ") ต้องการให้แนะนำสำหรับแบบไหนเป็นหลักครับ", null, List.of());
         }
+        // หลายแบรนด์ในข้อความเดียว ("asus กับ acer") -> ถามว่าแบรนด์ไหนหลัก เหมือนหลาย persona (เดิมเลือกแบรนด์แรกเงียบ ๆ)
+        if (!parsed.conflictingBrands().isEmpty()) {
+            return new RecommendationResponse(false, null, "ข้อความนี้มีหลายแบรนด์ ("
+                    + String.join(", ", parsed.conflictingBrands()) + ") ต้องการให้แนะนำแบรนด์ไหนเป็นหลักครับ", null, List.of());
+        }
         // ข้อความต้องมีอะไรให้ทำเอง — ขอคุณสมบัติที่ยังกรองไม่ได้ หรือบอก persona ("แล้วสำหรับคนทำงานล่ะ") ก็นับ
         // (ค้นต่อจาก context เดิม หรือถามประเภทสินค้าข้างล่างถ้าไม่มี context) แต่ "สวัสดี" ไม่นับ
         // ไม่งั้นทุกข้อความที่ไม่เข้าใจจะได้ผลค้นชุดเดิมซ้ำแทนที่จะบอกว่าไม่เข้าใจ
@@ -156,6 +161,12 @@ public class RecommendationService {
         if (parsed.unknownBrand() != null) {
             notices.add("ไม่พบแบรนด์ " + parsed.unknownBrand() + " ในระบบ จึงแสดงสินค้าแบรนด์อื่นให้แทน");
         }
+        if (candidates.isEmpty()) {
+            String mismatch = buildBrandCategoryMismatchNotice(parsed);
+            if (mismatch != null) {
+                notices.add(mismatch);
+            }
+        }
         String tierNotice = buildPriceTierNotice(parsed);
         if (tierNotice != null) {
             notices.add(tierNotice);
@@ -200,6 +211,23 @@ public class RecommendationService {
                     dropped.size(), criteria.category(), dropped);
         }
         return kept;
+    }
+
+    /**
+     * ไม่พบสินค้าเพราะแบรนด์นี้ไม่มีสินค้าในหมวดนี้เลย (ไม่ใช่แค่ไม่อยู่ในงบ) -> บอกตรง ๆ และบอกว่ามีในหมวดไหน
+     * ไม่เปลี่ยนหมวดให้เอง ผลยังเป็น "ไม่พบ" ตามเดิม — ตัวอย่าง: "ลำโพง JBL" แต่ JBL ในร้านมีแค่หูฟัง
+     */
+    private String buildBrandCategoryMismatchNotice(RecommendationQueryParser.ParsedQuery parsed) {
+        if (parsed.brand() == null || parsed.category() == null) {
+            return null;
+        }
+        List<String> parts = Arrays.stream(parsed.category().split(",")).map(String::trim).toList();
+        List<String> brandCategories = productRepository.findRecommendableCategoriesByBrand(parsed.brand());
+        if (brandCategories.stream().anyMatch(parts::contains)) {
+            return null; // มีสินค้าในหมวดนี้ แค่ไม่ผ่านเงื่อนไขอื่น (เช่น งบ) — ใช้ข้อความ "ไม่พบ" ปกติ
+        }
+        String notice = "แบรนด์ " + parsed.brand() + " ไม่มีสินค้าในหมวด " + parsed.category();
+        return brandCategories.isEmpty() ? notice : notice + " (มีในหมวด: " + String.join(", ", brandCategories) + ")";
     }
 
     private static String buildContextNotice(RecommendationQueryParser.ParsedQuery parsed) {

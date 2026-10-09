@@ -238,6 +238,14 @@ class ParseRule(unittest.TestCase):
                        reason="หมวด Notebook", notice="ตอนนี้ยังไม่มีเกณฑ์จัดอันดับสำหรับคนทำงานในหมวด Notebook")
         self.assertEqual([], s.parse_check({"persona": "OFFICE_WORKER", "ranked": False, "notice": True}, row))
 
+    def test_notice_contains(self):
+        row = self.row(understood=False, product_count=0, llm_called=False,
+                       notice="ข้อความนี้มีหลายแบรนด์ (ACER, ASUS) ต้องการให้แนะนำแบรนด์ไหนเป็นหลักครับ")
+        expect = {"noSearch": True, "noticeContains": "ข้อความนี้มีหลายแบรนด์ (ACER, ASUS)"}
+        self.assertEqual([], s.parse_check(expect, row))
+        row["notice"] = None
+        self.assertEqual(1, len(s.parse_check(expect, row)))
+
     def test_conversation_expect_string_is_skipped(self):
         self.assertEqual([], s.parse_check("free text", self.row()))
 

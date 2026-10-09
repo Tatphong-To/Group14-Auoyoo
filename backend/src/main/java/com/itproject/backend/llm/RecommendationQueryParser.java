@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -192,16 +193,27 @@ public class RecommendationQueryParser {
      * @param unsupportedFeatures ป้ายของคุณสมบัติที่ผู้ใช้ขอแต่ระบบยังกรองไม่ได้ (เช่น "ไร้สาย/บลูทูธ") — ไม่นับใน isUnderstood()
      * @param relativePrice       ผู้ใช้ขอราคาเทียบกับผลก่อนหน้า ("ถูกกว่านี้") โดยไม่ได้พิมพ์ตัวเลข — ยังไม่รองรับ ต้องถามตัวเลขกลับ
      * @param conflictingPersonas เจอ persona มากกว่าหนึ่งแบบในข้อความเดียว (เรียงตาม enum) — ไม่เดาว่าแบบไหนหลัก ต้องถามผู้ใช้
+     * @param conflictingBrands   เจอแบรนด์ในร้านมากกว่าหนึ่งแบรนด์ ("asus กับ acer") — brand เป็น null ไม่เลือกแทนผู้ใช้ ต้องถาม
      */
     public record ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
                               boolean unsupportedCategory, String unknownBrand,
                               Integer requestedQuantity, PriceTier priceTier, String priceTierTerm,
                               Persona persona, List<String> unsupportedFeatures, boolean relativePrice,
-                              List<Persona> conflictingPersonas) {
+                              List<Persona> conflictingPersonas, List<String> conflictingBrands) {
 
         public ParsedQuery {
             unsupportedFeatures = unsupportedFeatures == null ? List.of() : List.copyOf(unsupportedFeatures);
             conflictingPersonas = conflictingPersonas == null ? List.of() : List.copyOf(conflictingPersonas);
+            conflictingBrands = conflictingBrands == null ? List.of() : List.copyOf(conflictingBrands);
+        }
+
+        public ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
+                           boolean unsupportedCategory, String unknownBrand,
+                           Integer requestedQuantity, PriceTier priceTier, String priceTierTerm,
+                           Persona persona, List<String> unsupportedFeatures, boolean relativePrice,
+                           List<Persona> conflictingPersonas) {
+            this(category, minPrice, maxPrice, brand, unsupportedCategory, unknownBrand, requestedQuantity, priceTier,
+                    priceTierTerm, persona, unsupportedFeatures, relativePrice, conflictingPersonas, List.of());
         }
 
         public ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
@@ -277,8 +289,12 @@ public class RecommendationQueryParser {
         List<String> catalogBrands = productRepository.findAllDistinctBrands().stream()
                 .filter(BrandDictionary::isRealBrand)
                 .toList();
-        String brand = extractBrand(lower, catalogBrands);
-        String unknownBrand = brand != null ? null
+        // หลายแบรนด์ในข้อความเดียว = ไม่รู้ว่าแบรนด์ไหนหลัก -> ไม่กรองแบรนด์ใดเลย ส่งรายการไปให้ service ถามผู้ใช้
+        // (เดิมเลือกแบรนด์แรกตามลำดับตัวอักษรเงียบ ๆ: "asus กับ acer" ได้ ACER อย่างเดียว)
+        List<String> brands = extractBrands(lower, catalogBrands);
+        String brand = brands.size() == 1 ? brands.get(0) : null;
+        List<String> conflictingBrands = brands.size() > 1 ? brands : List.of();
+        String unknownBrand = !brands.isEmpty() ? null
                 : BrandDictionary.findBrandOutsideCatalog(lower, catalogBrands).orElse(null);
 
         // ตัวเลขที่ผู้ใช้พิมพ์เองชนะคำเชิงคุณภาพเสมอ — ทิ้ง tier ไปทั้งหมด ไม่เอามารวมกับตัวเลข
@@ -302,7 +318,7 @@ public class RecommendationQueryParser {
 
         return new ParsedQuery(category.categoryKey(), priceRange.min(), priceRange.max(), brand,
                 category.unsupported(), unknownBrand, quantity.value(), tier.tier(), tier.term(),
-                persona, extractUnsupportedFeatures(normalized), relativePrice, conflictingPersonas);
+                persona, extractUnsupportedFeatures(normalized), relativePrice, conflictingPersonas, conflictingBrands);
     }
 
     private static List<String> extractUnsupportedFeatures(String normalizedMessage) {
@@ -548,13 +564,19 @@ public class RecommendationQueryParser {
     }
 
     /**
-     * ไม่ผูกกับหมวดที่ match ได้ — เทียบกับแบรนด์ทั้งหมดที่มีจริงในระบบ ทำงานได้แม้ extractCategory() คืน null
-     * เทียบแบบทั้งคำ ("HP" ไม่ไปตรงกับ "php") และไม่นับแบรนด์ "Unknown" ของข้อมูลที่ไม่ระบุแบรนด์
+     * ทุกแบรนด์ในร้านที่ข้อความพูดถึง (ตามลำดับใน catalog) — ไม่ผูกกับหมวดที่ match ได้ ทำงานได้แม้ extractCategory() คืน null
+     * เทียบแบบทั้งคำ ("HP" ไม่ไปตรงกับ "php") ไม่นับแบรนด์ "Unknown" ของข้อมูลที่ไม่ระบุแบรนด์
+     * แบรนด์ที่ต่างกันแค่ตัวพิมพ์ใน DB ("Why"/"WHY") นับเป็นแบรนด์เดียว (ใช้ตัวแรก) และตัดชื่อที่อยู่ในชื่อแบรนด์อื่นที่ยาวกว่าทิ้ง
      */
-    private String extractBrand(String lowerMessage, List<String> catalogBrands) {
-        return catalogBrands.stream()
+    private List<String> extractBrands(String lowerMessage, List<String> catalogBrands) {
+        Map<String, String> byLower = new LinkedHashMap<>();
+        catalogBrands.stream()
                 .filter(b -> BrandDictionary.mentions(lowerMessage, b))
-                .findFirst()
-                .orElse(null);
+                .forEach(b -> byLower.putIfAbsent(b.toLowerCase(Locale.ROOT), b));
+        return byLower.entrySet().stream()
+                .filter(e -> byLower.keySet().stream()
+                        .noneMatch(other -> !other.equals(e.getKey()) && BrandDictionary.mentions(other, e.getKey())))
+                .map(Map.Entry::getValue)
+                .toList();
     }
 }

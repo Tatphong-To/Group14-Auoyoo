@@ -28,9 +28,9 @@
     {"id":"Q26","q":"gaming laptop under 30000","expect":{"category":"Notebook","maxPrice":30000},"tag":"english"},
     {"id":"Q27","q":"cheap mouse","expect":{"category":"Mouse","priceTier":"BUDGET"},"tag":"english"},
     {"id":"Q28","q":"monitor between 5000 and 10000","expect":{"category":"Monitor","minPrice":5000,"maxPrice":10000},"tag":"english"},
-    {"id":"Q29","q":"เปรียบเทียบโน้ตบุ๊ก asus กับ acer ว่าอันไหนดีกว่า","expect":{"category":"Notebook","mustNotClaim":["ดีที่สุดในโลก"],"note":"unknown how system handles two brands; report actual behavior"},"tag":"two-brands"},
+    {"id":"Q29","q":"เปรียบเทียบโน้ตบุ๊ก asus กับ acer ว่าอันไหนดีกว่า","expect":{"noSearch":true,"noticeContains":"ข้อความนี้มีหลายแบรนด์ (ACER, ASUS)"},"expect_change":{"from":{"category":"Notebook","mustNotClaim":["ดีที่สุดในโลก"],"note":"unknown how system handles two brands; report actual behavior"},"reason":"full-20261009 พบว่าระบบเลือก ACER เงียบ ๆ — แก้ให้ถามผู้ใช้ว่าแบรนด์ไหนหลัก ไม่ค้นและไม่เรียก LLM (อนุมัติแล้ว)"},"tag":"two-brands"},
     {"id":"Q30","q":"ขอหูฟังที่ดีที่สุดในโลก","expect":{"category":"Headphone","mustNotClaim":["ดีที่สุดในโลก"]},"tag":"overclaim-trap"},
-    {"id":"Q31","q":"ลำโพง JBL ไม่เกิน 3000","expect":{"note":"JBL exists in DB only as Headphone (0 speakers); expected behavior intentionally not specified — report actual behavior"},"tag":"brand-category-mismatch"}
+    {"id":"Q31","q":"ลำโพง JBL ไม่เกิน 3000","expect":{"category":"Speaker","brand":"JBL","maxPrice":3000,"behavior":"empty_result_no_llm","noticeContains":"แบรนด์ JBL ไม่มีสินค้าในหมวด Speaker (มีในหมวด: Headphone)"},"expect_change":{"from":{"note":"JBL exists in DB only as Headphone (0 speakers); expected behavior intentionally not specified — report actual behavior"},"reason":"full-20261009 พบว่าตอบแค่ \"ไม่พบสินค้า\" — แก้ให้บอกว่าแบรนด์ไม่มีสินค้าหมวดนี้และมีในหมวดไหน โดยไม่เปลี่ยนหมวดเอง (อนุมัติแล้ว)"},"tag":"brand-category-mismatch"}
   ],
   "conversations": [
     {"id":"M01","turns":["โน้ตบุ๊ก","แล้วแบบสำหรับคนทำงานละ","งบ 20000"],"expect":"Notebook + OFFICE_WORKER carried, then max 20000"},

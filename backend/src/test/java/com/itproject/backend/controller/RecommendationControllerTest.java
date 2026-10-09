@@ -202,6 +202,36 @@ class RecommendationControllerTest {
         assertThat(message).contains("ตอนนี้ยังไม่มีเกณฑ์จัดอันดับสำหรับคนทำงานในหมวด Notebook จึงเรียงตามลำดับปกติ");
     }
 
+    // รอบเทียบโมเดล Q29: เดิมกรองแค่ ACER เงียบ ๆ
+    @Test
+    void query_twoBrands_asksWhichBrand() throws Exception {
+        mvc.perform(post("/api/recommend/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"เปรียบเทียบโน้ตบุ๊ก asus กับ acer ว่าอันไหนดีกว่า\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.understood").value(false))
+                .andExpect(jsonPath("$.message").value("ข้อความนี้มีหลายแบรนด์ (ACER, ASUS) ต้องการให้แนะนำแบรนด์ไหนเป็นหลักครับ"))
+                .andExpect(jsonPath("$.products").isEmpty());
+        org.mockito.Mockito.verifyNoInteractions(ollamaClient);
+    }
+
+    // รอบเทียบโมเดล Q31: JBL ในร้านมีแค่หูฟัง — ต้องบอกเหตุผล ไม่ใช่แค่ "ไม่พบ"
+    @Test
+    void query_brandWithoutThatCategory_explainsWhereTheBrandIs() throws Exception {
+        assumeThat(productRepository.findRecommendableCategoriesByBrand("JBL"))
+                .as("ข้อมูลจริง: JBL มีเฉพาะหูฟัง").containsExactly("Headphone");
+
+        mvc.perform(post("/api/recommend/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"ลำโพง JBL ไม่เกิน 3000\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.understood").value(true))
+                .andExpect(jsonPath("$.products").isEmpty())
+                .andExpect(jsonPath("$.criteria.category").value("Speaker"))
+                .andExpect(jsonPath("$.message").value("แบรนด์ JBL ไม่มีสินค้าในหมวด Speaker (มีในหมวด: Headphone)"));
+        org.mockito.Mockito.verifyNoInteractions(ollamaClient);
+    }
+
     @Test
     void query_forgedContextPersona_isIgnored() throws Exception {
         mvc.perform(post("/api/recommend/query")

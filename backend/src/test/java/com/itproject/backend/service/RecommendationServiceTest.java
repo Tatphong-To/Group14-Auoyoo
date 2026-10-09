@@ -767,6 +767,73 @@ class RecommendationServiceTest {
         verifyNoInteractions(productService, narrationService);
     }
 
+    // ---- หลายแบรนด์ / แบรนด์ไม่มีสินค้าในหมวดที่ขอ ----
+
+    @Test
+    void multipleBrands_askToChoose_withoutSearching() {
+        when(queryParser.parse("เปรียบเทียบโน้ตบุ๊ก asus กับ acer")).thenReturn(new RecommendationQueryParser.ParsedQuery(
+                "Notebook", null, null, null, false, null, null, RecommendationQueryParser.PriceTier.NONE, null,
+                RecommendationQueryParser.Persona.NONE, List.of(), false, List.of(), List.of("ACER", "ASUS")));
+
+        RecommendationResponse res = service.query("เปรียบเทียบโน้ตบุ๊ก asus กับ acer", context("Notebook", "30000", null));
+
+        assertThat(res.isUnderstood()).isFalse();
+        assertThat(res.getMessage()).isEqualTo("ข้อความนี้มีหลายแบรนด์ (ACER, ASUS) ต้องการให้แนะนำแบรนด์ไหนเป็นหลักครับ");
+        assertThat(res.getCriteria()).isNull(); // หน้าแชทเก็บ context เดิมไว้ ผู้ใช้ตอบ "asus" ต่อได้
+        verifyNoInteractions(productService, narrationService);
+    }
+
+    private static RecommendationQueryParser.ParsedQuery brandQuery(String category, String brand, String maxPrice) {
+        return new RecommendationQueryParser.ParsedQuery(category, null, maxPrice == null ? null : new BigDecimal(maxPrice),
+                brand, false, null);
+    }
+
+    @Test
+    void brandWithoutProductsInCategory_saysWhereTheBrandIs_andDoesNotSwitchCategory() {
+        when(queryParser.parse("ลำโพง JBL ไม่เกิน 3000")).thenReturn(brandQuery("Speaker", "JBL", "3000"));
+        stubPool(List.of());
+        when(productRepository.findRecommendableCategoriesByBrand("JBL")).thenReturn(List.of("Headphone"));
+
+        RecommendationResponse res = service.query("ลำโพง JBL ไม่เกิน 3000");
+
+        assertThat(res.getProducts()).isEmpty();
+        assertThat(res.getNarration()).isEqualTo(RecommendationService.NO_MATCH_NARRATION);
+        assertThat(res.getMessage()).isEqualTo("แบรนด์ JBL ไม่มีสินค้าในหมวด Speaker (มีในหมวด: Headphone)");
+        assertThat(res.getCriteria().category()).isEqualTo("Speaker"); // ไม่เปลี่ยนไปหมวดหูฟังเอง
+        verifyNoInteractions(narrationService);
+    }
+
+    @Test
+    void brandWithNoRecommendableProductsAnywhere_saysSoWithoutCategoryList() {
+        when(queryParser.parse("ลำโพง EGA")).thenReturn(brandQuery("Speaker", "EGA", null));
+        stubPool(List.of());
+        when(productRepository.findRecommendableCategoriesByBrand("EGA")).thenReturn(List.of());
+
+        assertThat(service.query("ลำโพง EGA").getMessage()).isEqualTo("แบรนด์ EGA ไม่มีสินค้าในหมวด Speaker");
+    }
+
+    // แบรนด์มีสินค้าในหมวดนี้ แค่ไม่อยู่ในงบ -> ใช้ "ไม่พบ" ปกติ ไม่บอกว่าแบรนด์ไม่มีสินค้าหมวดนี้
+    @Test
+    void brandHasCategoryButNothingInBudget_noMismatchNotice() {
+        when(queryParser.parse("ลำโพง Logitech ไม่เกิน 100")).thenReturn(brandQuery("Speaker", "LOGITECH", "100"));
+        stubPool(List.of());
+        when(productRepository.findRecommendableCategoriesByBrand("LOGITECH")).thenReturn(List.of("Mouse", "Speaker"));
+
+        RecommendationResponse res = service.query("ลำโพง Logitech ไม่เกิน 100");
+
+        assertThat(res.getMessage()).isNull();
+        assertThat(res.getNarration()).isEqualTo(RecommendationService.NO_MATCH_NARRATION);
+    }
+
+    @Test
+    void multiKeyCategory_brandInAnyPart_isNotAMismatch() {
+        when(queryParser.parse("คอมเซ็ต asus")).thenReturn(brandQuery("Computer Set,Computer / PC", "ASUS", null));
+        stubPool(List.of());
+        when(productRepository.findRecommendableCategoriesByBrand("ASUS")).thenReturn(List.of("Computer / PC", "Notebook"));
+
+        assertThat(service.query("คอมเซ็ต asus").getMessage()).isNull();
+    }
+
     @Test
     void compareExplain_missingId_throwsThaiNotFound() {
         when(productService.compareProducts(List.of(2, 99999999))).thenReturn(List.of(

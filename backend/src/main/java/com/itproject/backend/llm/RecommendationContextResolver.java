@@ -80,7 +80,8 @@ public class RecommendationContextResolver {
 
         ParsedQuery merged = new ParsedQuery(category, min, max, brand, false, parsed.unknownBrand(),
                 parsed.requestedQuantity(), parsed.priceTier(), parsed.priceTierTerm(), persona,
-                parsed.unsupportedFeatures(), parsed.relativePrice(), parsed.conflictingPersonas());
+                parsed.unsupportedFeatures(), parsed.relativePrice(), parsed.conflictingPersonas(),
+                parsed.conflictingBrands());
         return new Resolved(merged, true);
     }
 

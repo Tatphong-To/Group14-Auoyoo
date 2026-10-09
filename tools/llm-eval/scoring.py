@@ -406,6 +406,8 @@ def parse_check(expect, row):
         mismatches.append("notice: expect persona no-ranking notice, got none")
     if expect.get("noSearch") and (row.get("product_count") or row.get("llm_called")):
         mismatches.append("noSearch: expect no products and no LLM call")
+    if expect.get("noticeContains") and expect["noticeContains"] not in notice:
+        mismatches.append(f'noticeContains: expect {expect["noticeContains"]!r}, got {notice!r}')
 
     behavior = expect.get("behavior")
     understood = row.get("understood")

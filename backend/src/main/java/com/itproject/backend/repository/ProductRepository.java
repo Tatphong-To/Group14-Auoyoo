@@ -43,6 +43,11 @@ public interface ProductRepository extends JpaRepository<Product, Integer>,
                                                    @Param("excludeIds") List<Integer> excludeIds,
                                                    Pageable pageable);
 
+    // ใช้สำหรับ AI recommend: แบรนด์ที่ผู้ใช้ขอไม่มีสินค้าในหมวดนั้นเลย -> บอกว่ามีในหมวดไหนแทน (เฉพาะสินค้าที่แนะนำได้)
+    @Query("SELECT DISTINCT p.category FROM Product p WHERE p.brand = :brand "
+           + "AND p.priceMin IS NOT NULL AND p.priceMax IS NOT NULL AND p.excludeFromRecommend = false ORDER BY p.category")
+    List<String> findRecommendableCategoriesByBrand(@Param("brand") String brand);
+
     // ใช้สำหรับ AI recommend โหมด auto (fallback ตอนไม่ login/ไม่มี favorite) — สินค้าใหม่ล่าสุดที่มีราคา
     @Query("SELECT p FROM Product p WHERE p.priceMin IS NOT NULL AND p.priceMax IS NOT NULL "
            + "AND p.excludeFromRecommend = false ORDER BY p.createdAt DESC")
