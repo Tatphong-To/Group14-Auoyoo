@@ -50,6 +50,8 @@ public class RecommendationService {
     private static final int PERSONA_POOL_SIZE = 1000;
     // หมวด (categoryKey) ที่มีสเปก RAM/การ์ดจอให้จัดลำดับตามอาชีพได้
     private static final Set<String> SPEC_CATEGORIES = Set.of("Notebook", "Computer Set,Computer / PC", "Computer Hardware");
+    // persona ที่มีเกณฑ์จัดลำดับจากข้อมูลจริง (RAM/การ์ดจอ) — คนทำงาน/influencer ยังไม่มีข้อมูลสเปคที่ใช้ได้ (น้ำหนัก/แบต/กล้อง ไม่มีใน DB)
+    private static final Set<Persona> RANKED_PERSONAS = Set.of(Persona.PROGRAMMER, Persona.VIDEO_EDITOR);
     private static final int VIDEO_EDITOR_MIN_GPU_TIER = 3;
     static final String NO_MATCH_NARRATION = "ไม่พบสินค้าตามเงื่อนไขที่ระบุ ลองขยายงบหรือเปลี่ยนแบรนด์/หมวดสินค้าดูครับ";
     static final String ASK_CATEGORY_MESSAGE =
@@ -99,9 +101,17 @@ public class RecommendationService {
         if (parsed.relativePrice()) {
             return new RecommendationResponse(false, null, RELATIVE_PRICE_MESSAGE, null, List.of());
         }
-        // ข้อความต้องมีอะไรให้ทำเอง — ขอคุณสมบัติที่ยังกรองไม่ได้ก็นับ (ค้นต่อจากเดิมแล้วแจ้งข้อจำกัด) แต่ "สวัสดี" ไม่นับ
+        // หลาย persona ในข้อความเดียว -> ถามว่าแบบไหนหลัก ไม่เดาเอง (ไม่ส่ง criteria กลับ หน้าแชทจึงเก็บ context เดิมไว้ให้ตอบต่อได้)
+        if (!parsed.conflictingPersonas().isEmpty()) {
+            String names = parsed.conflictingPersonas().stream().map(RecommendationService::personaName)
+                    .collect(Collectors.joining(", "));
+            return new RecommendationResponse(false, null,
+                    "ข้อความนี้มีหลายการใช้งาน (" + names + ") ต้องการให้แนะนำสำหรับแบบไหนเป็นหลักครับ", null, List.of());
+        }
+        // ข้อความต้องมีอะไรให้ทำเอง — ขอคุณสมบัติที่ยังกรองไม่ได้ หรือบอก persona ("แล้วสำหรับคนทำงานล่ะ") ก็นับ
+        // (ค้นต่อจาก context เดิม หรือถามประเภทสินค้าข้างล่างถ้าไม่มี context) แต่ "สวัสดี" ไม่นับ
         // ไม่งั้นทุกข้อความที่ไม่เข้าใจจะได้ผลค้นชุดเดิมซ้ำแทนที่จะบอกว่าไม่เข้าใจ
-        if (!parsed.isUnderstood() && parsed.unsupportedFeatures().isEmpty()) {
+        if (!parsed.isUnderstood() && parsed.unsupportedFeatures().isEmpty() && parsed.persona() == Persona.NONE) {
             return new RecommendationResponse(false, null,
                     "ไม่เข้าใจคำขอ กรุณาระบุประเภทสินค้า", null, List.of());
         }
@@ -153,9 +163,16 @@ public class RecommendationService {
         if (persona != Persona.NONE && !candidates.isEmpty()) {
             notices.add(buildPersonaNotice(candidates, persona));
         }
+        // รับ persona ไว้แล้ว (เก็บต่อใน criteria) แต่หมวดนี้ไม่มีเกณฑ์จัดลำดับ — บอกตรง ๆ ไม่ปล่อยให้คิดว่าเลือกให้ตาม persona แล้ว
+        if (parsed.persona() != Persona.NONE && persona == Persona.NONE) {
+            // categoryKey เป็นภาษาอังกฤษ จึงเว้นวรรคหน้าชื่อหมวดเหมือนใน reason ("หมวด Notebook")
+            notices.add("ตอนนี้ยังไม่มีเกณฑ์จัดอันดับสำหรับ" + personaName(parsed.persona()) + "ในหมวด"
+                    + (parsed.category() != null ? " " + parsed.category() : "ทั้งหมด") + " จึงเรียงตามลำดับปกติ");
+        }
         String notice = notices.isEmpty() ? null : String.join("\n", notices);
         RecommendationCriteria applied = new RecommendationCriteria(
-                parsed.category(), parsed.minPrice(), parsed.maxPrice(), parsed.brand());
+                parsed.category(), parsed.minPrice(), parsed.maxPrice(), parsed.brand(),
+                parsed.persona() == Persona.NONE ? null : parsed.persona().name());
         return new RecommendationResponse(true, reason, notice, narration, candidates, applied);
     }
 
@@ -248,11 +265,25 @@ public class RecommendationService {
         return userRepository.findByUsername(auth.getName()).map(User::getId);
     }
 
-    /** อาชีพมีผลเฉพาะหมวดที่มีสเปก RAM/การ์ดจอ — หมวดอื่น (เช่น "หูฟังสำหรับโปรแกรมเมอร์") เมินไปเงียบ ๆ */
+    /**
+     * persona ที่ใช้จัดลำดับได้จริง: เฉพาะ PROGRAMMER/VIDEO_EDITOR ในหมวดที่มีสเปก RAM/การ์ดจอ
+     * คู่อื่น (เช่น "หูฟังสำหรับโปรแกรมเมอร์", คนทำงาน, influencer) คืน NONE — query() แจ้งผู้ใช้ว่ายังไม่มีเกณฑ์
+     */
     private static Persona personaFor(RecommendationQueryParser.ParsedQuery parsed) {
         // Set.of(...).contains(null) โยน NPE — ไม่มีหมวด (ค้นทุกหมวด) ก็ไม่ใช้อาชีพ
         boolean specCategory = parsed.category() != null && SPEC_CATEGORIES.contains(parsed.category());
-        return parsed.persona() != null && specCategory ? parsed.persona() : Persona.NONE;
+        return specCategory && RANKED_PERSONAS.contains(parsed.persona()) ? parsed.persona() : Persona.NONE;
+    }
+
+    /** ชื่อสั้นของ persona สำหรับข้อความถึงผู้ใช้ (personaLabel = ชื่อพร้อมเกณฑ์ ใช้กับ persona ที่จัดลำดับได้เท่านั้น) */
+    private static String personaName(Persona persona) {
+        return switch (persona) {
+            case OFFICE_WORKER -> "คนทำงาน";
+            case PROGRAMMER -> "โปรแกรมเมอร์";
+            case VIDEO_EDITOR -> "นักตัดต่อวิดีโอ";
+            case INFLUENCER -> "Influencer/Content Creator";
+            case NONE -> "";
+        };
     }
 
     private record Scored(ProductResponse product, int criteriaMet, double closeness) {
@@ -283,7 +314,7 @@ public class RecommendationService {
         return switch (persona) {
             case PROGRAMMER -> ramOk ? 1 : 0;
             case VIDEO_EDITOR -> (ramOk ? 1 : 0) + (spec.gpuTier() >= VIDEO_EDITOR_MIN_GPU_TIER ? 1 : 0);
-            case NONE -> 0;
+            case OFFICE_WORKER, INFLUENCER, NONE -> 0; // ไม่มีเกณฑ์ (personaFor ไม่ส่งมาถึงตรงนี้)
         };
     }
 
@@ -293,7 +324,7 @@ public class RecommendationService {
         return switch (persona) {
             case PROGRAMMER -> ram;
             case VIDEO_EDITOR -> ram + Math.min(1.0, spec.gpuTier() / (double) VIDEO_EDITOR_MIN_GPU_TIER);
-            case NONE -> 0;
+            case OFFICE_WORKER, INFLUENCER, NONE -> 0;
         };
     }
 
@@ -309,7 +340,7 @@ public class RecommendationService {
         return switch (persona) {
             case PROGRAMMER -> "โปรแกรมเมอร์ (RAM 16GB ขึ้นไป)";
             case VIDEO_EDITOR -> "นักตัดต่อวิดีโอ (RAM 32GB ขึ้นไป และการ์ดจอแยกระดับกลางขึ้นไป)";
-            case NONE -> "";
+            case OFFICE_WORKER, INFLUENCER, NONE -> "";
         };
     }
 

@@ -3,6 +3,7 @@ package com.itproject.backend.llm;
 import com.itproject.backend.dto.RecommendationCriteria;
 import com.itproject.backend.entity.CategoryGroup;
 import com.itproject.backend.llm.RecommendationQueryParser.ParsedQuery;
+import com.itproject.backend.llm.RecommendationQueryParser.Persona;
 import com.itproject.backend.llm.RecommendationQueryParser.PriceTier;
 import com.itproject.backend.repository.CategoryGroupRepository;
 import com.itproject.backend.repository.ProductRepository;
@@ -12,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.Optional;
 
 /**
@@ -20,6 +22,7 @@ import java.util.Optional;
  * - ข้อความใหม่ระบุหมวดเอง = เริ่มหัวข้อใหม่ ใช้เงื่อนไขของข้อความใหม่อย่างเดียว (งบหูฟังไม่ควรติดไปถึงโน้ตบุ๊ค)
  * - ไม่ระบุหมวด -> ใช้หมวดเดิม, ช่วงราคา/แบรนด์ที่ข้อความใหม่ระบุชนะของเดิม ส่วนที่ไม่ระบุสืบทอดของเดิม
  * - ช่วงราคานับเป็นเงื่อนไขเดียว (min+max ไปด้วยกัน) ไม่งั้น "งบ 3000-5000" ตามด้วย "ไม่เกิน 2000" ได้ min > max
+ * - persona: ข้อความใหม่ระบุ = แทนที่ของเดิม, ไม่ระบุ = ใช้ของเดิม (ระบุหมวดใหม่ = หัวข้อใหม่ ใช้ persona ของข้อความใหม่เท่านั้น)
  * context มาจาก client จึงตรวจกับข้อมูลจริงทุกครั้ง ผิดแม้แต่ฟิลด์เดียว = ทิ้งทั้งก้อน (ถือว่าเริ่มคุยใหม่ ไม่เดาว่าฟิลด์ไหนถูก)
  */
 @Component
@@ -71,10 +74,13 @@ public class RecommendationContextResolver {
         // ขอแบรนด์ที่ร้านไม่มี (เช่น Apple) = ไม่เอาแบรนด์เดิมแล้ว ไม่งั้นแจ้งว่า "แสดงแบรนด์อื่นแทน" แต่ยังกรองแบรนด์เก่าอยู่
         String brand = parsed.brand() != null ? parsed.brand()
                 : parsed.unknownBrand() != null ? null : ctx.brand();
+        // persona ใหม่แทนที่ของเดิม, ไม่ระบุก็ใช้ของเดิม (ผ่าน validate แล้วจึงแปลงได้แน่นอน)
+        Persona persona = parsed.persona() != Persona.NONE ? parsed.persona()
+                : ctx.persona() != null ? Persona.valueOf(ctx.persona()) : Persona.NONE;
 
         ParsedQuery merged = new ParsedQuery(category, min, max, brand, false, parsed.unknownBrand(),
-                parsed.requestedQuantity(), parsed.priceTier(), parsed.priceTierTerm(), parsed.persona(),
-                parsed.unsupportedFeatures(), parsed.relativePrice());
+                parsed.requestedQuantity(), parsed.priceTier(), parsed.priceTierTerm(), persona,
+                parsed.unsupportedFeatures(), parsed.relativePrice(), parsed.conflictingPersonas());
         return new Resolved(merged, true);
     }
 
@@ -100,7 +106,17 @@ public class RecommendationContextResolver {
             log.warn("Ignoring recommend context: price range is out of bounds");
             return Optional.empty();
         }
+        if (ctx.persona() != null && !isKnownPersona(ctx.persona())) {
+            log.warn("Ignoring recommend context: persona is not a known persona");
+            return Optional.empty();
+        }
         return Optional.of(ctx);
+    }
+
+    /** ต้องตรงชื่อ enum ทุกตัวอักษร และไม่ใช่ NONE (ไม่มี persona = null) */
+    private static boolean isKnownPersona(String name) {
+        return Arrays.stream(Persona.values())
+                .anyMatch(p -> p != Persona.NONE && p.name().equals(name));
     }
 
     private boolean isKnownCategoryKey(String key) {

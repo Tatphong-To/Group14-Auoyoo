@@ -69,6 +69,7 @@ class RecommendationServiceTest {
         lenient().when(categoryGroupRepository.findAllByOrderBySortOrderAsc()).thenReturn(List.of(
                 new CategoryGroup(5L, "หูฟัง", null, 1L, "Headphone", 3),
                 new CategoryGroup(8L, "เมาส์", null, 1L, "Mouse", 6),
+                new CategoryGroup(10L, "โน้ตบุ๊ค", null, 1L, "Notebook", 8),
                 new CategoryGroup(13L, "คอมพิวเตอร์เซ็ต", null, 2L, "Computer Set,Computer / PC", 1)));
         lenient().when(productRepository.findAllDistinctBrands()).thenReturn(List.of("ASUS", "Logitech", "Unknown"));
     }
@@ -353,8 +354,9 @@ class RecommendationServiceTest {
                 "ไม่พบสินค้าในเงื่อนไขนี้ที่ตรงเกณฑ์สำหรับโปรแกรมเมอร์ (RAM 16GB ขึ้นไป) จึงแสดงสินค้าที่ใกล้เคียงที่สุดแทน");
     }
 
+    // เดิมเมินเงียบ ๆ — ตอนนี้ยังไม่จัดลำดับเหมือนเดิม แต่บอกผู้ใช้ตรง ๆ ว่าหมวดนี้ไม่มีเกณฑ์
     @Test
-    void query_personaOnCategoryWithoutRamOrGpu_isIgnoredSilently() {
+    void query_personaOnCategoryWithoutRamOrGpu_isNotRanked_andSaysSo() {
         when(queryParser.parse("หูฟังสำหรับโปรแกรมเมอร์")).thenReturn(new RecommendationQueryParser.ParsedQuery(
                 "Headphone", null, null, null, false, null, null, RecommendationQueryParser.PriceTier.NONE, null,
                 RecommendationQueryParser.Persona.PROGRAMMER));
@@ -366,7 +368,8 @@ class RecommendationServiceTest {
         verify(productService).getRecommendableProducts(any(), any(), any(), any(), pageable.capture());
         assertThat(pageable.getValue().getPageSize()).isEqualTo(5);
         assertThat(res.getReason()).isEqualTo("หมวด Headphone");
-        assertThat(res.getMessage()).isNull();
+        assertThat(res.getMessage()).isEqualTo(
+                "ตอนนี้ยังไม่มีเกณฑ์จัดอันดับสำหรับโปรแกรมเมอร์ในหมวด Headphone จึงเรียงตามลำดับปกติ");
     }
 
     // ---- แชทต่อเนื่อง: context จากข้อความก่อนหน้า (ปัญหาเดิม: "หูฟัง" -> "งบไม่เกิน 2000" ได้สินค้าทุกหมวด) ----
@@ -569,6 +572,199 @@ class RecommendationServiceTest {
         when(productRepository.findPricedNewestFirst(any(Pageable.class))).thenReturn(List.of(product(1, "Notebook")));
 
         assertThat(service.auto().getCriteria()).isNull();
+    }
+
+    // ---- persona ในแชทต่อเนื่อง ----
+
+    private static RecommendationQueryParser.ParsedQuery personaQuery(String category, BigDecimal maxPrice,
+                                                                     RecommendationQueryParser.Persona persona) {
+        return new RecommendationQueryParser.ParsedQuery(category, null, maxPrice, null, false, null, null,
+                RecommendationQueryParser.PriceTier.NONE, null, persona);
+    }
+
+    private static RecommendationCriteria context(String category, String maxPrice, String persona) {
+        return new RecommendationCriteria(category, null, maxPrice == null ? null : new BigDecimal(maxPrice), null, persona);
+    }
+
+    private Pageable capturedPageable() {
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(productService).getRecommendableProducts(any(), any(), any(), any(), pageable.capture());
+        return pageable.getValue();
+    }
+
+    // ปัญหาเดิม: "แนะนำโน้ตบุ๊ก" -> "แล้วแบบสำหรับคนทำงานละ" ได้ "ไม่เข้าใจคำขอ"
+    @Test
+    void followUp_officeWorker_keepsNotebook_notRanked_andSaysSo() {
+        when(queryParser.parse("แล้วแบบสำหรับคนทำงานละ"))
+                .thenReturn(personaQuery(null, null, RecommendationQueryParser.Persona.OFFICE_WORKER));
+        when(productService.getRecommendableProducts(eq("Notebook"), isNull(), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(priced(1, "Notebook", "15990"))));
+
+        RecommendationResponse res = service.query("แล้วแบบสำหรับคนทำงานละ", context("Notebook", null, null));
+
+        assertThat(res.isUnderstood()).isTrue();
+        assertThat(capturedPageable().getPageSize()).isEqualTo(5); // ไม่ดึง pool ใหญ่มาจัดลำดับ
+        assertThat(res.getMessage())
+                .contains("ค้นต่อจากเงื่อนไขก่อนหน้า: หมวด Notebook")
+                .contains("ตอนนี้ยังไม่มีเกณฑ์จัดอันดับสำหรับคนทำงานในหมวด Notebook จึงเรียงตามลำดับปกติ");
+        assertThat(res.getReason()).isEqualTo("หมวด Notebook");
+        assertThat(res.getCriteria()).isEqualTo(new RecommendationCriteria("Notebook", null, null, null, "OFFICE_WORKER"));
+        // persona ที่ไม่ได้ใช้จัดลำดับต้องไม่ไปถึง LLM — กันไม่ให้ LLM เขียนว่า "เหมาะกับคนทำงาน"
+        assertThat(capturedPayload().reason()).doesNotContain("คนทำงาน");
+    }
+
+    @Test
+    void followUp_programmer_keepsNotebookAndBudget_andRanksByRam() {
+        when(queryParser.parse("สำหรับโปรแกรมเมอร์"))
+                .thenReturn(personaQuery(null, null, RecommendationQueryParser.Persona.PROGRAMMER));
+        when(productService.getRecommendableProducts(eq("Notebook"), isNull(), isNull(), eq(new BigDecimal("20000")),
+                any(Pageable.class))).thenReturn(new PageImpl<>(List.of(
+                        notebook(1, "Intel Core i3 / 8GB DDR4 / 256GB SSD"),
+                        notebook(2, "Intel Core 5 120U | 16GB DDR5 | 512GB SSD"))));
+
+        RecommendationResponse res = service.query("สำหรับโปรแกรมเมอร์", context("Notebook", "20000", null));
+
+        assertThat(capturedPageable().getPageSize()).isGreaterThan(5);
+        assertThat(res.getProducts()).extracting("id").containsExactly(2, 1);
+        assertThat(res.getReason()).isEqualTo("หมวด Notebook งบไม่เกิน 20000 บาท เน้นสเปกที่เหมาะกับโปรแกรมเมอร์ (RAM 16GB ขึ้นไป)");
+        assertThat(res.getCriteria().persona()).isEqualTo("PROGRAMMER");
+    }
+
+    @Test
+    void followUp_newPersona_replacesOldPersona_keepsCategoryAndBudget() {
+        when(queryParser.parse("แล้วสำหรับนักตัดต่อล่ะ"))
+                .thenReturn(personaQuery(null, null, RecommendationQueryParser.Persona.VIDEO_EDITOR));
+        stubPool(List.of(notebook(1, "Ryzen 7 / 32GB DDR5 / NVIDIA GeForce RTX 5060")));
+
+        RecommendationResponse res = service.query("แล้วสำหรับนักตัดต่อล่ะ", context("Notebook", "30000", "PROGRAMMER"));
+
+        assertThat(res.getCriteria()).isEqualTo(
+                new RecommendationCriteria("Notebook", null, new BigDecimal("30000"), null, "VIDEO_EDITOR"));
+        assertThat(res.getReason()).contains("เน้นสเปกที่เหมาะกับนักตัดต่อวิดีโอ");
+    }
+
+    @Test
+    void followUp_budgetOnly_keepsInheritedPersonaRanking() {
+        when(queryParser.parse("งบ 40000"))
+                .thenReturn(personaQuery(null, new BigDecimal("40000"), RecommendationQueryParser.Persona.NONE));
+        stubPool(List.of(notebook(1, "Ryzen 7 / 32GB DDR5 / NVIDIA GeForce RTX 5060")));
+
+        RecommendationResponse res = service.query("งบ 40000", context("Notebook", "30000", "VIDEO_EDITOR"));
+
+        assertThat(capturedPageable().getPageSize()).isGreaterThan(5);
+        assertThat(res.getReason()).isEqualTo(
+                "หมวด Notebook งบไม่เกิน 40000 บาท เน้นสเปกที่เหมาะกับนักตัดต่อวิดีโอ (RAM 32GB ขึ้นไป และการ์ดจอแยกระดับกลางขึ้นไป)");
+        assertThat(res.getCriteria().persona()).isEqualTo("VIDEO_EDITOR");
+    }
+
+    @Test
+    void followUp_officeWorkerOnHeadphone_notRanked_andSaysSo() {
+        when(queryParser.parse("แล้วแบบสำหรับคนทำงานล่ะ"))
+                .thenReturn(personaQuery(null, null, RecommendationQueryParser.Persona.OFFICE_WORKER));
+        stubPool(List.of(priced(1, "Headphone", "990")));
+
+        RecommendationResponse res = service.query("แล้วแบบสำหรับคนทำงานล่ะ", HEADPHONE_CONTEXT);
+
+        assertThat(res.getMessage()).contains("ตอนนี้ยังไม่มีเกณฑ์จัดอันดับสำหรับคนทำงานในหมวด Headphone จึงเรียงตามลำดับปกติ");
+        assertThat(res.getCriteria().persona()).isEqualTo("OFFICE_WORKER");
+    }
+
+    @Test
+    void followUp_influencerOnNotebook_notRanked_andSaysSo() {
+        when(queryParser.parse("สำหรับ Influencer"))
+                .thenReturn(personaQuery(null, null, RecommendationQueryParser.Persona.INFLUENCER));
+        stubPool(List.of(priced(1, "Notebook", "25990")));
+
+        RecommendationResponse res = service.query("สำหรับ Influencer", context("Notebook", null, null));
+
+        assertThat(capturedPageable().getPageSize()).isEqualTo(5);
+        assertThat(res.getMessage()).contains(
+                "ตอนนี้ยังไม่มีเกณฑ์จัดอันดับสำหรับInfluencer/Content Creatorในหมวด Notebook จึงเรียงตามลำดับปกติ");
+        assertThat(res.getCriteria().persona()).isEqualTo("INFLUENCER");
+    }
+
+    // gate: persona อย่างเดียวในแชทใหม่ ต้องถามประเภทสินค้า ไม่ค้นทุกหมวด
+    @Test
+    void newChat_personaOnly_asksForProductType() {
+        when(queryParser.parse("แนะนำสำหรับ Influencer"))
+                .thenReturn(personaQuery(null, null, RecommendationQueryParser.Persona.INFLUENCER));
+        when(queryParser.parse("แนะนำสำหรับ Influencer งบ 2000"))
+                .thenReturn(personaQuery(null, new BigDecimal("2000"), RecommendationQueryParser.Persona.INFLUENCER));
+
+        for (String message : List.of("แนะนำสำหรับ Influencer", "แนะนำสำหรับ Influencer งบ 2000")) {
+            RecommendationResponse res = service.query(message, null);
+            assertThat(res.isUnderstood()).as(message).isFalse();
+            assertThat(res.getMessage()).as(message).isEqualTo(RecommendationService.ASK_CATEGORY_MESSAGE);
+            assertThat(res.getCriteria()).as(message).isNull();
+        }
+        verifyNoInteractions(productService, narrationService);
+    }
+
+    @Test
+    void switchCategoryWithPersona_usesNewCategoryAndPersona_andSaysNoRankingForMouse() {
+        when(queryParser.parse("เปลี่ยนเป็นเมาส์สำหรับโปรแกรมเมอร์"))
+                .thenReturn(personaQuery("Mouse", null, RecommendationQueryParser.Persona.PROGRAMMER));
+        when(productService.getRecommendableProducts(eq("Mouse"), isNull(), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(priced(2, "Mouse", "590"))));
+
+        RecommendationResponse res = service.query("เปลี่ยนเป็นเมาส์สำหรับโปรแกรมเมอร์",
+                context("Headphone", "2000", "OFFICE_WORKER"));
+
+        assertThat(res.getCriteria()).isEqualTo(new RecommendationCriteria("Mouse", null, null, null, "PROGRAMMER"));
+        assertThat(res.getMessage()).isEqualTo(
+                "ตอนนี้ยังไม่มีเกณฑ์จัดอันดับสำหรับโปรแกรมเมอร์ในหมวด Mouse จึงเรียงตามลำดับปกติ");
+    }
+
+    @Test
+    void switchCategoryWithoutPersona_doesNotCarryOldPersona() {
+        when(queryParser.parse("เมาส์")).thenReturn(personaQuery("Mouse", null, RecommendationQueryParser.Persona.NONE));
+        stubPool(List.of(priced(2, "Mouse", "590")));
+
+        RecommendationResponse res = service.query("เมาส์", context("Notebook", null, "PROGRAMMER"));
+
+        assertThat(res.getCriteria().persona()).isNull();
+        assertThat(res.getMessage()).isNull();
+    }
+
+    @Test
+    void invalidContextPersona_discardsWholeContext() {
+        when(queryParser.parse("งบไม่เกิน 2000")).thenReturn(parsed(null, new BigDecimal("2000"), List.of(), false));
+
+        for (String persona : List.of("HACKER", "NONE", "programmer")) {
+            RecommendationResponse res = service.query("งบไม่เกิน 2000", context("Headphone", null, persona));
+            assertThat(res.getMessage()).as(persona).isEqualTo(RecommendationService.ASK_CATEGORY_MESSAGE);
+        }
+        verifyNoInteractions(productService, narrationService);
+    }
+
+    // gate: context มี persona ไม่ได้ทำให้ข้อความที่ไม่เข้าใจกลายเป็นการค้นซ้ำ
+    @Test
+    void followUp_unrelatedMessage_withPersonaContext_isNotUnderstood() {
+        when(queryParser.parse("อืม")).thenReturn(personaQuery(null, null, RecommendationQueryParser.Persona.NONE));
+
+        RecommendationResponse res = service.query("อืม", context("Notebook", "30000", "PROGRAMMER"));
+
+        assertThat(res.isUnderstood()).isFalse();
+        assertThat(res.getMessage()).isEqualTo("ไม่เข้าใจคำขอ กรุณาระบุประเภทสินค้า");
+        verifyNoInteractions(productService, narrationService);
+    }
+
+    @Test
+    void multiplePersonas_askToChoose_withoutSearching_withOrWithoutContext() {
+        when(queryParser.parse("โปรแกรมเมอร์ที่ตัดต่อวิดีโอด้วย โน้ตบุ๊ค")).thenReturn(new RecommendationQueryParser.ParsedQuery(
+                "Notebook", null, null, null, false, null, null, RecommendationQueryParser.PriceTier.NONE, null,
+                RecommendationQueryParser.Persona.NONE, List.of(), false,
+                List.of(RecommendationQueryParser.Persona.PROGRAMMER, RecommendationQueryParser.Persona.VIDEO_EDITOR)));
+
+        for (RecommendationCriteria ctx : java.util.Arrays.asList(null, context("Notebook", "30000", "OFFICE_WORKER"))) {
+            RecommendationResponse res = service.query("โปรแกรมเมอร์ที่ตัดต่อวิดีโอด้วย โน้ตบุ๊ค", ctx);
+            assertThat(res.isUnderstood()).isFalse();
+            assertThat(res.getMessage()).isEqualTo(
+                    "ข้อความนี้มีหลายการใช้งาน (โปรแกรมเมอร์, นักตัดต่อวิดีโอ) ต้องการให้แนะนำสำหรับแบบไหนเป็นหลักครับ");
+            assertThat(res.getCriteria()).isNull(); // หน้าแชทเก็บ context เดิมไว้ ผู้ใช้ตอบ "โปรแกรมเมอร์" ต่อได้
+            assertThat(res.getProducts()).isEmpty();
+        }
+        verifyNoInteractions(productService, narrationService);
     }
 
     @Test

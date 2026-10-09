@@ -168,6 +168,65 @@ class RecommendationContextResolverTest {
         assertThat(q.category()).isEqualTo("Computer Set,Computer / PC");
     }
 
+    // ---- persona ----
+
+    private static ParsedQuery withPersona(String category, BigDecimal max, Persona persona) {
+        return new ParsedQuery(category, null, max, null, false, null, null, PriceTier.NONE, null, persona);
+    }
+
+    @Test
+    void personaOnlyMessage_keepsCategoryPriceAndBrand_andSetsPersona() {
+        RecommendationContextResolver.Resolved resolved = resolver.resolve(withPersona(null, null, Persona.OFFICE_WORKER),
+                new RecommendationCriteria("Headphone", null, bd("2000"), "Logitech"));
+
+        ParsedQuery q = resolved.query();
+        assertThat(resolved.inheritedFromContext()).isTrue();
+        assertThat(q.category()).isEqualTo("Headphone");
+        assertThat(q.maxPrice()).isEqualByComparingTo("2000");
+        assertThat(q.brand()).isEqualTo("Logitech");
+        assertThat(q.persona()).isEqualTo(Persona.OFFICE_WORKER);
+    }
+
+    @Test
+    void newPersona_replacesOldPersona() {
+        ParsedQuery q = resolver.resolve(withPersona(null, null, Persona.VIDEO_EDITOR),
+                new RecommendationCriteria("Headphone", null, null, null, "PROGRAMMER")).query();
+
+        assertThat(q.persona()).isEqualTo(Persona.VIDEO_EDITOR);
+    }
+
+    @Test
+    void messageWithoutPersona_inheritsPersona() {
+        ParsedQuery q = resolver.resolve(withPersona(null, bd("40000"), Persona.NONE),
+                new RecommendationCriteria("Headphone", null, bd("30000"), null, "VIDEO_EDITOR")).query();
+
+        assertThat(q.persona()).isEqualTo(Persona.VIDEO_EDITOR);
+        assertThat(q.maxPrice()).isEqualByComparingTo("40000");
+    }
+
+    // หมวดใหม่ = หัวข้อใหม่: ไม่พก persona เดิมไป ใช้แค่ persona ของข้อความใหม่ (ถ้ามี)
+    @Test
+    void newCategory_doesNotCarryOldPersona() {
+        RecommendationCriteria context = new RecommendationCriteria("Headphone", null, null, null, "OFFICE_WORKER");
+
+        assertThat(resolver.resolve(withPersona("Mouse", null, Persona.NONE), context).query().persona())
+                .isEqualTo(Persona.NONE);
+        assertThat(resolver.resolve(withPersona("Mouse", null, Persona.PROGRAMMER), context).query().persona())
+                .isEqualTo(Persona.PROGRAMMER);
+    }
+
+    @Test
+    void personaInContext_isValidatedAsExactEnumNameExceptNone() {
+        for (String persona : List.of("OFFICE_WORKER", "PROGRAMMER", "VIDEO_EDITOR", "INFLUENCER")) {
+            assertThat(resolver.validate(new RecommendationCriteria("Headphone", null, null, null, persona)))
+                    .as(persona).isPresent();
+        }
+        for (String persona : List.of("NONE", "HACKER", "programmer", "", " PROGRAMMER")) {
+            assertThat(resolver.validate(new RecommendationCriteria("Headphone", null, null, null, persona)))
+                    .as("\"%s\"", persona).isEmpty();
+        }
+    }
+
     @Test
     void contextIsValidatedAgainstRealData() {
         assertThat(resolver.validate(new RecommendationCriteria("Headphone", bd("0"), bd("2000"), "Logitech"))).isPresent();

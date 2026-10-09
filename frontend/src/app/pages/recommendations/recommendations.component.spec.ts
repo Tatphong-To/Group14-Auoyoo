@@ -121,6 +121,35 @@ describe('RecommendationsComponent', () => {
     expect(ask('ขอแบบไร้สาย').request.body.context).toEqual(mouse);
   });
 
+  it('sends the persona back as part of the context on the next message', () => {
+    const notebookOffice = { category: 'Notebook', minPrice: null, maxPrice: null, brand: null, persona: 'OFFICE_WORKER' };
+    ask('แนะนำโน้ตบุ๊ก').flush(answered({ ...notebookOffice, persona: null }));
+    ask('แล้วแบบสำหรับคนทำงานละ').flush(answered(notebookOffice));
+
+    expect(ask('งบ 30000').request.body.context).toEqual(notebookOffice);
+  });
+
+  it('keeps the persona context when the backend asks the user to choose between personas', () => {
+    const notebookProgrammer = { category: 'Notebook', minPrice: null, maxPrice: null, brand: null, persona: 'PROGRAMMER' };
+    ask('โน้ตบุ๊กสำหรับโปรแกรมเมอร์').flush(answered(notebookProgrammer));
+    ask('ทำคอนเทนต์และตัดต่อคลิป').flush({
+      ...answered(null, false),
+      message: 'ข้อความนี้มีหลายการใช้งาน (นักตัดต่อวิดีโอ, Influencer/Content Creator) ต้องการให้แนะนำสำหรับแบบไหนเป็นหลักครับ'
+    });
+
+    expect(component.chatMessages[component.chatMessages.length - 1].text).toContain('ข้อความนี้มีหลายการใช้งาน');
+    expect(ask('นักตัดต่อ').request.body.context).toEqual(notebookProgrammer);
+  });
+
+  it('new chat clears the persona together with the rest of the context', () => {
+    ask('โน้ตบุ๊กสำหรับนักตัดต่อ').flush(answered(
+      { category: 'Notebook', minPrice: null, maxPrice: null, brand: null, persona: 'VIDEO_EDITOR' }));
+
+    component.newChat();
+
+    expect(ask('แนะนำหูฟัง').request.body.context).toBeNull();
+  });
+
   it('new chat clears messages and context', () => {
     ask('แนะนำหูฟังหน่อย').flush(answered(headphoneCriteria));
 

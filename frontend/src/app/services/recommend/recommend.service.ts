@@ -10,6 +10,8 @@ export interface RecommendationCriteria {
   minPrice: number | null;
   maxPrice: number | null;
   brand: string | null;
+  /** ชื่อ persona จาก backend (เช่น "PROGRAMMER") — ส่งคืนอย่างเดียว ไม่ตีความฝั่งหน้าเว็บ */
+  persona?: string | null;
 }
 
 export interface RecommendationResponse {

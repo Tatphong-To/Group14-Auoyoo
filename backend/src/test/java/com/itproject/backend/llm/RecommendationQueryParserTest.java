@@ -587,13 +587,92 @@ class RecommendationQueryParserTest {
             โน้ตบุ๊คสำหรับนักตัดต่อวิดีโอ            | VIDEO_EDITOR
             คอมเซ็ตตัดต่อวิดีโอ งบ 40000             | VIDEO_EDITOR
             notebook for video editor               | VIDEO_EDITOR
-            laptop for editor                       | VIDEO_EDITOR
-            โปรแกรมเมอร์ที่ตัดต่อวิดีโอด้วย โน้ตบุ๊ค | VIDEO_EDITOR
+            laptop for editor                       | NONE
             โน้ตบุ๊คเล่นเกม                          | NONE
             notebook editorial                      | NONE
             """)
     void detectsPersona(String message, Persona expected) {
         assertThat(parser.parse(message.strip()).persona()).isEqualTo(expected);
+    }
+
+    // ---- persona 4 กลุ่ม ----
+
+    @ParameterizedTest(name = "\"{0}\" -> {1}")
+    @CsvSource(delimiter = '|', textBlock = """
+            โน้ตบุ๊กสำหรับคนทำงาน           | OFFICE_WORKER
+            โน้ตบุ๊กวัยทำงาน                 | OFFICE_WORKER
+            โน้ตบุ๊กพนักงานออฟฟิศ            | OFFICE_WORKER
+            โน้ตบุ๊คทำงานออฟฟิศ งบ 20000     | OFFICE_WORKER
+            โน้ตบุ๊กใช้งานออฟฟิศ             | OFFICE_WORKER
+            โน้ตบุ๊กทำงานเอกสาร              | OFFICE_WORKER
+            หูฟังประชุมออนไลน์               | OFFICE_WORKER
+            โน้ตบุ๊กสำหรับคนทำงานที่บ้าน       | OFFICE_WORKER
+            notebook for office worker      | OFFICE_WORKER
+            โน้ตบุ๊กเขียนโค้ด                | PROGRAMMER
+            โน้ตบุ๊กเขียนโค๊ด                | PROGRAMMER
+            notebook for coding             | PROGRAMMER
+            laptop for developer            | PROGRAMMER
+            laptop for software engineer    | PROGRAMMER
+            โน้ตบุ๊กตัดต่อวีดีโอ              | VIDEO_EDITOR
+            โน้ตบุ๊กตัดต่อคลิป               | VIDEO_EDITOR
+            laptop for video editing        | VIDEO_EDITOR
+            โน้ตบุ๊กสำหรับ influencer        | INFLUENCER
+            โน้ตบุ๊กอินฟลูเอนเซอร์            | INFLUENCER
+            laptop for content creator      | INFLUENCER
+            โน้ตบุ๊กครีเอเตอร์                | INFLUENCER
+            โน้ตบุ๊กทำคอนเทนต์               | INFLUENCER
+            หูฟังสายคอนเทนต์                 | INFLUENCER
+            หูฟังไลฟ์สตรีม                   | INFLUENCER
+            หูฟังสตรีมเมอร์                  | INFLUENCER
+            headset for streamer            | INFLUENCER
+            laptop for youtuber             | INFLUENCER
+            โน้ตบุ๊กยูทูบเบอร์                | INFLUENCER
+            """)
+    void detectsAllFourPersonas(String message, Persona expected) {
+        RecommendationQueryParser.ParsedQuery result = parser.parse(message.strip());
+
+        assertThat(result.persona()).isEqualTo(expected);
+        assertThat(result.conflictingPersonas()).isEmpty();
+    }
+
+    // คำที่คล้ายแต่ไม่ได้บอก persona — ถ้าเทสต์นี้ล้ม ห้ามแก้ term list เงียบ ๆ ต้องรายงานก่อน
+    @ParameterizedTest(name = "\"{0}\" -> NONE")
+    @CsvSource(delimiter = '|', textBlock = """
+            คนทำงานบ้าน
+            แม่บ้านทำงานบ้าน
+            ทำงานที่บ้าน
+            ทำงานได้ดีไหม
+            ไลฟ์สไตล์
+            text editor
+            code editor
+            มี office ไหม
+            """)
+    void lookalikeWords_areNotPersonas(String message) {
+        assertThat(parser.parse(message.strip()).persona()).isEqualTo(Persona.NONE);
+    }
+
+    // หลาย persona ในข้อความเดียว -> ไม่เดาว่าแบบไหนหลัก (เดิมเลือกนักตัดต่อเงียบ ๆ)
+    @Test
+    void multiplePersonas_areReportedAsConflict_withoutPickingOne() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("โปรแกรมเมอร์ที่ตัดต่อวิดีโอด้วย โน้ตบุ๊ค");
+
+        assertThat(result.persona()).isEqualTo(Persona.NONE);
+        assertThat(result.conflictingPersonas()).containsExactly(Persona.PROGRAMMER, Persona.VIDEO_EDITOR);
+        assertThat(result.category()).isEqualTo("Notebook");
+    }
+
+    @Test
+    void influencerAndVideoEditor_isAlsoAConflict() {
+        assertThat(parser.parse("โน้ตบุ๊กทำคอนเทนต์ ตัดต่อคลิป").conflictingPersonas())
+                .containsExactly(Persona.VIDEO_EDITOR, Persona.INFLUENCER);
+    }
+
+    @Test
+    void samePersonaMentionedTwice_isNotAConflict() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("โน้ตบุ๊กโปรแกรมเมอร์ ไว้เขียนโค้ด");
+
+        assertThat(result.persona()).isEqualTo(Persona.PROGRAMMER);
+        assertThat(result.conflictingPersonas()).isEmpty();
     }
 
     @Test

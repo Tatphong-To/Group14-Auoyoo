@@ -172,6 +172,46 @@ class RecommendationControllerTest {
         assertThat(message).contains("ค้นต่อจากเงื่อนไขก่อนหน้า").contains("\"สเปคดี\"");
     }
 
+    // ปัญหาเดิม: "แนะนำโน้ตบุ๊ก" -> "แล้วแบบสำหรับคนทำงานละ" ได้ "ไม่เข้าใจคำขอ"
+    @Test
+    void query_personaFollowUp_keepsNotebook_andCarriesPersonaInCriteria() throws Exception {
+        when(ollamaClient.generate(anyString(), anyString())).thenReturn("คำอธิบายจาก AI");
+
+        String first = mvc.perform(post("/api/recommend/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"แนะนำโน้ตบุ๊ก\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.criteria.category").value("Notebook"))
+                .andExpect(jsonPath("$.criteria.persona").value(org.hamcrest.Matchers.nullValue()))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        Object criteria = com.jayway.jsonpath.JsonPath.read(first, "$.criteria");
+        String context = new tools.jackson.databind.ObjectMapper().writeValueAsString(criteria);
+
+        String body = mvc.perform(post("/api/recommend/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"แล้วแบบสำหรับคนทำงานละ\",\"context\":" + context + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.understood").value(true))
+                .andExpect(jsonPath("$.criteria.category").value("Notebook"))
+                .andExpect(jsonPath("$.criteria.persona").value("OFFICE_WORKER"))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+
+        List<String> categories = com.jayway.jsonpath.JsonPath.read(body, "$.products[*].category");
+        String message = com.jayway.jsonpath.JsonPath.read(body, "$.message");
+        assertThat(categories).isNotEmpty().allMatch("Notebook"::equals);
+        assertThat(message).contains("ตอนนี้ยังไม่มีเกณฑ์จัดอันดับสำหรับคนทำงานในหมวด Notebook จึงเรียงตามลำดับปกติ");
+    }
+
+    @Test
+    void query_forgedContextPersona_isIgnored() throws Exception {
+        mvc.perform(post("/api/recommend/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"งบไม่เกิน 2000\",\"context\":{\"category\":\"Headphone\",\"persona\":\"ADMIN\"}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.understood").value(false))
+                .andExpect(jsonPath("$.products").isEmpty());
+    }
+
     @Test
     void query_budgetOnlyInNewChat_asksForProductType() throws Exception {
         mvc.perform(post("/api/recommend/query")

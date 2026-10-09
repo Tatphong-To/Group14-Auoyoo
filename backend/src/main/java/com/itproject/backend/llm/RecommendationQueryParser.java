@@ -97,14 +97,29 @@ public class RecommendationQueryParser {
     public enum PriceTier { BUDGET, PREMIUM, NONE }
 
     /**
-     * อาชีพที่ผู้ใช้บอกมา -> ใช้จัดลำดับสินค้าตามสเปก (RecommendationService) ไม่เกี่ยวกับระดับราคา
+     * ลักษณะการใช้งาน/อาชีพที่ผู้ใช้บอกมา -> ใช้จัดลำดับสินค้าตามสเปก (RecommendationService) ไม่เกี่ยวกับระดับราคา
      * "ราคาโปรแกรมเมอร์" จึงได้ persona แต่ priceTier ยังเป็น NONE (ไม่รู้ว่างบเท่าไร ไม่เดา)
+     * จับได้ไม่ได้แปลว่าจัดลำดับได้ — ตอนนี้มีเกณฑ์จริงแค่ PROGRAMMER/VIDEO_EDITOR ในหมวดที่มีสเปก RAM/GPU
      */
-    public enum Persona { PROGRAMMER, VIDEO_EDITOR, NONE }
+    public enum Persona { OFFICE_WORKER, PROGRAMMER, VIDEO_EDITOR, INFLUENCER, NONE }
 
-    // คำภาษาอังกฤษเทียบทั้งคำ ("editor" ไม่ไปตรงกับ "editorial")
-    private static final List<String> PROGRAMMER_TERMS = List.of("โปรแกรมเมอร์", "เขียนโปรแกรม", "programmer");
-    private static final List<String> VIDEO_EDITOR_TERMS = List.of("นักตัดต่อ", "ตัดต่อวิดีโอ", "video editor", "editor");
+    /**
+     * คำที่ใช้จับแต่ละ persona (เรียงตาม enum) — คำภาษาอังกฤษเทียบทั้งคำ, ภาษาไทยเทียบแบบ substring หลัง normalize
+     * ตั้งใจไม่ใส่คำเดี่ยวที่กำกวม: "office" (ผู้ใช้มักหมายถึง MS Office), "ทำงาน" ("ทำงานได้ดีไหม"), "ไลฟ์" ("ไลฟ์สไตล์"),
+     * "dev", "editor" ("text editor", "code editor"), "creator"
+     */
+    private static final List<Map.Entry<Persona, List<String>>> PERSONA_TERMS = List.of(
+            Map.entry(Persona.OFFICE_WORKER, List.of("คนทำงาน", "วัยทำงาน", "พนักงานออฟฟิศ", "ทำงานออฟฟิศ", "งานออฟฟิศ",
+                    "งานเอกสาร", "ประชุมออนไลน์", "office worker")),
+            Map.entry(Persona.PROGRAMMER, List.of("โปรแกรมเมอร์", "เขียนโปรแกรม", "programmer", "เขียนโค้ด", "coding",
+                    "developer", "software engineer")),
+            Map.entry(Persona.VIDEO_EDITOR, List.of("นักตัดต่อ", "ตัดต่อวิดีโอ", "ตัดต่อวีดีโอ", "ตัดต่อคลิป",
+                    "video editor", "video editing")),
+            Map.entry(Persona.INFLUENCER, List.of("influencer", "อินฟลูเอนเซอร์", "content creator", "ครีเอเตอร์",
+                    "ทำคอนเทนต์", "สายคอนเทนต์", "ไลฟ์สตรีม", "สตรีมเมอร์", "streamer", "youtuber", "ยูทูบเบอร์")));
+    // วลีที่มีคำข้างบนอยู่แต่ไม่ได้บอก persona ("คนทำงานบ้าน" = แม่บ้าน ไม่ใช่คนทำงานออฟฟิศ) — ตัดทิ้งก่อนหา persona
+    // "ทำงานที่บ้าน" ไม่ถูกตัด ("งานที่บ้าน" ไม่ใช่ "งานบ้าน") — "คนทำงานที่บ้าน" ยังเป็นคนทำงาน
+    private static final List<String> NON_PERSONA_PHRASES = List.of("งานบ้าน");
 
     /**
      * คุณสมบัติที่ผู้ใช้ขอได้ แต่ระบบยังไม่มีข้อมูล/กฎให้กรอง (key = ป้ายที่แสดงให้ผู้ใช้เห็น) — ใช้แจ้งผู้ใช้ตรง ๆ ว่ายังกรองไม่ได้
@@ -172,17 +187,29 @@ public class RecommendationQueryParser {
      * @param requestedQuantity   จำนวนสินค้าที่ขอ (clamp แล้วเป็น 1-10) หรือ null ถ้าไม่ได้ระบุ
      * @param priceTier           ระดับราคาจากคำเชิงคุณภาพ — เป็น NONE เสมอเมื่อผู้ใช้พิมพ์ตัวเลขราคาเอง (ตัวเลขชนะ ไม่รวมกัน)
      * @param priceTierTerm       คำที่ทำให้ได้ priceTier (เช่น "นักศึกษา") ใช้แจ้งผู้ใช้ว่าตีความจากคำไหน
-     * @param persona             อาชีพที่ผู้ใช้ระบุ — ไม่นับเป็นเงื่อนไขใน isUnderstood() เพราะใช้ได้แค่จัดลำดับในหมวดที่มีสเปก RAM/GPU
+     * @param persona             persona เดียวที่ผู้ใช้ระบุ (NONE ถ้าไม่ระบุ หรือระบุหลายแบบ) — ไม่นับเป็นเงื่อนไขใน isUnderstood()
+     *                            เพราะใช้ได้แค่จัดลำดับในหมวดที่มีสเปก RAM/GPU
      * @param unsupportedFeatures ป้ายของคุณสมบัติที่ผู้ใช้ขอแต่ระบบยังกรองไม่ได้ (เช่น "ไร้สาย/บลูทูธ") — ไม่นับใน isUnderstood()
      * @param relativePrice       ผู้ใช้ขอราคาเทียบกับผลก่อนหน้า ("ถูกกว่านี้") โดยไม่ได้พิมพ์ตัวเลข — ยังไม่รองรับ ต้องถามตัวเลขกลับ
+     * @param conflictingPersonas เจอ persona มากกว่าหนึ่งแบบในข้อความเดียว (เรียงตาม enum) — ไม่เดาว่าแบบไหนหลัก ต้องถามผู้ใช้
      */
     public record ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
                               boolean unsupportedCategory, String unknownBrand,
                               Integer requestedQuantity, PriceTier priceTier, String priceTierTerm,
-                              Persona persona, List<String> unsupportedFeatures, boolean relativePrice) {
+                              Persona persona, List<String> unsupportedFeatures, boolean relativePrice,
+                              List<Persona> conflictingPersonas) {
 
         public ParsedQuery {
             unsupportedFeatures = unsupportedFeatures == null ? List.of() : List.copyOf(unsupportedFeatures);
+            conflictingPersonas = conflictingPersonas == null ? List.of() : List.copyOf(conflictingPersonas);
+        }
+
+        public ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
+                           boolean unsupportedCategory, String unknownBrand,
+                           Integer requestedQuantity, PriceTier priceTier, String priceTierTerm,
+                           Persona persona, List<String> unsupportedFeatures, boolean relativePrice) {
+            this(category, minPrice, maxPrice, brand, unsupportedCategory, unknownBrand,
+                    requestedQuantity, priceTier, priceTierTerm, persona, unsupportedFeatures, relativePrice, List.of());
         }
 
         public ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
@@ -268,9 +295,14 @@ public class RecommendationQueryParser {
                     .orElse(priceRange);
         }
 
+        // หลาย persona ในข้อความเดียว = ไม่รู้ว่าแบบไหนหลัก -> ไม่ใช้สักแบบ ส่งรายการไปให้ service ถามผู้ใช้
+        List<Persona> personas = extractPersonas(normalized);
+        Persona persona = personas.size() == 1 ? personas.get(0) : Persona.NONE;
+        List<Persona> conflictingPersonas = personas.size() > 1 ? personas : List.of();
+
         return new ParsedQuery(category.categoryKey(), priceRange.min(), priceRange.max(), brand,
                 category.unsupported(), unknownBrand, quantity.value(), tier.tier(), tier.term(),
-                extractPersona(normalized), extractUnsupportedFeatures(normalized), relativePrice);
+                persona, extractUnsupportedFeatures(normalized), relativePrice, conflictingPersonas);
     }
 
     private static List<String> extractUnsupportedFeatures(String normalizedMessage) {
@@ -280,15 +312,20 @@ public class RecommendationQueryParser {
                 .toList();
     }
 
-    /** เจอทั้งสองอาชีพ ("โปรแกรมเมอร์ที่ตัดต่อวิดีโอด้วย") ใช้นักตัดต่อ — เกณฑ์ RAM ครอบคลุมของโปรแกรมเมอร์อยู่แล้ว */
-    private static Persona extractPersona(String normalizedMessage) {
-        if (containsAnyTerm(normalizedMessage, VIDEO_EDITOR_TERMS)) {
-            return Persona.VIDEO_EDITOR;
+    /** ทุก persona ที่เจอในข้อความ (เรียงตาม enum ไม่ใช่ตามตำแหน่งในประโยค) — ไม่ตัดสินว่าแบบไหนหลัก */
+    private static List<Persona> extractPersonas(String normalizedMessage) {
+        StringBuilder masked = new StringBuilder(normalizedMessage);
+        for (String phrase : NON_PERSONA_PHRASES) {
+            String p = normalize(phrase);
+            for (int idx = masked.indexOf(p); idx >= 0; idx = masked.indexOf(p, idx + 1)) {
+                blank(masked, idx, idx + p.length());
+            }
         }
-        if (containsAnyTerm(normalizedMessage, PROGRAMMER_TERMS)) {
-            return Persona.PROGRAMMER;
-        }
-        return Persona.NONE;
+        String text = masked.toString();
+        return PERSONA_TERMS.stream()
+                .filter(e -> containsAnyTerm(text, e.getValue()))
+                .map(Map.Entry::getKey)
+                .toList();
     }
 
     private static boolean containsAnyTerm(String normalizedMessage, List<String> terms) {
