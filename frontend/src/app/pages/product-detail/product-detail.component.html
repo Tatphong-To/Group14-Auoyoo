@@ -16,8 +16,11 @@
       <p class="pd-spec" *ngIf="product.specification">{{ product.specification }}</p>
       <p class="pd-price" [class.has-date]="!!product.priceAsOf">{{ price }}</p>
       <p class="pd-price-date" *ngIf="product.priceAsOf">ราคา ณ วันที่ {{ product.priceAsOf | thaiDate }}</p>
-      <a class="pd-source-link" *ngIf="product.url" [href]="product.url" target="_blank" rel="noopener">
-        ดูที่ร้านค้าต้นทาง →
+      <!-- เปิดหน้าร้านในแท็บใหม่ (rel=noopener: หน้าร้านเข้าถึงแท็บของเราไม่ได้) -->
+      <a class="pd-source-link" *ngIf="product.url" [href]="product.url" target="_blank" rel="noopener"
+        [attr.aria-label]="storeLabel + ' (เปิดในแท็บใหม่)'">
+        {{ storeLabel }}
+        <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
       </a>
     </div>
   </div>

@@ -88,6 +88,27 @@
 }
 
 .pd-source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #1c316f;
+  color: #fbd9a4;
   font-size: 14px;
-  color: #1e3a8a;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pd-source-link:hover {
+  background: #16305c;
+}
+
+.pd-source-link:focus-visible {
+  outline: 3px solid #fbd9a4;
+  outline-offset: 2px;
+}
+
+.pd-source-link .material-symbols-outlined {
+  font-size: 18px;
 }

@@ -5,6 +5,7 @@ import { ProductImageDirective } from '../../components/product-image/product-im
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ProductService } from '../../services/product/product.service';
 import { Product } from '../../models/product';
+import { storeLinkLabel } from '../../config/stores';
 
 /**
  * STUB — หน้ารายละเอียดสินค้า
@@ -51,6 +52,11 @@ export class ProductDetailComponent implements OnInit {
         this.loading = false;
       }
     });
+  }
+
+  /** "ดูที่ร้าน JIB" / "ดูที่ร้าน Advice" / "ดูที่ร้าน Banana IT" */
+  get storeLabel(): string {
+    return storeLinkLabel(this.product?.source);
   }
 
   get price(): string {
