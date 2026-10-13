@@ -1,12 +1,14 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { Observable } from 'rxjs';
+import { Observable, skip } from 'rxjs';
 import { AuthModalHostComponent } from './components/auth-modal-host/auth-modal-host.component';
 import { CompareBarComponent } from './components/compare-bar/compare-bar.component';
 import { FavoriteService } from './services/favorite/favorite.service';
 import { UserMenuComponent } from './components/user-menu/user-menu.component';
 import { UserProfileService } from './services/user-profile/user-profile.service';
+import { AuthService } from './services/authen/auth.service';
 
 interface Category {
   name: string;
@@ -31,11 +33,13 @@ export class AppComponent implements OnInit {
   title = 'frontend';
 
   readonly favoriteCount$: Observable<number>;
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor(
     private router: Router,
     private favoriteService: FavoriteService,
-    private userProfile: UserProfileService
+    private userProfile: UserProfileService,
+    private auth: AuthService
   ) {
     this.favoriteCount$ = this.favoriteService.count$;
   }
@@ -44,6 +48,18 @@ export class AppComponent implements OnInit {
     // โหลดรายการโปรดของ user (ถ้าล็อกอินอยู่) ให้ badge/หัวใจทุกที่ sync กันตั้งแต่เปิดแอป
     this.favoriteService.load();
     this.userProfile.loadCurrentUser();
+
+    // ทุกครั้งที่สถานะ login เปลี่ยนหลังจากนี้ (login, logout, session หมดอายุ, login/logout จากแท็บอื่น)
+    // โหลด/ล้างข้อมูลของ user จากจุดเดียว — skip(1) เพราะค่าแรกโหลดไปแล้วด้านบน
+    this.auth.loggedIn$.pipe(skip(1), takeUntilDestroyed(this.destroyRef)).subscribe(loggedIn => {
+      if (loggedIn) {
+        this.favoriteService.load(true);
+        this.userProfile.loadCurrentUser();
+      } else {
+        this.favoriteService.reset();
+        this.userProfile.clear();
+      }
+    });
   }
 
   onSearch(term: string): void {
