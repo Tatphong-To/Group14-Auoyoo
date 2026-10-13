@@ -1,5 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ThaiDatePipe } from '../../pipes/thai-date.pipe';
 import { ProductImageDirective } from '../../components/product-image/product-image.directive';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -37,7 +38,7 @@ export interface ComparisonData {
 @Component({
   selector: 'app-recommendations',
   standalone: true,
-  imports: [CommonModule, FormsModule, ProductCardComponent, ProductImageDirective],
+  imports: [CommonModule, FormsModule, ProductCardComponent, ProductImageDirective, ThaiDatePipe],
   templateUrl: './recommendations.component.html',
   styleUrl: './recommendations.component.css'
 })

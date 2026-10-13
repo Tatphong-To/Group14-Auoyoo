@@ -100,10 +100,6 @@ public class FavoriteService {
     }
 
     private ProductResponse toResponse(Product p) {
-        return new ProductResponse(
-                p.getId(), p.getCategory(), p.getBrand(), p.getProductName(),
-                p.getSpecification(), p.getPriceMin(), p.getPriceMax(),
-                p.getUrl(), p.getImage(), p.getSource()
-        );
+        return ProductResponse.from(p);
     }
 }

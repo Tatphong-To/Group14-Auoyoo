@@ -14,7 +14,8 @@
       <h1 class="pd-name">{{ product.productName }}</h1>
       <p class="pd-brand" *ngIf="product.brand">แบรนด์: {{ product.brand }}</p>
       <p class="pd-spec" *ngIf="product.specification">{{ product.specification }}</p>
-      <p class="pd-price">{{ price }}</p>
+      <p class="pd-price" [class.has-date]="!!product.priceAsOf">{{ price }}</p>
+      <p class="pd-price-date" *ngIf="product.priceAsOf">ราคา ณ วันที่ {{ product.priceAsOf | thaiDate }}</p>
       <a class="pd-source-link" *ngIf="product.url" [href]="product.url" target="_blank" rel="noopener">
         ดูที่ร้านค้าต้นทาง →
       </a>

@@ -9,6 +9,8 @@ export interface Product {
   url: string;
   image?: string;
   source?: string;
+  /** วันที่ดึงราคามาจากร้าน "yyyy-MM-dd" (products.scrape_datetime) */
+  priceAsOf?: string | null;
 }
 
 // รูปแบบ Page<T> ที่ Spring Data ส่งกลับมาให้อัตโนมัติ

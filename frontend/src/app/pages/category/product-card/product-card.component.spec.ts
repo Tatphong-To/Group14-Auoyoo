@@ -34,4 +34,14 @@ describe('ProductCardComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('แสดง "ราคา ณ วันที่" เป็นวันที่ไทยจากข้อมูลสินค้า', () => {
+    component.product = { ...mockProduct, priceAsOf: '2026-08-20' };
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.price-date')?.textContent?.trim()).toBe('ราคา ณ วันที่ 20 ส.ค. 2569');
+  });
+
+  it('ไม่มีวันที่ราคา -> ไม่แสดงบรรทัดวันที่', () => {
+    expect(fixture.nativeElement.querySelector('.price-date')).toBeNull();
+  });
 });

@@ -19,6 +19,7 @@
                   <img [appProductImage]="p" [alt]="p.productName" width="72" height="72" />
                   <span class="rec-prodname">{{ p.productName }}</span>
                   <span class="rec-prodprice">{{ priceLabel(p) }}</span>
+                  <span class="rec-pricedate" *ngIf="p.priceAsOf">ราคา ณ วันที่ {{ p.priceAsOf | thaiDate }}</span>
                 </div>
               </th>
             </tr>

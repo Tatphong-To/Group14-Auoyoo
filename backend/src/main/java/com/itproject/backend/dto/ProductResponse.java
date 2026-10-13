@@ -1,10 +1,12 @@
 package com.itproject.backend.dto;
 
+import com.itproject.backend.entity.Product;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Data
 @NoArgsConstructor
@@ -20,4 +22,22 @@ public class ProductResponse {
     private String url;
     private String image;
     private String source;
+    /** วันที่ดึงราคามาจากร้าน (products.scrape_datetime) — frontend แสดง "ราคา ณ วันที่ ..." ; JSON เป็น "yyyy-MM-dd" */
+    private LocalDate priceAsOf;
+
+    /** ไม่มีวันที่ราคา (เช่นข้อมูลทดสอบ) */
+    public ProductResponse(Integer id, String category, String brand, String productName, String specification,
+                           BigDecimal priceMin, BigDecimal priceMax, String url, String image, String source) {
+        this(id, category, brand, productName, specification, priceMin, priceMax, url, image, source, null);
+    }
+
+    /** แปลง entity เป็น response — ใช้ที่เดียวทั้ง ProductService / FavoriteService / RecommendationService */
+    public static ProductResponse from(Product p) {
+        return new ProductResponse(
+                p.getId(), p.getCategory(), p.getBrand(), p.getProductName(),
+                p.getSpecification(), p.getPriceMin(), p.getPriceMax(),
+                p.getUrl(), p.getImage(), p.getSource(),
+                p.getScrapeDatetime() == null ? null : p.getScrapeDatetime().toLocalDate()
+        );
+    }
 }

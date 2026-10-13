@@ -27,7 +27,8 @@
     </div>
   </div>
 
-  <div class="price">฿{{ (product.priceMin ?? product.priceMax ?? 0) | number }}</div>
+  <div class="price" [class.has-date]="!!product.priceAsOf">฿{{ (product.priceMin ?? product.priceMax ?? 0) | number }}</div>
+  <p class="price-date" *ngIf="product.priceAsOf">ราคา ณ วันที่ {{ product.priceAsOf | thaiDate }}</p>
 
   <button class="detail-btn" type="button" (click)="onViewDetails()">ดูรายละเอียด →</button>
 </div>

@@ -112,6 +112,18 @@
   margin: 4px 0 12px;
 }
 
+/* มีบรรทัด "ราคา ณ วันที่" ต่อท้าย -> ขยับระยะไปไว้ใต้บรรทัดวันที่แทน การ์ดสูงเท่าเดิม */
+.price.has-date {
+  margin-bottom: 0;
+}
+
+.price-date {
+  margin: 0 0 8px;
+  font-size: 11px;
+  line-height: 16px;
+  color: #8a8f98;
+}
+
 .detail-btn {
   margin-top: auto;
   border: 1px solid #1e3a8a;
