@@ -9,6 +9,7 @@ import { FavoriteService } from './services/favorite/favorite.service';
 import { UserMenuComponent } from './components/user-menu/user-menu.component';
 import { UserProfileService } from './services/user-profile/user-profile.service';
 import { AuthService } from './services/authen/auth.service';
+import { SiteFooterComponent } from './components/site-footer/site-footer.component';
 
 interface Category {
   name: string;
@@ -25,7 +26,7 @@ interface Gadget {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, AuthModalHostComponent, CompareBarComponent, UserMenuComponent],
+  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, AuthModalHostComponent, CompareBarComponent, UserMenuComponent, SiteFooterComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
