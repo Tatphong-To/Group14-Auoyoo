@@ -10,6 +10,7 @@ import { UserMenuComponent } from './components/user-menu/user-menu.component';
 import { UserProfileService } from './services/user-profile/user-profile.service';
 import { AuthService } from './services/authen/auth.service';
 import { SiteFooterComponent } from './components/site-footer/site-footer.component';
+import { SeoService } from './services/seo/seo.service';
 
 interface Category {
   name: string;
@@ -40,8 +41,11 @@ export class AppComponent implements OnInit {
     private router: Router,
     private favoriteService: FavoriteService,
     private userProfile: UserProfileService,
-    private auth: AuthService
+    private auth: AuthService,
+    seo: SeoService
   ) {
+    // title/meta/canonical/og ตาม route (ดู SeoService)
+    seo.init();
     this.favoriteCount$ = this.favoriteService.count$;
   }
 

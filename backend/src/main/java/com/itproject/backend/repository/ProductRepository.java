@@ -34,6 +34,15 @@ public interface ProductRepository extends JpaRepository<Product, Integer>,
 
     List<Product> findByIdIn(List<Integer> ids);
 
+    /** sitemap.xml: ทุกสินค้า (id + วันที่ดึงราคา) โหลดแค่ 2 คอลัมน์ */
+    @Query("SELECT p.id AS id, p.scrapeDatetime AS scrapedAt FROM Product p ORDER BY p.id")
+    List<SitemapEntry> findSitemapEntries();
+
+    interface SitemapEntry {
+        Integer getId();
+        java.time.LocalDateTime getScrapedAt();
+    }
+
     // ใช้สำหรับ AI recommend โหมด auto (user ที่มี favorite) — ดึงสินค้าจากหลายหมวดพร้อมกันใน query เดียว
     // เฉพาะสินค้าที่มีราคา (ไม่แนะนำของที่ร้านขึ้น N/A / หมดชั่วคราว) และไม่ได้ถูก exclude (migrations/006)
     @Query("SELECT p FROM Product p WHERE p.category IN :categories AND p.id NOT IN :excludeIds "

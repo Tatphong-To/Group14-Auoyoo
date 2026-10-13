@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CategoryTreeComponent } from '../category-tree/category-tree.component';
@@ -8,8 +9,20 @@ import { CategoryService } from '../../../services/category/category.service';
 import { ProductService } from '../../../services/product/product.service';
 import { Category } from '../../../models/category';
 import { Product } from '../../../models/product';
+import { SeoService } from '../../../services/seo/seo.service';
+import { CATEGORY_INDEX_SEO } from '../../../services/seo/page-seo';
 
 export type PageItem = number | '...';
+
+/** หา node แรกในต้นไม้หมวดที่ตรงเงื่อนไข */
+function findNode(nodes: Category[], match: (node: Category) => boolean): Category | undefined {
+  for (const node of nodes) {
+    if (match(node)) return node;
+    const child = findNode(node.children ?? [], match);
+    if (child) return child;
+  }
+  return undefined;
+}
 
 @Component({
   selector: 'app-category-page',
@@ -31,25 +44,79 @@ export class CategoryPageComponent implements OnInit {
   pageSize = 9;
   loading = false;
 
+  /** slug ใน URL /category/{slug} (null = /category ทุกหมวด) */
+  private slug: string | null = null;
+  private treeLoaded = false;
+
   constructor(
     private categoryService: CategoryService,
-    private productService: ProductService
+    private productService: ProductService,
+    private route: ActivatedRoute,
+    private router: Router,
+    private seo: SeoService
   ) {}
 
+  /**
+   * หมวดที่เลือกมาจาก URL: /category = ทุกหมวด, /category/notebook = โน้ตบุ๊ค ฯลฯ
+   * (แต่ละหมวดมี URL/title ของตัวเอง ให้ Google เก็บแยกหน้าได้ และตรงกับ sitemap.xml)
+   * /category/{slug} ต้องรอรายการหมวดจาก backend ก่อนถึงจะรู้ว่า slug นั้นคือหมวดไหน
+   */
   ngOnInit(): void {
-    this.categoryService.getCategoryTree().subscribe(tree => (this.categories = tree));
-    this.loadProducts();
+    this.categoryService.getCategoryTree().subscribe(tree => {
+      this.categories = tree;
+      this.treeLoaded = true;
+      if (this.slug) this.applySlug();
+    });
+    this.route.paramMap.subscribe(params => {
+      this.slug = params.get('slug');
+      if (!this.slug) {
+        this.selectCategory(null);
+      } else if (this.treeLoaded) {
+        this.applySlug();
+      }
+    });
   }
 
   // ค้นหาด้วยคำ: ล้าง filter หมวดหมู่/แบรนด์เดิมทิ้ง ไม่ให้ค้างซ้อนกับคำค้นหา
   onSearch(): void {
+    if (this.slug) {
+      this.router.navigate(['/category']); // กลับไป "ทุกหมวด" -> paramMap โหลดใหม่พร้อมคำค้นหา
+      return;
+    }
     this.selectedCategoryKey = null;
     this.selectedBrands.clear();
     this.currentPage = 0;
     this.loadProducts();
   }
 
+  /** คลิกหมวดใน sidebar -> เปลี่ยน URL เป็น /category/{slug} (ปุ่มย้อนกลับ/แชร์ลิงก์/Google ใช้ได้) */
   onCategorySelect(categoryKey: string | null): void {
+    const target = categoryKey ? findNode(this.categories, n => n.categoryKey === categoryKey)?.slug ?? null : null;
+    if (target === this.slug) {
+      this.selectCategory(categoryKey); // URL เดิม -> paramMap ไม่ยิงซ้ำ เลือกตรงนี้เลย
+      return;
+    }
+    this.router.navigate(target ? ['/category', target] : ['/category']);
+  }
+
+  private applySlug(): void {
+    const node = findNode(this.categories, n => !!n.slug && n.slug === this.slug);
+    if (!node) {
+      // slug ไม่รู้จัก (เช่นลิงก์เก่า) -> แสดงทุกหมวด และบอก Google ว่าหน้าหลักคือ /category
+      this.selectCategory(null);
+      this.seo.setPage(CATEGORY_INDEX_SEO);
+      return;
+    }
+    this.selectCategory(node.categoryKey ?? null);
+    this.seo.setPage({
+      title: `${node.name} แนะนำและเปรียบเทียบ | AuoYoo`,
+      description: `เปรียบเทียบราคาและสเปก${node.name}${node.count ? ` ${node.count.toLocaleString('th-TH')} รายการ` : ''} `
+        + 'จากร้าน JIB, Advice และ Banana IT กรองตามแบรนด์และงบประมาณ พร้อม AI ช่วยแนะนำ',
+      canonicalPath: `/category/${node.slug}`
+    });
+  }
+
+  private selectCategory(categoryKey: string | null): void {
     if (this.selectedCategoryKey !== categoryKey) {
       this.selectedCategoryKey = categoryKey;
       this.selectedBrands.clear();

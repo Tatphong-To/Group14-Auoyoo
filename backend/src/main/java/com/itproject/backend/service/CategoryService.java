@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -63,7 +64,22 @@ public class CategoryService {
             count = children.stream().mapToLong(CategoryTreeDto::getCount).sum();
         }
 
-        return new CategoryTreeDto(node.getName(), node.getIcon(), count, node.getCategoryKey(), children);
+        return new CategoryTreeDto(node.getName(), node.getIcon(), count, node.getCategoryKey(),
+                slugOf(node.getCategoryKey()), children);
+    }
+
+    /**
+     * slug ของหน้าหมวด จาก category_key ตัวแรก: "Computer Hardware" -> "computer-hardware",
+     * "Computer Set,Computer / PC" -> "computer-set"; ไม่มี key (หมวดแม่ เช่น "อุปกรณ์ทั้งหมด") -> null
+     * ใช้ทั้งใน API หมวดหมู่ (frontend ทำลิงก์) และ sitemap.xml -> URL ตรงกันเสมอ
+     */
+    public static String slugOf(String categoryKey) {
+        if (categoryKey == null || categoryKey.isBlank()) {
+            return null;
+        }
+        String first = categoryKey.split(",")[0].trim().toLowerCase(Locale.ROOT);
+        String slug = first.replaceAll("[^a-z0-9]+", "-").replaceAll("(^-+|-+$)", "");
+        return slug.isEmpty() ? null : slug;
     }
 
     private List<String> splitCategoryKey(String categoryKey) {

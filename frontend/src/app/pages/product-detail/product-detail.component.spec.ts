@@ -1,5 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { of } from 'rxjs';
 
 import { ProductDetailComponent } from './product-detail.component';
@@ -21,6 +24,8 @@ describe('ProductDetailComponent', () => {
       imports: [ProductDetailComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '7' })) } },
         { provide: ProductService, useValue: { getById: () => of(product) } }
       ]
@@ -36,6 +41,14 @@ describe('ProductDetailComponent', () => {
     expect(link.getAttribute('href')).toBe(product.url);
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toContain('noopener');
+  });
+
+  it('title/description เฉพาะสินค้า และ canonical เป็นหน้าสินค้านั้น', () => {
+    expect(TestBed.inject(Title).getTitle()).toBe('Test Notebook - ราคาและสเปก | AuoYoo');
+    const description = TestBed.inject(Meta).getTag('name="description"')?.content ?? '';
+    expect(description).toContain('Test Notebook ราคา ฿19,990 (ณ วันที่ 20 ส.ค. 2569)');
+    expect(description).toContain('จากร้าน Banana IT');
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toMatch(/\/products\/7$/);
   });
 
   it('แสดงวันที่ของราคา และรูป mockup ตามหมวด (ไม่มีลิงก์รูป)', () => {

@@ -5,7 +5,9 @@ import { ProductImageDirective } from '../../components/product-image/product-im
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ProductService } from '../../services/product/product.service';
 import { Product } from '../../models/product';
-import { storeLinkLabel } from '../../config/stores';
+import { storeDisplayName, storeLinkLabel } from '../../config/stores';
+import { SeoService, truncateText } from '../../services/seo/seo.service';
+import { formatThaiDate } from '../../pipes/thai-date.pipe';
 
 /**
  * STUB — หน้ารายละเอียดสินค้า
@@ -25,7 +27,7 @@ export class ProductDetailComponent implements OnInit {
   loading = false;
   error = '';
 
-  constructor(private route: ActivatedRoute, private productService: ProductService) {}
+  constructor(private route: ActivatedRoute, private productService: ProductService, private seo: SeoService) {}
 
   ngOnInit(): void {
     this.route.paramMap.subscribe(params => {
@@ -46,10 +48,16 @@ export class ProductDetailComponent implements OnInit {
       next: p => {
         this.product = p;
         this.loading = false;
+        this.seo.setPage({
+          title: `${p.productName} - ราคาและสเปก | AuoYoo`,
+          description: productDescription(p, this.price),
+          canonicalPath: `/products/${p.id}`
+        });
       },
       error: () => {
         this.error = 'ไม่พบสินค้านี้';
         this.loading = false;
+        this.seo.setPage({ title: 'ไม่พบสินค้า | AuoYoo', description: 'ไม่พบสินค้านี้ใน AuoYoo', noindex: true });
       }
     });
   }
@@ -63,4 +71,16 @@ export class ProductDetailComponent implements OnInit {
     const v = this.product?.priceMin ?? this.product?.priceMax ?? 0;
     return `฿${v.toLocaleString('th-TH')}`;
   }
+}
+
+/** meta description ของหน้าสินค้า: ชื่อ ราคา (ณ วันที่) ร้าน และสเปกย่อ — ไม่ซ้ำกันเพราะมีชื่อ/สเปกของสินค้านั้น */
+function productDescription(p: Product, price: string): string {
+  const date = formatThaiDate(p.priceAsOf);
+  const store = storeDisplayName(p.source);
+  const parts = [
+    `${p.productName} ราคา ${price}${date ? ` (ณ วันที่ ${date})` : ''}`,
+    store ? `จากร้าน ${store}` : '',
+    p.specification ? `สเปก: ${p.specification}` : 'ดูสเปกและเปรียบเทียบกับรุ่นอื่นใน AuoYoo'
+  ];
+  return truncateText(parts.filter(Boolean).join(' '));
 }

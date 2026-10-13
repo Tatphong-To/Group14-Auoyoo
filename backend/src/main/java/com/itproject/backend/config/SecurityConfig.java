@@ -66,8 +66,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/uploads/avatars/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/products/**", "/api/categories/**", "/api/brands", "/actuator/health").permitAll()
-                        // ค่าตั้งของเว็บ (footer/SEO) — public
-                        .requestMatchers(HttpMethod.GET, "/api/site-config").permitAll()
+                        // ค่าตั้งของเว็บ (footer/SEO) + ไฟล์สำหรับ search engine — public
+                        .requestMatchers(HttpMethod.GET, "/api/site-config", "/robots.txt", "/sitemap.xml").permitAll()
                         // AI แนะนำสินค้า — guest ใช้ได้ (ถ้ามี JWT แนบมา JwtAuthFilter ยังตั้ง user ให้ auto() ใช้ favorite ได้)
                         .requestMatchers(HttpMethod.GET, "/api/recommend/auto", "/api/recommend/compare-explain").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/recommend/query").permitAll()
