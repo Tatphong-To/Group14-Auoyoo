@@ -46,18 +46,22 @@ CREATE TABLE IF NOT EXISTS favorites (
 
 CREATE INDEX IF NOT EXISTS idx_favorites_user_id ON favorites(user_id);
 
--- token สุ่ม (UUID, ไม่ใช่ JWT) สำหรับ flow "ลืมรหัสผ่าน" — ใช้ครั้งเดียวแล้ว used=true, หมดอายุ 15 นาที
-CREATE TABLE IF NOT EXISTS password_reset_token (
-    id         BIGSERIAL PRIMARY KEY,
-    user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    token      VARCHAR(255) NOT NULL UNIQUE,
-    expires_at TIMESTAMP NOT NULL,
-    used       BOOLEAN NOT NULL DEFAULT FALSE,
-    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+-- รหัสยืนยัน 6 หลักสำหรับ "ลืมรหัสผ่าน" (ดู database/migrations/008_password_reset_code.sql)
+-- code_hash = HMAC-SHA256 ของรหัส, อายุ 5 นาที, ผิดได้ 5 ครั้ง; ยืนยันแล้วออก reset token (เก็บ hash) อายุ 10 นาที ใช้ครั้งเดียว
+CREATE TABLE IF NOT EXISTS password_reset_code (
+    id                     BIGSERIAL PRIMARY KEY,
+    user_id                BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    code_hash              VARCHAR(64) NOT NULL,
+    expires_at             TIMESTAMP NOT NULL,
+    attempts               INT NOT NULL DEFAULT 0,
+    used                   BOOLEAN NOT NULL DEFAULT FALSE,
+    reset_token_hash       VARCHAR(64) UNIQUE,
+    reset_token_expires_at TIMESTAMP,
+    reset_token_used       BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at             TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_password_reset_token_token ON password_reset_token(token);
-CREATE INDEX IF NOT EXISTS idx_password_reset_token_user_id ON password_reset_token(user_id);
+CREATE INDEX IF NOT EXISTS idx_password_reset_code_user_created ON password_reset_code(user_id, created_at DESC);
 
 -- refresh token สำหรับ "Remember me" (ดู database/migrations/007_create_refresh_token.sql) — เก็บแค่ SHA-256 hash
 CREATE TABLE IF NOT EXISTS refresh_token (
