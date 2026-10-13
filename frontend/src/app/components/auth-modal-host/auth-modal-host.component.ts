@@ -1,19 +1,18 @@
-import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, Injector, OnDestroy, OnInit, afterNextRender, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { AuthModalService, AuthView } from '../../services/auth-modal/auth-modal.service';
 import { LoginComponent } from '../../pages/login/login.component';
 import { RegisterComponent } from '../../pages/register/register.component';
 import { ForgotPasswordModalComponent } from '../../forgot-password-modal/forgot-password-modal.component';
-import { ResetPasswordModalComponent } from '../../reset-password-modal/reset-password-modal.component';
 
 const CLOSE_ANIM_MS = 180;
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * Host เดียวของ Login/Register/Forgot-password/Reset-password modal ทั้งระบบ
+ * Host เดียวของ Login/Register/Forgot-password modal ทั้งระบบ
  * mount ครั้งเดียวที่ app.component.html — ไม่มี component ลูกไหนสร้าง overlay/ปุ่มปิดของตัวเองอีก
- * (login/register ใช้ [embedded]="true" เสมอที่นี่, forgot/reset-password-modal เป็น content-only แล้ว)
+ * (login/register/forgot-password เป็น content-only ทั้งหมด — ไม่มี overlay/ปุ่มปิดของตัวเอง)
  *
  * overlay/กรอบ modal (.auth-modal-overlay/.auth-modal-box) mount ตาม "view ไม่ใช่ null หรือเปล่า" เท่านั้น
  * ไม่ถูกถอด/สร้างใหม่ตอนสลับระหว่าง view ต่าง ๆ (login -> forgot ฯลฯ) เลยไม่กะพริบ/ไม่มี overlay ซ้อน —
@@ -22,7 +21,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 @Component({
   selector: 'app-auth-modal-host',
   standalone: true,
-  imports: [CommonModule, LoginComponent, RegisterComponent, ForgotPasswordModalComponent, ResetPasswordModalComponent],
+  imports: [CommonModule, LoginComponent, RegisterComponent, ForgotPasswordModalComponent],
   templateUrl: './auth-modal-host.component.html',
   styleUrl: './auth-modal-host.component.css'
 })
@@ -31,19 +30,19 @@ export class AuthModalHostComponent implements OnInit, OnDestroy {
    *  ไว้จนกว่า close animation จะเล่นจบ (ดู ngOnInit) */
   view: AuthView = null;
   reason: string | undefined;
-  resetToken: string | null = null;
   closing = false;
 
   private sub = new Subscription();
   /** element ที่ focus อยู่ก่อนเปิด modal (เช่นปุ่ม "เข้าสู่ระบบ") — คืน focus ให้ตอนปิด */
   private returnFocusTo: HTMLElement | null = null;
 
+  private readonly injector = inject(Injector);
+
   constructor(private authModal: AuthModalService) {}
 
   ngOnInit(): void {
     this.sub.add(this.authModal.view$.subscribe(view => this.applyView(view)));
     this.sub.add(this.authModal.reason$.subscribe(r => (this.reason = r)));
-    this.sub.add(this.authModal.resetToken$.subscribe(t => (this.resetToken = t)));
   }
 
   ngOnDestroy(): void {
@@ -93,7 +92,10 @@ export class AuthModalHostComponent implements OnInit, OnDestroy {
 
   /** id ของหัวข้อใน view ปัจจุบัน ให้ role="dialog" มีชื่อที่ screen reader อ่านได้ */
   get labelledBy(): string | null {
-    return this.view === 'login' ? 'login-title' : this.view === 'register' ? 'register-title' : null;
+    return this.view === 'login' ? 'login-title'
+      : this.view === 'register' ? 'register-title'
+      : this.view === 'forgot' ? 'forgot-title'
+      : null;
   }
 
   // รายการโปรด/โปรไฟล์ของ user ถูกโหลดให้เองเมื่อ AuthService.loggedIn$ เปลี่ยน (ดู AppComponent) — ที่นี่แค่ปิด modal
@@ -148,11 +150,12 @@ export class AuthModalHostComponent implements OnInit, OnDestroy {
   // หา input ในเนื้อหา (.auth-modal-view) ก่อนเสมอ ไม่งั้นปุ่มปิด X ที่อยู่ต้น DOM ของกรอบจะโดน focus แทน
   // ถ้า view นั้นไม่มี input เลย (เช่น View C2/D ที่มีแต่ปุ่ม) ค่อย fallback ไปปุ่มหลักในเนื้อหาแทน
   private focusFirstField(): void {
-    setTimeout(() => {
+    // รอ render view ใหม่เสร็จก่อน (setTimeout เฉย ๆ บางครั้งยังเห็น view เก่าที่กำลังถูกถอด -> focus หลุด)
+    afterNextRender(() => {
       const scope = document.querySelector<HTMLElement>('.auth-modal-view');
       // view ระบุช่องที่อยากให้ focus เองได้ด้วย data-autofocus (เช่น login ที่เติม username มาแล้ว -> ช่อง Password)
       const el = scope?.querySelector<HTMLElement>('[data-autofocus]') ?? scope?.querySelector<HTMLElement>('input, button');
       el?.focus();
-    });
+    }, { injector: this.injector });
   }
 }

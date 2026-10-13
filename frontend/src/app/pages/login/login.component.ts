@@ -42,8 +42,10 @@ export class LoginComponent implements OnInit {
   loading = false;
   submitted = false;
   showPassword = false;
-  /** มี username เติมมาจากฟอร์มสมัคร -> modal host จะ focus ช่อง Password แทน Username */
+  /** มี username เติมมาให้ (จากฟอร์มสมัคร/หลังตั้งรหัสผ่านใหม่) -> modal host จะ focus ช่อง Password แทน Username */
   prefilled = false;
+  /** ข้อความสีเขียวด้านบนฟอร์ม เช่น "เปลี่ยนรหัสผ่านสำเร็จ กรุณาเข้าสู่ระบบ" */
+  notice = '';
 
   @Output() loginSuccess = new EventEmitter<void>();
 
@@ -51,12 +53,13 @@ export class LoginComponent implements OnInit {
   @ViewChild('passwordInput') private passwordInput?: ElementRef<HTMLInputElement>;
 
   ngOnInit(): void {
-    // มาจาก "Back to Login" ของฟอร์มสมัคร -> เติม username ที่กรอกไว้ให้
+    // มาจาก "Back to Login" ของฟอร์มสมัคร หรือหลังตั้งรหัสผ่านใหม่สำเร็จ -> เติม username และข้อความแจ้งให้
     const prefill = this.authModal.consumeLoginPrefill();
-    if (prefill) {
-      this.form.controls.username.setValue(prefill);
+    if (prefill?.username) {
+      this.form.controls.username.setValue(prefill.username);
       this.prefilled = true;
     }
+    this.notice = prefill?.notice ?? '';
   }
 
   // error ขึ้นหลังกด Login เท่านั้น (เปิด popup/คลิก/Tab ผ่านช่องไม่แดง) — หลังจากนั้นแก้ช่องไหนถูกแล้ว error ช่องนั้นหายทันที
@@ -79,6 +82,7 @@ export class LoginComponent implements OnInit {
     }
     this.submitted = true;
     this.errorMessage = '';
+    this.notice = '';
 
     if (this.form.invalid) {
       this.focusFirstInvalid();

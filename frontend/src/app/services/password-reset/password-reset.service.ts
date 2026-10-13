@@ -2,14 +2,14 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import {
-  ForgotPasswordRequest,
-  ForgotPasswordResponse,
-  ResetPasswordRequest,
-  ResetPasswordResponse
-} from '../../models/password-reset.model';
+import { ForgotPasswordResponse, ResetPasswordResponse, VerifyResetCodeResponse } from '../../models/password-reset.model';
 
-/** เรียก /api/auth/forgot-password และ /api/auth/reset-password — public endpoint ทั้งคู่ ไม่ต้อง login */
+/**
+ * "ลืมรหัสผ่าน" แบบรหัสยืนยัน 6 หลัก — public endpoint ทั้งหมด ไม่ต้อง login
+ *   1) forgotPassword  ส่งรหัสไปที่อีเมล (429 + Retry-After ถ้าขอถี่เกิน)
+ *   2) verifyCode      รหัสถูก -> ได้ resetToken
+ *   3) resetPassword   ตั้งรหัสผ่านใหม่ด้วย resetToken
+ */
 @Injectable({ providedIn: 'root' })
 export class PasswordResetService {
   private readonly apiUrl = `${environment.apiUrl}/auth`;
@@ -17,12 +17,14 @@ export class PasswordResetService {
   constructor(private http: HttpClient) {}
 
   forgotPassword(email: string): Observable<ForgotPasswordResponse> {
-    const body: ForgotPasswordRequest = { email };
-    return this.http.post<ForgotPasswordResponse>(`${this.apiUrl}/forgot-password`, body);
+    return this.http.post<ForgotPasswordResponse>(`${this.apiUrl}/forgot-password`, { email });
   }
 
-  resetPassword(token: string, newPassword: string): Observable<ResetPasswordResponse> {
-    const body: ResetPasswordRequest = { token, newPassword };
-    return this.http.post<ResetPasswordResponse>(`${this.apiUrl}/reset-password`, body);
+  verifyCode(email: string, code: string): Observable<VerifyResetCodeResponse> {
+    return this.http.post<VerifyResetCodeResponse>(`${this.apiUrl}/verify-reset-code`, { email, code });
+  }
+
+  resetPassword(resetToken: string, newPassword: string): Observable<ResetPasswordResponse> {
+    return this.http.post<ResetPasswordResponse>(`${this.apiUrl}/reset-password`, { resetToken, newPassword });
   }
 }

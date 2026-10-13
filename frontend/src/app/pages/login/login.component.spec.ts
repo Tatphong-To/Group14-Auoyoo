@@ -104,6 +104,15 @@ describe('LoginComponent', () => {
     expect(next.nativeElement.querySelector('#login-password').hasAttribute('data-autofocus')).toBeTrue();
   });
 
+  it('หลังตั้งรหัสผ่านใหม่สำเร็จ -> แสดงข้อความสีเขียวและเติม username', () => {
+    TestBed.inject(AuthModalService).switchTo('login', { username: 'tester', notice: 'เปลี่ยนรหัสผ่านสำเร็จ กรุณาเข้าสู่ระบบ' });
+    const next = TestBed.createComponent(LoginComponent);
+    next.detectChanges();
+
+    expect(next.nativeElement.querySelector('.notice[role="status"]')?.textContent).toContain('เปลี่ยนรหัสผ่านสำเร็จ กรุณาเข้าสู่ระบบ');
+    expect(next.componentInstance.form.controls.username.value).toBe('tester');
+  });
+
   it('ปุ่มรูปตาสลับแสดง/ซ่อนรหัสผ่าน', () => {
     const input = el.querySelector('#login-password') as HTMLInputElement;
     const toggle = el.querySelector('.toggle-password') as HTMLButtonElement;

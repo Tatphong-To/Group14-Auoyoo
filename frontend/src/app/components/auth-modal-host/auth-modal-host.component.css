@@ -43,6 +43,23 @@
   animation: authModalScaleIn 0.18s ease;
 }
 
+/* กรอบของ "ลืมรหัสผ่าน": ขาวทึบ ขอบกรมท่าบาง ขอบโค้งเล็กน้อย กว้างกว่า login/register */
+.auth-modal-box--plain {
+  --modal-pad-y: 52px;
+  --modal-pad-x: 64px;
+  width: min(680px, 100%);
+  background: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1.5px solid #1f2f4d;
+  border-radius: 10px;
+  padding-bottom: 44px;
+}
+
+.auth-modal-box--plain .auth-modal-close {
+  background: #6fa3dc;
+}
+
 .auth-modal-box::-webkit-scrollbar {
   display: none;
 }
@@ -137,6 +154,12 @@
 }
 
 @media (max-width: 480px) {
+  .auth-modal-box--plain {
+    --modal-pad-y: 44px;
+    --modal-pad-x: 20px;
+    padding-bottom: 28px;
+  }
+
   /* มือถือ: กล่องกว้างเกือบเต็มจอ (เหลือขอบข้างละ 12px) */
   .auth-modal-overlay {
     padding: 12px;

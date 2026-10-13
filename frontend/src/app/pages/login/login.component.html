@@ -2,6 +2,7 @@
      novalidate: ปิด tooltip validation ของ browser ใช้ข้อความภาษาไทยของเราเองแทน -->
 <form class="login-form" [formGroup]="form" (ngSubmit)="onLogin()" (input)="clearServerError()" novalidate>
   <h1 id="login-title">Welcome to<br />AuoYoo!</h1>
+  <p class="notice" role="status" *ngIf="notice">{{ notice }}</p>
 
   <label for="login-username">Username</label>
   <input #usernameInput id="login-username" type="text" formControlName="username" autocomplete="username"

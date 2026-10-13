@@ -142,6 +142,18 @@
   text-decoration: none;
 }
 
+/* ข้อความแจ้งสำเร็จ (เช่น หลังตั้งรหัสผ่านใหม่) */
+.login-form .notice {
+  color: #1f6b3a;
+  background: rgba(46, 125, 79, 0.1);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  margin: -12px 0 18px;
+}
+
 .login-form .error {
   color: var(--error);
   background: rgba(166, 27, 27, 0.07);

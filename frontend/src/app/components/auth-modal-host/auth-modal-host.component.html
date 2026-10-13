@@ -1,5 +1,6 @@
 <div class="auth-modal-overlay" *ngIf="view" [class.closing]="closing" (click)="close()">
-  <div class="auth-modal-box" [class.closing]="closing" role="dialog" aria-modal="true"
+  <!-- ลืมรหัสผ่านใช้กรอบอีกแบบ (ขาวทึบ ขอบกรมท่า ปุ่ม X สีฟ้า) ตามดีไซน์ -->
+  <div class="auth-modal-box" [class.auth-modal-box--plain]="view === 'forgot'" [class.closing]="closing" role="dialog" aria-modal="true"
     [attr.aria-labelledby]="labelledBy" (click)="$event.stopPropagation()">
     <div class="auth-modal-close-bar">
       <button type="button" class="auth-modal-close" (mousedown)="$event.preventDefault()" (click)="close()" aria-label="ปิด">
@@ -20,9 +21,6 @@
       </div>
       <div *ngSwitchCase="'forgot'" class="auth-modal-view">
         <app-forgot-password-modal></app-forgot-password-modal>
-      </div>
-      <div *ngSwitchCase="'reset'" class="auth-modal-view">
-        <app-reset-password-modal [token]="resetToken"></app-reset-password-modal>
       </div>
     </div>
   </div>
