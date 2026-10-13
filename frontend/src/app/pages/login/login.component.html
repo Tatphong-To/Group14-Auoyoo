@@ -1,28 +1,44 @@
-<!-- เปลี่ยนจาก <div class="login-form"> เป็น <form (ngSubmit)="onLogin()"> เพื่อให้กด Enter ในช่องกรอก
-     ส่งฟอร์มได้ (ปุ่ม submit เปลี่ยนเป็น type="submit") — ไม่ได้แตะ logic ใน onLogin()/validation เลย -->
-<form class="login-form" (ngSubmit)="onLogin()">
-  <h1>Welcome to<br />AuoYoo!</h1>
+<!-- <form (ngSubmit)> + ปุ่ม type="submit" = กด Enter ในช่องใดก็ได้ส่งฟอร์มเหมือนกด Login
+     novalidate: ปิด tooltip validation ของ browser ใช้ข้อความภาษาไทยของเราเองแทน -->
+<form class="login-form" [formGroup]="form" (ngSubmit)="onLogin()" (input)="clearServerError()" novalidate>
+  <h1 id="login-title">Welcome to<br />AuoYoo!</h1>
 
-  <label>Username</label>
-  <input type="text" [(ngModel)]="username" name="username" autocomplete="username"
-    (input)="usernameDirty = true" (blur)="usernameTouched = true"
-    [class.input-error]="showError('username')" />
-  <p class="field-error" [class.visible]="showError('username')">{{ usernameError || ' ' }}</p>
+  <label for="login-username">Username</label>
+  <input #usernameInput id="login-username" type="text" formControlName="username" autocomplete="username"
+    autocapitalize="off" spellcheck="false"
+    [class.input-error]="showError('username')"
+    [attr.aria-invalid]="showError('username')" aria-describedby="login-username-error" />
+  <p id="login-username-error" class="field-error" [class.visible]="showError('username')">
+    {{ showError('username') ? fieldError('username') : ' ' }}
+  </p>
 
-  <label>Password</label>
-  <input type="password" [(ngModel)]="password" name="password" autocomplete="current-password"
-    (input)="passwordDirty = true" (blur)="passwordTouched = true"
-    [class.input-error]="showError('password')" />
-  <p class="field-error" [class.visible]="showError('password')">{{ passwordError || ' ' }}</p>
+  <label for="login-password">Password</label>
+  <div class="password-field">
+    <input #passwordInput id="login-password" [type]="showPassword ? 'text' : 'password'" formControlName="password"
+      autocomplete="current-password" [attr.data-autofocus]="prefilled ? '' : null"
+      [class.input-error]="showError('password')"
+      [attr.aria-invalid]="showError('password')" aria-describedby="login-password-error" />
+    <button type="button" class="toggle-password" (click)="togglePassword()" (mousedown)="$event.preventDefault()"
+      [attr.aria-label]="showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'" [attr.aria-pressed]="showPassword"
+      aria-controls="login-password">
+      <span class="material-symbols-outlined" aria-hidden="true">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
+    </button>
+  </div>
+  <p id="login-password-error" class="field-error" [class.visible]="showError('password')">
+    {{ showError('password') ? fieldError('password') : ' ' }}
+  </p>
 
   <div class="row">
-    <label class="remember"><input type="checkbox" [(ngModel)]="rememberMe" name="rememberMe" /> Remember</label>
-    <button type="button" class="forget" (mousedown)="$event.preventDefault()" (click)="onForgotPassword()">Forget Password ?</button>
+    <label class="remember" for="login-remember">
+      <input id="login-remember" type="checkbox" formControlName="rememberMe" /> Remember me
+    </label>
+    <button type="button" class="forget" (mousedown)="$event.preventDefault()" (click)="onForgotPassword()">Forgot Password?</button>
   </div>
 
-  <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+  <p class="error" role="alert" *ngIf="errorMessage">{{ errorMessage }}</p>
 
-  <button type="submit" class="login-submit" [disabled]="!formValid || loading">
+  <button type="submit" class="login-submit" [disabled]="loading" [attr.aria-busy]="loading">
+    <span class="spinner" *ngIf="loading" aria-hidden="true"></span>
     {{ loading ? 'กำลังเข้าสู่ระบบ...' : 'Login' }}
   </button>
 

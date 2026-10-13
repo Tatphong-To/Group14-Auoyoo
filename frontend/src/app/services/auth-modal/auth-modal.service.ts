@@ -27,6 +27,9 @@ export class AuthModalService {
   private readonly resetTokenSubject = new BehaviorSubject<string | null>(null);
   readonly resetToken$: Observable<string | null> = this.resetTokenSubject.asObservable();
 
+  /** username ที่จะเติมให้ฟอร์ม login ตอนสลับมาจาก register ("Back to Login") — อ่านได้ครั้งเดียว */
+  private loginPrefill: string | null = null;
+
   get currentView(): AuthView {
     return this.viewSubject.value;
   }
@@ -39,11 +42,20 @@ export class AuthModalService {
   }
 
   /** สลับเนื้อหาใน modal เดิมที่เปิดอยู่แล้ว โดยไม่ปิด-เปิด overlay ใหม่ (เช่น Login -> Forgot Password) */
-  switchTo(view: Exclude<AuthView, null>): void {
+  switchTo(view: Exclude<AuthView, null>, options?: { username?: string }): void {
+    this.loginPrefill = view === 'login' ? options?.username?.trim() || null : null;
     this.viewSubject.next(view);
   }
 
+  /** LoginComponent เรียกตอนสร้าง — คืน username ที่ฝากไว้ (ถ้ามี) แล้วล้างทิ้ง */
+  consumeLoginPrefill(): string | null {
+    const value = this.loginPrefill;
+    this.loginPrefill = null;
+    return value;
+  }
+
   close(): void {
+    this.loginPrefill = null;
     this.viewSubject.next(null);
     this.reasonSubject.next(undefined);
     this.resetTokenSubject.next(null);

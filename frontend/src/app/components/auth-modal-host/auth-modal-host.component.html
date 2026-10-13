@@ -1,9 +1,11 @@
 <div class="auth-modal-overlay" *ngIf="view" [class.closing]="closing" (click)="close()">
   <div class="auth-modal-box" [class.closing]="closing" role="dialog" aria-modal="true"
-    (click)="$event.stopPropagation()">
-    <button type="button" class="auth-modal-close" (mousedown)="$event.preventDefault()" (click)="close()" aria-label="ปิด">
-      <span class="material-symbols-outlined">close</span>
-    </button>
+    [attr.aria-labelledby]="labelledBy" (click)="$event.stopPropagation()">
+    <div class="auth-modal-close-bar">
+      <button type="button" class="auth-modal-close" (mousedown)="$event.preventDefault()" (click)="close()" aria-label="ปิด">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
 
     <p class="auth-modal-reason" *ngIf="reason">{{ reason }}</p>
 

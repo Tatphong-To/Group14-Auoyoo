@@ -1,5 +1,5 @@
 /* Theme มาจาก CSS variables กลางใน src/styles.css (--bg-modal, --title, --label, --line, --btn, ...)
-   การ์ด/ขอบ/พื้นหลังของ modal เองอยู่ที่ app.component.css (.modal-box) — ไฟล์นี้จัดแค่เนื้อหาข้างใน */
+   การ์ด/ขอบ/พื้นหลังของ modal เองอยู่ที่ auth-modal-host.component.css — ไฟล์นี้จัดแค่เนื้อหาข้างใน */
 
 .login-form {
   font-family: 'Outfit', 'Noto Sans Thai', sans-serif;
@@ -48,6 +48,44 @@
   padding-bottom: 7px; /* กันช่อง "กระโดด" ตอนเส้นหนาขึ้น 1px -> 2px */
 }
 
+/* ช่อง Password + ปุ่มรูปตาแสดง/ซ่อนรหัส (ปุ่มลอยทับด้านขวาของช่อง) */
+.password-field {
+  position: relative;
+}
+
+.login-form .password-field input {
+  padding-right: 36px;
+}
+
+.toggle-password {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--label);
+  cursor: pointer;
+}
+
+.toggle-password:hover {
+  background: rgba(154, 63, 30, 0.08);
+}
+
+.toggle-password:focus-visible {
+  outline: 2px solid var(--label);
+  outline-offset: 1px;
+}
+
+.toggle-password .material-symbols-outlined {
+  font-size: 20px;
+}
+
 .login-form input.input-error {
   border-bottom-color: var(--error-line);
 }
@@ -85,11 +123,19 @@
   accent-color: #1a1a1a;
 }
 
+.login-form .remember input[type="checkbox"]:focus-visible,
+.login-form .forget:focus-visible,
+.signup-link:focus-visible {
+  outline: 2px solid var(--title);
+  outline-offset: 2px;
+}
+
 .login-form .forget {
   border: 0;
   background: transparent;
   cursor: pointer;
   padding: 0;
+  font-family: inherit;
   font-weight: 700;
   font-size: 14px;
   color: var(--forgot);
@@ -98,11 +144,19 @@
 
 .login-form .error {
   color: var(--error);
+  background: rgba(166, 27, 27, 0.07);
+  border-radius: 8px;
+  padding: 8px 12px;
   font-size: 13px;
-  margin: 10px 0 0;
+  font-weight: 600;
+  margin: 12px 0 0;
 }
 
 .login-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   width: 100%;
   height: 44px;
   margin-top: 24px;
@@ -121,9 +175,28 @@
   filter: brightness(0.9);
 }
 
+.login-submit:focus-visible {
+  outline: 2px solid var(--title);
+  outline-offset: 3px;
+}
+
+/* ระหว่างรอ API: กดซ้ำไม่ได้ + spinner */
 .login-submit:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+  opacity: 0.75;
+  cursor: progress;
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: loginSpin 0.7s linear infinite;
+}
+
+@keyframes loginSpin {
+  to { transform: rotate(360deg); }
 }
 
 .signup-link {
@@ -134,6 +207,7 @@
   cursor: pointer;
   text-align: center;
   margin-top: 10px;
+  font-family: inherit; /* <button> ไม่สืบทอดฟอนต์เอง */
   font-weight: 700;
   font-size: 14px;
   color: var(--link);

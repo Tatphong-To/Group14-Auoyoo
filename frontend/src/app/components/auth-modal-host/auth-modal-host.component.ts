@@ -6,10 +6,9 @@ import { LoginComponent } from '../../pages/login/login.component';
 import { RegisterComponent } from '../../pages/register/register.component';
 import { ForgotPasswordModalComponent } from '../../forgot-password-modal/forgot-password-modal.component';
 import { ResetPasswordModalComponent } from '../../reset-password-modal/reset-password-modal.component';
-import { FavoriteService } from '../../services/favorite/favorite.service';
-import { UserProfileService } from '../../services/user-profile/user-profile.service';
 
 const CLOSE_ANIM_MS = 180;
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
  * Host เดียวของ Login/Register/Forgot-password/Reset-password modal ทั้งระบบ
@@ -36,8 +35,10 @@ export class AuthModalHostComponent implements OnInit, OnDestroy {
   closing = false;
 
   private sub = new Subscription();
+  /** element ที่ focus อยู่ก่อนเปิด modal (เช่นปุ่ม "เข้าสู่ระบบ") — คืน focus ให้ตอนปิด */
+  private returnFocusTo: HTMLElement | null = null;
 
-  constructor(private authModal: AuthModalService, private favoriteService: FavoriteService, private userProfile: UserProfileService) {}
+  constructor(private authModal: AuthModalService) {}
 
   ngOnInit(): void {
     this.sub.add(this.authModal.view$.subscribe(view => this.applyView(view)));
@@ -57,22 +58,52 @@ export class AuthModalHostComponent implements OnInit, OnDestroy {
     }
   }
 
+  // focus trap: Tab/Shift+Tab วนอยู่ใน modal ไม่หลุดไปหน้าหลักข้างหลัง (คู่กับ aria-modal="true")
+  @HostListener('document:keydown.tab', ['$event'])
+  @HostListener('document:keydown.shift.tab', ['$event'])
+  onTabKey(event: Event): void {
+    if (!this.view || this.closing) {
+      return;
+    }
+    const box = document.querySelector<HTMLElement>('.auth-modal-box');
+    const focusables = Array.from(box?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
+    if (!focusables.length) {
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement as HTMLElement | null;
+    const backwards = (event as KeyboardEvent).shiftKey;
+
+    if (!box?.contains(active)) {
+      event.preventDefault();
+      first.focus();
+    } else if (backwards && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!backwards && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   close(): void {
     this.authModal.close();
   }
 
+  /** id ของหัวข้อใน view ปัจจุบัน ให้ role="dialog" มีชื่อที่ screen reader อ่านได้ */
+  get labelledBy(): string | null {
+    return this.view === 'login' ? 'login-title' : this.view === 'register' ? 'register-title' : null;
+  }
+
+  // รายการโปรด/โปรไฟล์ของ user ถูกโหลดให้เองเมื่อ AuthService.loggedIn$ เปลี่ยน (ดู AppComponent) — ที่นี่แค่ปิด modal
   onLoginSuccess(): void {
     this.close();
-    // ล็อกอินเสร็จ -> ดึงรายการโปรดของ user มา sync ทันที (behavior เดิมจาก AppComponent ย้ายมาไว้ที่นี่)
-    this.favoriteService.load(true);
-    this.userProfile.loadCurrentUser();
   }
 
   onRegisterSuccess(): void {
-    // AuthService.register() auto-login ให้แล้ว (บันทึก token/session ตอนสมัครสำเร็จ)
+    // AuthService.register() auto-login ให้แล้ว (backend ตั้ง refresh cookie แบบ session ตอนสมัครสำเร็จ)
     this.close();
-    this.favoriteService.load(true);
-    this.userProfile.loadCurrentUser();
   }
 
   private applyView(view: AuthView): void {
@@ -86,11 +117,19 @@ export class AuthModalHostComponent implements OnInit, OnDestroy {
       setTimeout(() => {
         this.view = null;
         this.closing = false;
+        // คืน focus ให้ปุ่มที่เปิด modal — แต่ถ้า element นั้นหายไปแล้ว (เช่นปุ่ม "เข้าสู่ระบบ" กลายเป็นปุ่มผู้ใช้หลัง login) ก็ข้าม
+        if (this.returnFocusTo?.isConnected) {
+          this.returnFocusTo.focus();
+        }
+        this.returnFocusTo = null;
       }, CLOSE_ANIM_MS);
       return;
     }
 
     // เปิดใหม่ หรือสลับ view (login -> forgot ฯลฯ) — เปลี่ยนทันที ไม่หน่วง กัน overlay กะพริบ
+    if (this.view === null) {
+      this.returnFocusTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
     this.closing = false;
     this.view = view;
     this.lockBodyScroll();
@@ -111,7 +150,8 @@ export class AuthModalHostComponent implements OnInit, OnDestroy {
   private focusFirstField(): void {
     setTimeout(() => {
       const scope = document.querySelector<HTMLElement>('.auth-modal-view');
-      const el = scope?.querySelector<HTMLElement>('input, button');
+      // view ระบุช่องที่อยากให้ focus เองได้ด้วย data-autofocus (เช่น login ที่เติม username มาแล้ว -> ช่อง Password)
+      const el = scope?.querySelector<HTMLElement>('[data-autofocus]') ?? scope?.querySelector<HTMLElement>('input, button');
       el?.focus();
     });
   }
