@@ -140,17 +140,6 @@
     'opsz' 24;
 }
 
-.login-btn {
-  position: relative;
-  display: flex;
-  align-items: center;
-  background-color: #1C316F;
-  border: none;
-  border-radius: 99px;
-  padding: 12px 50px 12px 10px;
-  cursor: pointer;
-}
-
 .login-text {
   color: #FBD9A4;
   font-weight: 700;
@@ -180,10 +169,6 @@
     'wght' 400,
     'GRAD' 0,
     'opsz' 32;
-}
-
-.login-btn:hover {
-  background: var(--navy-light);
 }
 
 .login-wrapper {
