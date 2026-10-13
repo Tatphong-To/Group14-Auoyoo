@@ -17,8 +17,7 @@
 }
 
 .page {
-  max-width: 1100px;
-  margin: 0 auto;
+  /* เต็มความกว้างจอ — ขอบซ้ายขวาของแต่ละส่วนใช้ --page-gutter (src/styles.css) */
   background: var(--cream);
   min-height: 100vh;
 }
@@ -28,7 +27,7 @@
   display: flex;
   align-items: center;
   gap: 30px;
-  padding: 14px 32px;
+  padding: 14px var(--page-gutter);
   background: var(--cream);
 }
 
@@ -245,7 +244,18 @@
 @media (max-width: 640px) {
   .header {
     flex-wrap: wrap;
-    padding: 12px 16px;
+    gap: 12px 30px;
+    padding: 12px var(--page-gutter);
+  }
+  /* แถวปุ่มค้นหา/รายการโปรด/ผู้ใช้ เต็มแถวของตัวเอง ช่องค้นหายืดหดได้ ไม่ดันจนล้นจอ */
+  .header-actions {
+    flex: 1 1 100%;
+    min-width: 0;
+    gap: 8px;
+  }
+  .search-box input {
+    min-width: 0;
+    width: 100%;
   }
   .nav {
     order: 3;
@@ -253,6 +263,7 @@
     justify-content: center;
   }
   .search-box {
-    min-width: 140px;
+    flex: 1;
+    min-width: 0;
   }
 }

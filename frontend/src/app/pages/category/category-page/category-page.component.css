@@ -1,7 +1,7 @@
 .page {
   display: flex;
   gap: 24px;
-  padding: 24px;
+  padding: 24px var(--page-gutter);
   align-items: flex-start;
   background: #fdfbf3;
 }
@@ -174,6 +174,18 @@
 }
 
 @media (max-width: 700px) {
+  /* มือถือ: sidebar ตัวกรองอยู่บนสุด สินค้าเต็มความกว้างด้านล่าง (เดิมวางข้างกัน -> กริดล้นจอ) */
+  .page {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .sidebar {
+    width: 100%;
+  }
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
   .hero-title {
     font-size: 56px;
   }

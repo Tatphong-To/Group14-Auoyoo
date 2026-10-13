@@ -1,4 +1,4 @@
-.profile-page { min-height: 70vh; padding: 48px 24px; display: grid; place-items: start center; }
+.profile-page { min-height: 70vh; padding: 48px var(--page-gutter); display: grid; place-items: start center; }
 .profile-card { width: min(100%, 460px); padding: 32px; border-radius: 18px; background: #fff; text-align: center; box-shadow: 0 8px 24px rgba(12,30,60,.1); }
 h1 { margin: 0 0 24px; color: #1c316f; } h2 { margin: 16px 0 24px; color: #283142; }
 .profile-avatar { width: 150px; height: 150px; margin: auto; border: 3px solid #fbd9a4; border-radius: 50%; background: #dfe4ff; overflow: hidden; display: grid; place-items: center; color: #1c316f; font-size: 52px; font-weight: 800; }

@@ -1,22 +1,27 @@
-/* Main */
+/* ทุก section ใช้ขอบซ้ายขวา --page-gutter เดียวกับ navbar (src/styles.css) ขอบเนื้อหาจึงตรงแนวเดียวกันทั้งหน้า */
+
+/* Main (hero) */
 .main {
-  padding: 20px 32px 0;
+  padding: 20px var(--page-gutter) 0;
 }
 
+/* สูงตามความกว้างจอ (มือถือ ~180px, 1366px ≈ 510px เท่าเดิม, จอใหญ่สุด 640px) — object-fit: cover ครอปแทนการยืด */
 .main img {
   width: 100%;
-  height: auto;
+  height: clamp(180px, 37vw, 640px);
   border-radius: 16px;
   display: block;
   object-fit: cover;
-  max-height: 510px;
 }
 
 /* Categories */
+.categories-section {
+  padding: 0 var(--page-gutter);
+}
+
 .categories-row {
   display: flex;
   gap: 16px;
-  padding: 0 30px;
 }
 
 .section-title {
@@ -24,7 +29,7 @@
   color: var(--navy);
   font-size: 26px;
   font-weight: 700;
-  margin: 25px 0 18px 25px;
+  margin: 25px 0 18px;
 }
 
 .category-card {
@@ -69,9 +74,7 @@
 
 /* gadget */
 .gadget-section {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 0 20px 20px;
+  padding: 0 var(--page-gutter) 20px;
 }
 
 .title {
@@ -90,7 +93,8 @@
     "laptop printer power"
     "laptop headphone tablets";
   gap: 10px;
-  height: 500px;
+  /* 1366px = 500px เท่าเดิม แล้วสูงขึ้นตามจอกว้าง สัดส่วนรูปไม่แบนเกินไป */
+  height: clamp(500px, 34vw, 700px);
 }
 
 .gadget-card {
@@ -134,7 +138,7 @@
 /* Promo banner */
 .promo-banner {
   position: relative;
-  margin: 20px 0 0;
+  margin: 20px var(--page-gutter) 0;
   overflow: hidden;
   height: 350px;
 }
@@ -164,8 +168,10 @@
   background: rgba(121, 120, 120, 0.42);
   color: #fff;
   pointer-events: none;
-  left: 14%;
-  width: 800px;
+  /* กล่องข้อความอยู่กึ่งกลางแบนเนอร์เสมอ ไม่ว่าจอจะกว้างเท่าไร (เดิม left: 14% + กว้าง 800px ตายตัว ล้นบนมือถือ) */
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(800px, 100%);
   height: 350px;
 }
 
@@ -210,14 +216,35 @@
 
 /* Responsive */
 @media (max-width: 640px) {
+  /* การ์ดหมวดหมู่ 3 คอลัมน์ ชื่อขึ้นบรรทัดใหม่ได้ (เดิมเรียงแถวเดียว ชื่อทับกันและดันหน้าล้นจอ) */
+  .categories-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .category-card {
+    gap: 10px;
+    padding: 12px 6px;
+  }
+  .category-name {
+    font-size: 14px;
+    white-space: normal;
+  }
+  /* 2 คอลัมน์: laptop เต็มแถวบน ที่เหลือแถวละ 2 */
   .gadget-grid {
     grid-template-columns: 1fr 1fr;
+    grid-template-rows: none;
+    grid-template-areas:
+      "laptop laptop"
+      "printer power"
+      "headphone tablets";
+    grid-auto-rows: 180px;
+    height: auto;
   }
-  .gadget-card.tall,
-  .gadget-card.standalone {
-    min-height: 260px;
+  .gadget-label {
+    font-size: 20px;
   }
-  .gadget-card.wide {
-    grid-column: span 2;
+  .promo-overlay h3 {
+    font-size: 28px;
   }
 }
