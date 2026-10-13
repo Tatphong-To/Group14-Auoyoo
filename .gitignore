@@ -100,3 +100,8 @@ scraper/output/
 # =========================
 /backend/uploads/avatars/
 /uploads/avatars/
+
+# =========================
+# Local UI screenshots (not committed)
+# =========================
+docs/screenshots/
