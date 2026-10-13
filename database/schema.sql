@@ -59,6 +59,19 @@ CREATE TABLE IF NOT EXISTS password_reset_token (
 CREATE INDEX IF NOT EXISTS idx_password_reset_token_token ON password_reset_token(token);
 CREATE INDEX IF NOT EXISTS idx_password_reset_token_user_id ON password_reset_token(user_id);
 
+-- refresh token สำหรับ "Remember me" (ดู database/migrations/007_create_refresh_token.sql) — เก็บแค่ SHA-256 hash
+CREATE TABLE IF NOT EXISTS refresh_token (
+    id          BIGSERIAL PRIMARY KEY,
+    user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash  VARCHAR(64) NOT NULL UNIQUE,
+    remember_me BOOLEAN NOT NULL,
+    expires_at  TIMESTAMP NOT NULL,
+    revoked     BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at  TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_refresh_token_user_id ON refresh_token(user_id);
+
 -- ตารางหมวดหมู่แบบลำดับชั้น (root groups + leaf categories) ไม่แก้ตาราง products เดิม
 CREATE TABLE IF NOT EXISTS category_group (
     id            BIGSERIAL PRIMARY KEY,

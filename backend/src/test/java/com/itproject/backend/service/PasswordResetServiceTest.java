@@ -39,6 +39,7 @@ class PasswordResetServiceTest {
     @Mock private PasswordResetTokenRepository tokenRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private EmailService emailService;
+    @Mock private RefreshTokenService refreshTokenService;
 
     @Captor private ArgumentCaptor<List<PasswordResetToken>> savedListCaptor;
 
@@ -47,7 +48,7 @@ class PasswordResetServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PasswordResetService(userRepository, tokenRepository, passwordEncoder, emailService);
+        service = new PasswordResetService(userRepository, tokenRepository, passwordEncoder, emailService, refreshTokenService);
         ReflectionTestUtils.setField(service, "frontendUrl", "http://localhost:4200");
         ReflectionTestUtils.setField(service, "rateLimitEnabled", true);
 
@@ -160,6 +161,7 @@ class PasswordResetServiceTest {
         assertThat(token.isUsed()).isTrue();
         verify(userRepository).save(user);
         verify(tokenRepository).save(token);
+        verify(refreshTokenService).revokeAllForUser(1L); // ทุกเครื่องที่ Remember me ไว้ต้อง login ใหม่
     }
 
     @Test

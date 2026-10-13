@@ -34,6 +34,7 @@ public class PasswordResetService {
     private final PasswordResetTokenRepository tokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final RefreshTokenService refreshTokenService;
 
     @Value("${app.frontend-url}")
     private String frontendUrl;
@@ -45,11 +46,13 @@ public class PasswordResetService {
     public PasswordResetService(UserRepository userRepository,
                                  PasswordResetTokenRepository tokenRepository,
                                  PasswordEncoder passwordEncoder,
-                                 EmailService emailService) {
+                                 EmailService emailService,
+                                 RefreshTokenService refreshTokenService) {
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
+        this.refreshTokenService = refreshTokenService;
     }
 
     /**
@@ -96,6 +99,9 @@ public class PasswordResetService {
 
         entity.setUsed(true);
         tokenRepository.save(entity);
+
+        // เปลี่ยนรหัสแล้ว -> ทุกเครื่องที่ติ๊ก Remember me ไว้ต้อง login ใหม่ (กันคนที่แอบใช้บัญชีอยู่ค้าง session ต่อ)
+        refreshTokenService.revokeAllForUser(user.getId());
     }
 
     // ทำ token เก่าของ user นี้ที่ยังไม่ถูกใช้ให้หมดสิทธิ์ทั้งหมด (เปิดลิงก์เก่าซ้ำ -> ใช้ไม่ได้)
