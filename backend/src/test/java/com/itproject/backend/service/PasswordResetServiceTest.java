@@ -1,23 +1,22 @@
 package com.itproject.backend.service;
 
-import com.itproject.backend.entity.PasswordResetToken;
+import com.itproject.backend.config.PasswordResetDevSettings;
+import com.itproject.backend.entity.PasswordResetCode;
 import com.itproject.backend.entity.User;
-import com.itproject.backend.exception.InvalidResetTokenException;
+import com.itproject.backend.exception.PasswordResetException;
 import com.itproject.backend.exception.TooManyRequestsException;
-import com.itproject.backend.repository.PasswordResetTokenRepository;
+import com.itproject.backend.repository.PasswordResetCodeRepository;
 import com.itproject.backend.repository.UserRepository;
+import com.itproject.backend.security.PasswordResetRateLimiter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,175 +27,223 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
- * Unit test ของ rate-limit / token-invalidation logic ใน PasswordResetService
- * ใช้ mock EmailService/repository ทั้งหมด เพราะเครื่อง dev ไม่มี Gmail credential จริงให้ทดสอบ
- * (ทดสอบ happy path จริงผ่าน curl + DB ไปแล้วแยกต่างหาก โดยแทรก token ตรงผ่าน psql)
+ * Unit test ของ flow รหัส 6 หลัก (mock repository/email ทั้งหมด)
+ * end-to-end ผ่าน HTTP + DB จริงอยู่ใน PasswordResetControllerTest
  */
 @ExtendWith(MockitoExtension.class)
 class PasswordResetServiceTest {
 
     @Mock private UserRepository userRepository;
-    @Mock private PasswordResetTokenRepository tokenRepository;
+    @Mock private PasswordResetCodeRepository codeRepository;
     @Mock private PasswordEncoder passwordEncoder;
-    @Mock private EmailService emailService;
+    @Mock private PasswordResetMailer mailer;
+    @Mock private PasswordResetDevSettings devSettings;
     @Mock private RefreshTokenService refreshTokenService;
-
-    @Captor private ArgumentCaptor<List<PasswordResetToken>> savedListCaptor;
+    @Mock private PasswordResetRateLimiter rateLimiter;
 
     private PasswordResetService service;
     private User user;
 
     @BeforeEach
     void setUp() {
-        service = new PasswordResetService(userRepository, tokenRepository, passwordEncoder, emailService, refreshTokenService);
-        ReflectionTestUtils.setField(service, "frontendUrl", "http://localhost:4200");
-        ReflectionTestUtils.setField(service, "rateLimitEnabled", true);
-
+        service = new PasswordResetService(userRepository, codeRepository, passwordEncoder, mailer,
+                refreshTokenService, rateLimiter, devSettings, "test-secret");
         user = new User();
         user.setId(1L);
         user.setUsername("tester");
         user.setEmail("tester@example.com");
+        user.setPassword("old-hash");
+    }
+
+    // ===== ขั้นที่ 1: ขอรหัส =====
+
+    @Test
+    void requestCode_existingEmail_invalidatesOldCodes_storesHashOnly_andEmailsSixDigitCode() {
+        when(userRepository.findByEmail("tester@example.com")).thenReturn(Optional.of(user));
+
+        PasswordResetService.CodeRequested result = service.requestCode("tester@example.com");
+
+        ArgumentCaptor<String> code = ArgumentCaptor.forClass(String.class);
+        verify(mailer).sendCode(eq("tester@example.com"), code.capture(), eq(5L));
+        assertThat(code.getValue()).matches("\\d{6}");
+
+        ArgumentCaptor<PasswordResetCode> saved = ArgumentCaptor.forClass(PasswordResetCode.class);
+        verify(codeRepository).invalidateAllForUser(1L);
+        verify(codeRepository).save(saved.capture());
+        assertThat(saved.getValue().getCodeHash())
+                .isEqualTo(service.hashCode(1L, code.getValue()))
+                .doesNotContain(code.getValue());
+        assertThat(saved.getValue().getExpiresAt()).isBetween(LocalDateTime.now().plusMinutes(4), LocalDateTime.now().plusMinutes(5));
+
+        assertThat(result.message()).isEqualTo(PasswordResetService.SENT_MESSAGE);
+        assertThat(result.expiresInSeconds()).isEqualTo(300);
+        assertThat(result.resendAfterSeconds()).isEqualTo(60);
     }
 
     @Test
-    void requestReset_emailNotFound_returnsGenericMessageAndNeverCallsEmailService() {
+    void requestCode_unknownEmail_returnsSameResponse_withoutCreatingCodeOrEmail() {
         when(userRepository.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
 
-        String message = service.requestReset("nobody@example.com");
+        PasswordResetService.CodeRequested result = service.requestCode("nobody@example.com");
 
-        assertThat(message).isEqualTo("หากอีเมลนี้มีอยู่ในระบบ ระบบได้ส่งลิงก์รีเซ็ตรหัสผ่านไปแล้ว");
-        verifyNoInteractions(emailService);
-        verify(tokenRepository, never()).save(any());
+        assertThat(result).isEqualTo(new PasswordResetService.CodeRequested(PasswordResetService.SENT_MESSAGE, 300, 60));
+        verify(rateLimiter).acquire("nobody@example.com"); // นับ rate limit เหมือนอีเมลที่มีบัญชี
+        verifyNoInteractions(codeRepository, mailer);
     }
 
     @Test
-    void requestReset_emailFound_invalidatesOldTokensAndCreatesNewOne() {
+    void requestCode_tooSoon_isRejectedByRateLimiterBeforeTouchingUsers() {
+        doThrow(new TooManyRequestsException("กรุณารอ", 42L)).when(rateLimiter).acquire("tester@example.com");
+
+        assertThatThrownBy(() -> service.requestCode("tester@example.com")).isInstanceOf(TooManyRequestsException.class);
+        verifyNoInteractions(userRepository, codeRepository, mailer);
+    }
+
+    // ===== ขั้นที่ 2: ตรวจรหัส =====
+
+    @Test
+    void verifyCode_correct_marksCodeUsed_andIssuesResetTokenStoredAsHash() {
+        PasswordResetCode entity = activeCode("123456");
+
+        PasswordResetService.CodeVerified result = service.verifyCode("tester@example.com", "123456");
+
+        assertThat(result.resetToken()).isNotBlank();
+        assertThat(result.expiresInSeconds()).isEqualTo(600);
+        assertThat(entity.isUsed()).isTrue();
+        assertThat(entity.getResetTokenHash()).isEqualTo(PasswordResetService.sha256(result.resetToken()));
+        assertThat(entity.getResetTokenExpiresAt()).isAfter(LocalDateTime.now().plusMinutes(9));
+    }
+
+    @Test
+    void verifyCode_wrong_countsAttempt_andReportsAttemptsLeft() {
+        PasswordResetCode entity = activeCode("123456");
+
+        assertThatThrownBy(() -> service.verifyCode("tester@example.com", "000000"))
+                .isInstanceOfSatisfying(PasswordResetException.class, e -> {
+                    assertThat(e.getCode()).isEqualTo("INVALID_CODE");
+                    assertThat(e.getMessage()).isEqualTo("รหัสยืนยันไม่ถูกต้อง");
+                    assertThat(e.getAttemptsLeft()).isEqualTo(4);
+                });
+        assertThat(entity.getAttempts()).isEqualTo(1);
+        assertThat(entity.isUsed()).isFalse();
+    }
+
+    @Test
+    void verifyCode_expired_returnsCodeExpired() {
+        PasswordResetCode entity = activeCode("123456");
+        entity.setExpiresAt(LocalDateTime.now().minusSeconds(1));
+
+        assertThatThrownBy(() -> service.verifyCode("tester@example.com", "123456"))
+                .isInstanceOfSatisfying(PasswordResetException.class, e -> {
+                    assertThat(e.getCode()).isEqualTo("CODE_EXPIRED");
+                    assertThat(e.getMessage()).isEqualTo("รหัสหมดอายุแล้ว กรุณาขอรหัสใหม่");
+                });
+    }
+
+    @Test
+    void verifyCode_fiveWrongAttempts_locksCode_evenForTheCorrectCodeAfterwards() {
+        PasswordResetCode entity = activeCode("123456");
+
+        for (int i = 1; i <= 4; i++) {
+            assertThatThrownBy(() -> service.verifyCode("tester@example.com", "000000"))
+                    .hasFieldOrPropertyWithValue("code", "INVALID_CODE");
+        }
+        assertThatThrownBy(() -> service.verifyCode("tester@example.com", "000000"))
+                .hasFieldOrPropertyWithValue("code", "CODE_LOCKED");
+        assertThat(entity.isUsed()).isTrue();
+
+        assertThatThrownBy(() -> service.verifyCode("tester@example.com", "123456"))
+                .hasFieldOrPropertyWithValue("code", "CODE_LOCKED");
+    }
+
+    @Test
+    void verifyCode_unknownEmail_looksLikeAWrongCode() {
+        when(userRepository.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.verifyCode("nobody@example.com", "123456"))
+                .hasFieldOrPropertyWithValue("code", "INVALID_CODE");
+    }
+
+    @Test
+    void verifyCode_alreadyVerifiedCode_cannotBeUsedTwice() {
+        activeCode("123456");
+        service.verifyCode("tester@example.com", "123456");
+
+        assertThatThrownBy(() -> service.verifyCode("tester@example.com", "123456"))
+                .hasFieldOrPropertyWithValue("code", "INVALID_CODE");
+    }
+
+    // ===== ขั้นที่ 3: ตั้งรหัสผ่านใหม่ =====
+
+    @Test
+    void resetPassword_validToken_updatesPassword_burnsToken_andRevokesSessions() {
+        PasswordResetCode entity = verifiedCode("reset-token");
+        when(passwordEncoder.matches("NewPass123!", "old-hash")).thenReturn(false);
+        when(passwordEncoder.encode("NewPass123!")).thenReturn("new-hash");
+
+        String username = service.resetPassword("reset-token", "NewPass123!");
+
+        assertThat(username).isEqualTo("tester");
+        assertThat(user.getPassword()).isEqualTo("new-hash");
+        assertThat(entity.isResetTokenUsed()).isTrue();
+        verify(codeRepository).invalidateAllForUser(1L);
+        verify(refreshTokenService).revokeAllForUser(1L);
+    }
+
+    @Test
+    void resetPassword_sameAsOldPassword_isRejected_withoutBurningToken() {
+        PasswordResetCode entity = verifiedCode("reset-token");
+        when(passwordEncoder.matches("OldPass123!", "old-hash")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.resetPassword("reset-token", "OldPass123!"))
+                .isInstanceOfSatisfying(PasswordResetException.class, e -> {
+                    assertThat(e.getCode()).isEqualTo("SAME_PASSWORD");
+                    assertThat(e.getMessage()).isEqualTo("รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านเดิม");
+                });
+        assertThat(entity.isResetTokenUsed()).isFalse();
+        verify(passwordEncoder, never()).encode(any());
+    }
+
+    @Test
+    void resetPassword_tokenAlreadyUsed_isRejected() {
+        PasswordResetCode entity = verifiedCode("reset-token");
+        entity.setResetTokenUsed(true);
+
+        assertThatThrownBy(() -> service.resetPassword("reset-token", "NewPass123!"))
+                .hasFieldOrPropertyWithValue("code", "INVALID_RESET_TOKEN");
+        verify(refreshTokenService, never()).revokeAllForUser(any());
+    }
+
+    @Test
+    void resetPassword_tokenExpired_isRejected() {
+        PasswordResetCode entity = verifiedCode("reset-token");
+        entity.setResetTokenExpiresAt(LocalDateTime.now().minusSeconds(1));
+
+        assertThatThrownBy(() -> service.resetPassword("reset-token", "NewPass123!"))
+                .hasFieldOrPropertyWithValue("code", "INVALID_RESET_TOKEN");
+    }
+
+    @Test
+    void resetPassword_unknownToken_isRejected() {
+        when(codeRepository.findByResetTokenHash(anyString())).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.resetPassword("made-up", "NewPass123!"))
+                .hasFieldOrPropertyWithValue("code", "INVALID_RESET_TOKEN");
+    }
+
+    private PasswordResetCode activeCode(String code) {
+        PasswordResetCode entity = new PasswordResetCode(user, service.hashCode(1L, code), LocalDateTime.now().plusMinutes(5));
         when(userRepository.findByEmail("tester@example.com")).thenReturn(Optional.of(user));
-        when(tokenRepository.findByUser_IdAndCreatedAtAfterOrderByCreatedAtDesc(eq(1L), any()))
-                .thenReturn(List.of());
-        PasswordResetToken oldToken = new PasswordResetToken(user, "old-token", LocalDateTime.now().plusMinutes(10));
-        when(tokenRepository.findByUser_IdAndUsedFalse(1L)).thenReturn(List.of(oldToken));
-
-        String message = service.requestReset("tester@example.com");
-
-        assertThat(message).isEqualTo("หากอีเมลนี้มีอยู่ในระบบ ระบบได้ส่งลิงก์รีเซ็ตรหัสผ่านไปแล้ว");
-        assertThat(oldToken.isUsed()).isTrue(); // token เก่าถูกทำให้หมดสิทธิ์
-        verify(tokenRepository).saveAll(savedListCaptor.capture());
-        assertThat(savedListCaptor.getValue()).containsExactly(oldToken);
-
-        ArgumentCaptor<PasswordResetToken> newTokenCaptor = ArgumentCaptor.forClass(PasswordResetToken.class);
-        verify(tokenRepository).save(newTokenCaptor.capture());
-        assertThat(newTokenCaptor.getValue().getUser()).isEqualTo(user);
-        assertThat(newTokenCaptor.getValue().isUsed()).isFalse();
-
-        ArgumentCaptor<String> linkCaptor = ArgumentCaptor.forClass(String.class);
-        verify(emailService).sendPasswordResetEmail(eq("tester@example.com"), linkCaptor.capture());
-        assertThat(linkCaptor.getValue()).startsWith("http://localhost:4200/reset-password?token=");
+        when(codeRepository.findFirstByUser_IdOrderByCreatedAtDescIdDesc(1L)).thenReturn(Optional.of(entity));
+        return entity;
     }
 
-    @Test
-    void requestReset_emailSendFails_exceptionPropagates() {
-        when(userRepository.findByEmail("tester@example.com")).thenReturn(Optional.of(user));
-        when(tokenRepository.findByUser_IdAndCreatedAtAfterOrderByCreatedAtDesc(eq(1L), any()))
-                .thenReturn(List.of());
-        when(tokenRepository.findByUser_IdAndUsedFalse(1L)).thenReturn(List.of());
-        doThrow(new IllegalStateException("smtp down")).when(emailService)
-                .sendPasswordResetEmail(anyString(), anyString());
-
-        assertThatThrownBy(() -> service.requestReset("tester@example.com"))
-                .isInstanceOf(IllegalStateException.class);
-    }
-
-    @Test
-    void requestReset_secondCallWithinCooldown_throwsTooManyRequests() {
-        when(userRepository.findByEmail("tester@example.com")).thenReturn(Optional.of(user));
-        PasswordResetToken justRequested = new PasswordResetToken(user, "recent", LocalDateTime.now().plusMinutes(15));
-        ReflectionTestUtils.setField(justRequested, "createdAt", LocalDateTime.now().minusSeconds(10)); // 10s ago < 60s cooldown
-        when(tokenRepository.findByUser_IdAndCreatedAtAfterOrderByCreatedAtDesc(eq(1L), any()))
-                .thenReturn(List.of(justRequested));
-
-        assertThatThrownBy(() -> service.requestReset("tester@example.com"))
-                .isInstanceOf(TooManyRequestsException.class)
-                .hasMessageContaining("วินาที");
-
-        verifyNoInteractions(emailService);
-        verify(tokenRepository, never()).findByUser_IdAndUsedFalse(anyLong());
-    }
-
-    @Test
-    void requestReset_fourthRequestWithinWindow_throwsTooManyRequests() {
-        when(userRepository.findByEmail("tester@example.com")).thenReturn(Optional.of(user));
-        List<PasswordResetToken> threeRecent = List.of(
-                tokenAt(120), tokenAt(300), tokenAt(600) // ทั้งหมดเกิน cooldown 60s แล้ว แต่ครบโควต้า 3 ครั้ง/15 นาที
-        );
-        when(tokenRepository.findByUser_IdAndCreatedAtAfterOrderByCreatedAtDesc(eq(1L), any()))
-                .thenReturn(threeRecent);
-
-        assertThatThrownBy(() -> service.requestReset("tester@example.com"))
-                .isInstanceOf(TooManyRequestsException.class)
-                .hasMessageContaining("บ่อยเกินไป");
-    }
-
-    @Test
-    void requestReset_rateLimitDisabled_skipsCheckEvenWhenOverQuota() {
-        ReflectionTestUtils.setField(service, "rateLimitEnabled", false);
-        when(userRepository.findByEmail("tester@example.com")).thenReturn(Optional.of(user));
-        when(tokenRepository.findByUser_IdAndUsedFalse(1L)).thenReturn(List.of());
-
-        service.requestReset("tester@example.com");
-
-        verify(tokenRepository, never()).findByUser_IdAndCreatedAtAfterOrderByCreatedAtDesc(anyLong(), any());
-        verify(emailService).sendPasswordResetEmail(anyString(), anyString());
-    }
-
-    @Test
-    void resetPassword_validToken_encodesPasswordAndMarksTokenUsed() {
-        PasswordResetToken token = new PasswordResetToken(user, "good-token", LocalDateTime.now().plusMinutes(5));
-        when(tokenRepository.findByToken("good-token")).thenReturn(Optional.of(token));
-        when(passwordEncoder.encode("NewPass123!")).thenReturn("hashed-value");
-
-        service.resetPassword("good-token", "NewPass123!");
-
-        assertThat(user.getPassword()).isEqualTo("hashed-value");
-        assertThat(token.isUsed()).isTrue();
-        verify(userRepository).save(user);
-        verify(tokenRepository).save(token);
-        verify(refreshTokenService).revokeAllForUser(1L); // ทุกเครื่องที่ Remember me ไว้ต้อง login ใหม่
-    }
-
-    @Test
-    void resetPassword_tokenNotFound_throwsInvalidResetToken() {
-        when(tokenRepository.findByToken("missing")).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> service.resetPassword("missing", "NewPass123!"))
-                .isInstanceOf(InvalidResetTokenException.class)
-                .hasMessage("ลิงก์รีเซ็ตรหัสผ่านไม่ถูกต้องหรือหมดอายุ");
-    }
-
-    @Test
-    void resetPassword_tokenAlreadyUsed_throwsInvalidResetToken() {
-        PasswordResetToken token = new PasswordResetToken(user, "used-token", LocalDateTime.now().plusMinutes(5));
-        token.setUsed(true);
-        when(tokenRepository.findByToken("used-token")).thenReturn(Optional.of(token));
-
-        assertThatThrownBy(() -> service.resetPassword("used-token", "NewPass123!"))
-                .isInstanceOf(InvalidResetTokenException.class);
-        verify(userRepository, never()).save(any());
-    }
-
-    @Test
-    void resetPassword_tokenExpired_throwsInvalidResetToken() {
-        PasswordResetToken token = new PasswordResetToken(user, "expired-token", LocalDateTime.now().minusMinutes(1));
-        when(tokenRepository.findByToken("expired-token")).thenReturn(Optional.of(token));
-
-        assertThatThrownBy(() -> service.resetPassword("expired-token", "NewPass123!"))
-                .isInstanceOf(InvalidResetTokenException.class);
-        verify(userRepository, never()).save(any());
-    }
-
-    private PasswordResetToken tokenAt(int secondsAgo) {
-        PasswordResetToken t = new PasswordResetToken(user, "t-" + secondsAgo, LocalDateTime.now().plusMinutes(15));
-        ReflectionTestUtils.setField(t, "createdAt", LocalDateTime.now().minusSeconds(secondsAgo));
-        return t;
+    private PasswordResetCode verifiedCode(String resetToken) {
+        PasswordResetCode entity = new PasswordResetCode(user, "irrelevant", LocalDateTime.now().minusMinutes(1));
+        entity.setUsed(true);
+        entity.setResetTokenHash(PasswordResetService.sha256(resetToken));
+        entity.setResetTokenExpiresAt(LocalDateTime.now().plusMinutes(10));
+        when(codeRepository.findByResetTokenHash(PasswordResetService.sha256(resetToken))).thenReturn(Optional.of(entity));
+        return entity;
     }
 }

@@ -84,6 +84,8 @@ public class SecurityConfig {
         config.setAllowedOrigins(List.of(frontendUrl));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
+        // ให้ JS ฝั่ง Angular อ่านได้ว่าต้องรออีกกี่วินาทีเมื่อโดน 429 (header นี้ไม่อยู่ในชุดที่ browser เปิดให้อ่านข้าม origin เอง)
+        config.setExposedHeaders(List.of("Retry-After"));
         config.setAllowCredentials(true); // ให้ browser ส่ง/รับ refresh token cookie กับ /api/auth/* ได้
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

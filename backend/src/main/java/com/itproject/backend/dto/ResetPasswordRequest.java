@@ -1,19 +1,19 @@
 package com.itproject.backend.dto;
 
+import com.itproject.backend.validation.StrongPassword;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 
+/** ขั้นที่ 3 ของลืมรหัสผ่าน: reset token ที่ได้จากขั้นที่ 2 (ไม่ใช่รหัส 6 หลัก) + รหัสผ่านใหม่ (กฎเดียวกับสมัครสมาชิก) */
 public class ResetPasswordRequest {
 
     @NotBlank
-    private String token;
+    private String resetToken;
 
-    @NotBlank
-    @Size(min = 8, message = "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร")
+    @StrongPassword
     private String newPassword;
 
-    public String getToken() { return token; }
-    public void setToken(String token) { this.token = token; }
+    public String getResetToken() { return resetToken; }
+    public void setResetToken(String resetToken) { this.resetToken = resetToken; }
     public String getNewPassword() { return newPassword; }
     public void setNewPassword(String newPassword) { this.newPassword = newPassword; }
 }

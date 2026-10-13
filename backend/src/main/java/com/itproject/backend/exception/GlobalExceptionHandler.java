@@ -69,12 +69,6 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request", "Malformed or missing request body");
     }
 
-    // 400 - reset-password token ไม่มี/ใช้ไปแล้ว/หมดอายุ (ข้อความเดียวกันทั้ง 3 กรณีตั้งใจ ไม่บอกรายละเอียด)
-    @ExceptionHandler(InvalidResetTokenException.class)
-    public ResponseEntity<Object> handleInvalidResetToken(InvalidResetTokenException ex) {
-        return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage());
-    }
-
     @ExceptionHandler(InvalidFileException.class)
     public ResponseEntity<Object> handleInvalidFile(InvalidFileException ex) {
         return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage());
@@ -86,7 +80,7 @@ public class GlobalExceptionHandler {
                 "รองรับเฉพาะไฟล์รูป PNG, JPG, WEBP ขนาดไม่เกิน 2 MB");
     }
 
-    // 429 - ขอ reset password / เรียก AI แนะนำสินค้าถี่เกินไป
+    // 429 - ขอรหัสรีเซ็ตรหัสผ่าน / เรียก AI แนะนำสินค้าถี่เกินไป
     @ExceptionHandler(TooManyRequestsException.class)
     public ResponseEntity<Object> handleTooManyRequests(TooManyRequestsException ex) {
         ResponseEntity<Object> response = buildResponse(HttpStatus.TOO_MANY_REQUESTS, "Too Many Requests", ex.getMessage());
