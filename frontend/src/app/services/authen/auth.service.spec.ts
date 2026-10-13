@@ -179,9 +179,10 @@ describe('AuthService', () => {
   });
 
   it('register(): auto-login และส่ง withCredentials (backend ตั้ง session cookie)', () => {
-    service.register('user1', 'user1@example.com', 'Passw0rd!', 'user1').subscribe();
+    service.register('user1', 'user1@example.com', 'Passw0rd!', true).subscribe();
     const req = httpMock.expectOne(`${api}/register`);
     expect(req.request.withCredentials).toBeTrue();
+    expect(req.request.body).toEqual({ username: 'user1', email: 'user1@example.com', password: 'Passw0rd!', rememberMe: true });
     req.flush(response());
 
     expect(service.isLoggedIn()).toBeTrue();

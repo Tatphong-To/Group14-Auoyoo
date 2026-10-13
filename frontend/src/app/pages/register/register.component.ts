@@ -1,123 +1,153 @@
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Output, QueryList, ViewChildren, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
 import { AuthService } from '../../services/authen/auth.service';
 import { AuthModalService } from '../../services/auth-modal/auth-modal.service';
-import { isUsernameValid, isPasswordValid, passwordErrors, getUsernameError } from '../../validators/auth.validators';
+import {
+  PASSWORD_RULES, emailValidator, matchFieldsValidator, passwordValidator, usernameValidator
+} from '../../validators/auth.validators';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+type FieldName = 'email' | 'username' | 'password' | 'confirmPassword';
+
+/** ข้อความเมื่อ backend ตอบ 409 ว่าซ้ำ — แสดงใต้ช่องนั้นตรง ๆ */
+export const TAKEN_MESSAGES: Record<'email' | 'username', string> = {
+  email: 'อีเมลนี้ถูกใช้แล้ว',
+  username: 'ชื่อผู้ใช้นี้ถูกใช้แล้ว'
+};
 
 /**
- * เนื้อหาฟอร์ม Register — render อยู่ใน auth-modal-host เสมอ (ดู AuthModalHostComponent)
- * ไม่มี overlay/ปุ่มปิดของตัวเอง, "Back to Login" เรียก AuthModalService.switchTo() ตรง ๆ
+ * เนื้อหาฟอร์ม Register (Reactive Forms) — render อยู่ใน auth-modal-host เสมอ เหมือน LoginComponent
+ * ไม่มี overlay/ปุ่มปิดของตัวเอง, "Back to Login" เรียก AuthModalService.switchTo() ใน modal เดิม
+ * สมัครสำเร็จ = backend login ให้เลย (ตั้ง refresh cookie ตาม Remember me) -> emit registerSuccess ให้ host ปิด popup
  */
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './register.component.html',
   styleUrl: './register.component.css'
 })
 export class RegisterComponent {
-  username = '';
-  email = '';
-  password = '';
-  confirmPassword = '';
+  private readonly fb = inject(FormBuilder);
+  private readonly authService = inject(AuthService);
+  private readonly authModal = inject(AuthModalService);
+
+  readonly form = this.fb.nonNullable.group({
+    email: ['', emailValidator],
+    username: ['', usernameValidator],
+    password: ['', passwordValidator],
+    confirmPassword: [''],
+    rememberMe: [false]
+  }, { validators: matchFieldsValidator('password', 'confirmPassword') });
+
+  readonly passwordRules = PASSWORD_RULES;
+  readonly fieldOrder: FieldName[] = ['email', 'username', 'password', 'confirmPassword'];
+
   errorMessage = '';
-  successMessage = '';
   loading = false;
   submitted = false;
-
-  // ใช้กัน error โชว์แดงทันทีตอนฟอร์มยังว่าง ๆ — โชว์ก็ต่อเมื่อ blur ออกจากช่องนั้นแล้ว หรือกด submit แล้ว
-  usernameTouched = false;
-  emailTouched = false;
-  passwordTouched = false;
-  confirmTouched = false;
-  usernameDirty = false;
-  emailDirty = false;
-  passwordDirty = false;
-  confirmDirty = false;
+  showPassword = false;
+  showConfirm = false;
+  /** checklist กฎรหัสผ่านแสดงเฉพาะตอน focus ช่อง Password (กล่องลอย ไม่ดันช่องอื่น) */
+  passwordFocused = false;
 
   @Output() registerSuccess = new EventEmitter<void>();
 
-  constructor(private authService: AuthService, private authModal: AuthModalService) {}
+  @ViewChildren('field') private fields?: QueryList<ElementRef<HTMLInputElement>>;
 
-  get usernameError(): string | null {
-    return getUsernameError(this.username);
+  /**
+   * error ขึ้นครั้งแรกหลังกด Register เท่านั้น (เปิด popup/คลิก/Tab ผ่านช่องไม่แดง)
+   * หลังจากนั้นตรวจสด: แก้ช่องไหนถูกแล้ว error ช่องนั้นหายทันที (409 ซ้ำก็แสดงใต้ช่องผ่านทางนี้)
+   */
+  showError(name: FieldName): boolean {
+    return this.submitted && !!this.fieldError(name);
   }
 
-  get emailError(): string | null {
-    if (!this.email.trim()) {
-      return 'กรุณากรอก Email';
+  fieldError(name: FieldName): string | null {
+    const control = this.form.controls[name];
+    if (name === 'confirmPassword') {
+      if (!control.value) return 'กรุณายืนยันรหัสผ่าน';
+      return this.form.hasError('mismatch') ? 'รหัสผ่านไม่ตรงกัน' : null;
     }
-    return EMAIL_RE.test(this.email.trim()) ? null : 'รูปแบบ Email ไม่ถูกต้อง';
+    if (control.hasError('taken')) return control.getError('taken');
+    return control.getError('message') ?? null;
   }
 
-  get passwordErrorList(): string[] {
-    return passwordErrors(this.password);
+  /** ยังไม่พิมพ์ = ยังไม่ติ๊กข้อไหนเลย (กันข้อ "อักขระที่อนุญาต" ขึ้น ✓ ทั้งที่ช่องว่าง) */
+  ruleMet(rule: (typeof PASSWORD_RULES)[number]): boolean {
+    const password = this.form.controls.password.value;
+    return !!password && rule.test(password);
   }
 
-  // ตรงกับ Password หรือไม่ — โชว์ทันทีที่พิมพ์ (real-time) ไม่ต้องรอ blur ตามที่ตกลงไว้ก่อนหน้า
-  get passwordMismatch(): boolean {
-    return this.confirmPassword.length > 0 && this.confirmPassword !== this.password;
-  }
-
-  get formValid(): boolean {
-    return isUsernameValid(this.username)
-      && !this.emailError
-      && isPasswordValid(this.password)
-      && this.confirmPassword.length > 0
-      && !this.passwordMismatch;
-  }
-
-  showError(control: 'username' | 'email' | 'password' | 'confirmPassword'): boolean {
-    const state = {
-      username: [this.usernameTouched, this.usernameDirty, !!this.usernameError],
-      email: [this.emailTouched, this.emailDirty, !!this.emailError],
-      password: [this.passwordTouched, this.passwordDirty, this.passwordErrorList.length > 0],
-      confirmPassword: [this.confirmTouched, this.confirmDirty, !this.confirmPassword || this.passwordMismatch]
-    }[control];
-    return state[2] && (this.submitted || (state[0] && state[1]));
-  }
-
+  /** ngSubmit — ทั้งคลิกปุ่ม Register และกด Enter ในช่องใดก็ได้ */
   onRegister(): void {
-    // กด submit แล้ว ให้ error ทุกช่องที่ยังไม่ผ่านโชว์ขึ้นมาทันที (เผื่อ user ยังไม่เคย blur บางช่อง)
+    if (this.loading) {
+      return; // กันกดซ้ำระหว่างรอ API
+    }
     this.submitted = true;
     this.errorMessage = '';
-    this.successMessage = '';
 
-    if (!this.formValid) {
+    if (this.firstInvalidField()) {
+      this.focusField(this.firstInvalidField()!);
       return;
     }
 
-    const username = this.username.trim();
-    const email = this.email.trim();
-
+    const { email, username, password, rememberMe } = this.form.getRawValue();
+    const trimmedUsername = username.trim();
     this.loading = true;
-    // AuthService.register() บันทึก session (token) ให้อัตโนมัติเมื่อสำเร็จ = auto-login ทันที
-    this.authService.register(username, email, this.password, username).subscribe({
-      next: () => {
-        this.loading = false;
-        this.successMessage = 'สมัครสมาชิกสำเร็จ กำลังเข้าสู่ระบบ...';
-        setTimeout(() => this.registerSuccess.emit(), 600);
-      },
-      error: (err: HttpErrorResponse) => {
-        this.loading = false;
-        this.errorMessage = err.error?.message || 'สมัครสมาชิกไม่สำเร็จ';
-      }
-    });
+
+    // ดีไซน์ไม่มีช่องชื่อเต็ม -> ไม่ส่ง fullName (backend เก็บเป็น null) ไม่เดาค่าแทนผู้ใช้
+    this.authService.register(trimmedUsername, email.trim(), password, rememberMe)
+      .pipe(finalize(() => (this.loading = false)))
+      .subscribe({
+        next: () => this.registerSuccess.emit(),
+        error: (err: HttpErrorResponse) => this.handleError(err)
+      });
   }
 
   onBackToLogin(): void {
+    // พา username ที่กรอกไว้ไปเติมช่อง Username ของ login
+    const username = this.form.controls.username.value;
     this.resetForm();
-    this.authModal.switchTo('login');
+    this.authModal.switchTo('login', { username });
+  }
+
+  togglePassword(): void { this.showPassword = !this.showPassword; }
+  toggleConfirm(): void { this.showConfirm = !this.showConfirm; }
+
+  clearServerError(): void {
+    this.errorMessage = '';
   }
 
   resetForm(): void {
-    this.username = this.email = this.password = this.confirmPassword = '';
-    this.errorMessage = this.successMessage = '';
-    this.submitted = this.usernameTouched = this.emailTouched = this.passwordTouched = this.confirmTouched = false;
-    this.usernameDirty = this.emailDirty = this.passwordDirty = this.confirmDirty = false;
+    this.form.reset();
+    this.errorMessage = '';
+    this.submitted = this.showPassword = this.showConfirm = this.passwordFocused = false;
+  }
+
+  private handleError(err: HttpErrorResponse): void {
+    const field = err.error?.field;
+    if (err.status === 409 && (field === 'email' || field === 'username')) {
+      // ติด error ไว้ที่ช่องนั้น — หายเองเมื่อผู้ใช้แก้ค่า (Angular ตรวจ validator ใหม่) ข้อมูลที่กรอกไม่ถูกล้าง
+      const control = this.form.controls[field as 'email' | 'username'];
+      control.setErrors({ ...(control.errors ?? {}), taken: TAKEN_MESSAGES[field as 'email' | 'username'] });
+      this.focusField(field);
+      return;
+    }
+    this.errorMessage = err.status === 0
+      ? 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง'
+      : err.status === 400 && err.error?.message
+        ? `ข้อมูลไม่ถูกต้อง: ${err.error.message}`
+        : 'สมัครสมาชิกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง';
+  }
+
+  private firstInvalidField(): FieldName | undefined {
+    return this.fieldOrder.find(name => !!this.fieldError(name));
+  }
+
+  private focusField(name: FieldName): void {
+    setTimeout(() => this.fields?.find(ref => ref.nativeElement.id === `register-${name}`)?.nativeElement.focus());
   }
 }

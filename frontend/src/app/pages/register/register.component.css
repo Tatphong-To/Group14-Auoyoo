@@ -1,13 +1,14 @@
 /* mirror ของ login.component.css — theme มาจาก CSS variables กลางใน src/styles.css
-   การ์ด/ขอบ/พื้นหลังของ modal เองอยู่ที่ app.component.css (.modal-box) — ไฟล์นี้จัดแค่เนื้อหาข้างใน */
+   การ์ด/ขอบ/พื้นหลังของ modal เองอยู่ที่ auth-modal-host.component.css — ไฟล์นี้จัดแค่เนื้อหาข้างใน */
 
 .register-form {
   font-family: 'Outfit', 'Noto Sans Thai', sans-serif;
 }
 
+/* ระยะทั้งหมดจัดให้กล่องแสดงครบ (หัวข้อ -> Back to Login) โดยไม่ต้องเลื่อนบนจอสูง 700px ขึ้นไป */
 .register-form h1 {
-  margin: 0 0 28px;
-  font-size: 40px;
+  margin: 0 0 18px;
+  font-size: 34px;
   font-weight: 800;
   line-height: 1.1;
   color: var(--title);
@@ -19,7 +20,7 @@
   font-weight: 700;
   font-size: 14px;
   color: var(--label);
-  margin: 24px 0 8px;
+  margin: 12px 0 2px;
 }
 
 .register-form label:first-of-type {
@@ -49,40 +50,164 @@
   padding-bottom: 7px; /* กันช่อง "กระโดด" ตอนเส้นหนาขึ้น 1px -> 2px */
 }
 
+/* ช่อง Password/Confirm + ปุ่มรูปตาแสดง/ซ่อน (เหมือนฟอร์ม login) */
+.password-field {
+  position: relative;
+}
+
+.register-form .password-field input {
+  padding-right: 36px;
+}
+
+.toggle-password {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--label);
+  cursor: pointer;
+}
+
+.toggle-password:hover {
+  background: rgba(154, 63, 30, 0.08);
+}
+
+.toggle-password:focus-visible {
+  outline: 2px solid var(--label);
+  outline-offset: 1px;
+}
+
+.toggle-password .material-symbols-outlined {
+  font-size: 20px;
+}
+
 .register-form input.input-error {
   border-bottom-color: var(--error-line);
 }
 
+/* error บรรทัดเดียว ตัวเล็ก — จองพื้นที่ไว้ตลอด (16px) ตอน error ขึ้น/หายกล่องจึงไม่กระโดด */
 .register-form .field-error {
   color: var(--error);
-  font-size: 12px;
-  min-height: 18px;
-  margin: 6px 0 0;
-  line-height: 1.4;
+  font-size: 11.5px;
+  height: 16px;
+  margin: 3px 0 0;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   visibility: hidden;
 }
 
 .register-form .field-error.visible { visibility: visible; }
-.register-form .field-error-multiple { min-height: 68px; }
-.register-form .field-error-multiple p { margin: 0; }
+
+/* checklist กฎรหัสผ่าน: กล่องลอยใต้ช่อง Password แสดงเฉพาะตอน focus — ทับช่องถัดไปชั่วคราว ไม่ดันอะไรลง */
+.password-rules {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 3;
+  list-style: none;
+  margin: 0;
+  padding: 8px 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 10px;
+  border: 1px solid #eadfcf;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 6px 16px rgba(40, 30, 20, 0.12);
+  font-size: 11.5px;
+  color: #6b6b6b;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.12s ease, transform 0.12s ease, visibility 0.12s;
+  pointer-events: none;
+}
+
+.password-rules.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.password-rules li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.35;
+  min-width: 0;
+}
+
+.password-rules .material-symbols-outlined {
+  flex: 0 0 auto;
+  font-size: 14px;
+  color: inherit;
+}
+
+.password-rules li.met {
+  color: #2e7d4f;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.register-form .remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-weight: 700;
+  font-size: 14px;
+  color: #1a1a1a;
+  cursor: pointer;
+}
+
+.register-form .remember input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: #1a1a1a;
+}
+
+.register-form .remember input[type="checkbox"]:focus-visible,
+.back-link:focus-visible {
+  outline: 2px solid var(--title);
+  outline-offset: 2px;
+}
 
 .register-form .error {
   color: var(--error);
+  background: rgba(166, 27, 27, 0.07);
+  border-radius: 8px;
+  padding: 8px 12px;
   font-size: 13px;
-  margin: 10px 0 0;
-}
-
-.register-form .success {
-  color: #2e8b57;
-  font-size: 13px;
-  margin: 10px 0 0;
-  font-weight: 700;
+  font-weight: 600;
+  margin: 12px 0 0;
 }
 
 .register-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   width: 100%;
   height: 44px;
-  margin-top: 24px;
+  margin-top: 18px;
   border: none;
   border-radius: 10px;
   background: var(--btn);
@@ -98,9 +223,28 @@
   filter: brightness(0.9);
 }
 
+.register-submit:focus-visible {
+  outline: 2px solid var(--title);
+  outline-offset: 3px;
+}
+
+/* ระหว่างรอ API: กดซ้ำไม่ได้ + spinner */
 .register-submit:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+  opacity: 0.75;
+  cursor: progress;
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: registerSpin 0.7s linear infinite;
+}
+
+@keyframes registerSpin {
+  to { transform: rotate(360deg); }
 }
 
 .back-link {
@@ -110,7 +254,8 @@
   background: transparent;
   cursor: pointer;
   text-align: center;
-  margin-top: 10px;
+  margin-top: 8px;
+  font-family: inherit; /* <button> ไม่สืบทอดฟอนต์เอง */
   font-weight: 700;
   font-size: 14px;
   color: var(--link);
@@ -119,6 +264,14 @@
 
 @media (max-width: 480px) {
   .register-form h1 {
-    font-size: 32px;
+    font-size: 30px;
   }
+  /* มือถือกล่องแคบ -> checklist เหลือคอลัมน์เดียว */
+  .password-rules {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .password-rules { transition: none; }
 }

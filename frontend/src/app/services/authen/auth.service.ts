@@ -69,9 +69,12 @@ export class AuthService implements OnDestroy {
       }));
   }
 
-  /** สมัครสำเร็จ = login ให้ทันที (backend ตั้ง refresh cookie ให้); rememberMe ทำงานเหมือน login() */
-  register(username: string, email: string, password: string, fullName: string, rememberMe = false): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.apiUrl}/register`, { username, email, password, fullName, rememberMe }, { withCredentials: true })
+  /**
+   * สมัครสำเร็จ = login ให้ทันที; rememberMe ทำงานเหมือน login() (true = cookie 30 วัน, false = session cookie)
+   * ไม่ส่ง fullName — ฟอร์มสมัครไม่มีช่องนี้ backend จึงเก็บเป็น null
+   */
+  register(username: string, email: string, password: string, rememberMe = false): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/register`, { username, email, password, rememberMe }, { withCredentials: true })
       .pipe(tap(res => {
         this.setSession(res);
         this.channel?.postMessage('login');
