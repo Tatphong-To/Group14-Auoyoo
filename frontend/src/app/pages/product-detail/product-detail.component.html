@@ -7,7 +7,7 @@
   <p *ngIf="error" class="pd-error">{{ error }}</p>
 
   <div class="pd-body" *ngIf="product && !loading">
-    <img class="pd-image" [src]="product.image || 'images/logo.png'" [alt]="product.productName"
+    <img class="pd-image" [appProductImage]="product" [alt]="product.productName"
       width="320" height="320" />
     <div class="pd-info">
       <span class="pd-badge">{{ product.category }}</span>

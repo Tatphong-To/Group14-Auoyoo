@@ -1,5 +1,6 @@
 import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ProductImageDirective } from '../../../components/product-image/product-image.directive';
 import { Router } from '@angular/router';
 import { Observable, combineLatest } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -11,7 +12,7 @@ import { AuthModalService } from '../../../services/auth-modal/auth-modal.servic
 @Component({
   selector: 'app-product-card',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ProductImageDirective],
   templateUrl: './product-card.component.html',
   styleUrls: ['./product-card.component.css']
 })

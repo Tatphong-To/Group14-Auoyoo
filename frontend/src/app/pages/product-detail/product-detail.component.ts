@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ProductImageDirective } from '../../components/product-image/product-image.directive';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ProductService } from '../../services/product/product.service';
 import { Product } from '../../models/product';
@@ -12,7 +13,7 @@ import { Product } from '../../models/product';
 @Component({
   selector: 'app-product-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ProductImageDirective],
   templateUrl: './product-detail.component.html',
   styleUrl: './product-detail.component.css'
 })

@@ -20,8 +20,7 @@
   <div class="cb-items" *ngIf="!collapsed">
     <div class="cb-card" *ngFor="let p of items; trackBy: trackById">
       <button class="cb-remove" type="button" (click)="remove(p.id)" aria-label="เอาออก">✕</button>
-      <img class="cb-thumb" [src]="p.image || 'images/logo.png'" [alt]="p.productName"
-        width="56" height="56" loading="lazy" />
+      <img class="cb-thumb" [appProductImage]="p" [alt]="p.productName" width="56" height="56" />
       <div class="cb-info">
         <span class="cb-name">{{ p.productName }}</span>
         <span class="cb-price">฿{{ priceOf(p) | number }}</span>

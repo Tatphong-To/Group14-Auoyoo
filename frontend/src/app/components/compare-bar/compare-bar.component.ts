@@ -1,5 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { ProductImageDirective } from '../../components/product-image/product-image.directive';
 import { Router } from '@angular/router';
 import { Observable, Subscription } from 'rxjs';
 import { Product } from '../../models/product';
@@ -17,7 +18,7 @@ import { CompareService } from '../../services/compare/compare.service';
 @Component({
   selector: 'app-compare-bar',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ProductImageDirective],
   templateUrl: './compare-bar.component.html',
   styleUrls: ['./compare-bar.component.css']
 })

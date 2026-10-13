@@ -16,7 +16,7 @@
               <th class="rec-attr-col">รายการ</th>
               <th *ngFor="let p of comparison.products">
                 <div class="rec-prodhead">
-                  <img [src]="p.image || 'images/logo.png'" [alt]="p.productName" width="72" height="72" loading="lazy" />
+                  <img [appProductImage]="p" [alt]="p.productName" width="72" height="72" />
                   <span class="rec-prodname">{{ p.productName }}</span>
                   <span class="rec-prodprice">{{ priceLabel(p) }}</span>
                 </div>
