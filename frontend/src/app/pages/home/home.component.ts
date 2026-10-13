@@ -24,19 +24,22 @@ interface Gadget {
 })
 export class HomeComponent implements OnInit, OnDestroy{
   
+  // slug = URL หน้าหมวด /category/{slug} (ชุดเดียวกับ backend CategoryService.slugOf และ sitemap.xml)
+  // ปุ่มที่รวม 2 หมวด ("เครื่องเสียง" = หูฟัง+ลำโพง, "คีย์บอร์ด & เมาส์") ชี้หมวดที่ตรงกับรูปมากที่สุด
   categories: Category[] = [
-    { name: 'โน้ตบุ๊ก', image: 'images/labtop.jpg', slug: 'โน้ตบุ๊ก' },
-    { name: 'อุปกรณ์เครื่องเสียง', image: 'images/Audio.jpg', slug: 'เครื่องเสียง' },
-    { name: 'เครื่องพิมพ์', image: 'images/print.jpg', slug: 'เครื่องพิมพ์' },
-    { name: 'อุปกรณ์เสริม', image: 'images/ch.jpg', slug: 'อุปกรณ์เสริม' },
-    { name: 'คีย์บอร์ด & เมาส์', image: 'images/k.jpg', slug: 'คีย์บอร์ด-เมาส์' }
+    { name: 'โน้ตบุ๊ก', image: 'images/labtop.jpg', slug: 'notebook' },
+    { name: 'อุปกรณ์เครื่องเสียง', image: 'images/Audio.jpg', slug: 'headphone' },
+    { name: 'เครื่องพิมพ์', image: 'images/print.jpg', slug: 'printer' },
+    { name: 'อุปกรณ์เสริม', image: 'images/ch.jpg', slug: 'accessories' },
+    { name: 'คีย์บอร์ด & เมาส์', image: 'images/k.jpg', slug: 'keyboard' }
   ];
 
   gadgets: Gadget[] = [
-    { title: 'Laptops', image: 'images/lab.jpg', size: 'tall', slug: 'โน้ตบุ๊ก' },
-    { title: 'Printer', image: 'images/prin.jpg', size: 'wide', slug: 'เครื่องพิมพ์' },
+    { title: 'Laptops', image: 'images/lab.jpg', size: 'tall', slug: 'notebook' },
+    { title: 'Printer', image: 'images/prin.jpg', size: 'wide', slug: 'printer' },
+    // Power Bank / Tablets: ยังไม่มีหมวดนี้ใน DB — คง slug เดิมไว้ก่อน (เปิดแล้วแสดงทุกหมวด) รอตัดสินใจ
     { title: 'Power Bank', image: 'images/power2.jpg', size: 'square', slug: 'แบตสำรอง' },
-    { title: 'Headphone', image: 'images/head.jpg', size: 'square', slug: 'เครื่องเสียง' },
+    { title: 'Headphone', image: 'images/head.jpg', size: 'square', slug: 'headphone' },
     { title: 'Tablets', image: 'images/tab.jpg', size: 'wide', slug: 'แท็บเล็ต' }
   ];
 

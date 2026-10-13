@@ -14,6 +14,18 @@ import { CATEGORY_INDEX_SEO } from '../../../services/seo/page-seo';
 
 export type PageItem = number | '...';
 
+/**
+ * URL หมวดภาษาไทยแบบเก่า (ลิงก์หน้าหลักเดิม / ลิงก์ที่ถูกแชร์ไปแล้ว) -> slug ใหม่
+ * นอกจากนี้ ถ้า slug ตรงกับ "ชื่อหมวด" ใน DB (เช่น /category/โน้ตบุ๊ค) ก็พาไป slug ของหมวดนั้นให้เอง
+ */
+export const LEGACY_CATEGORY_SLUGS: Record<string, string> = {
+  'โน้ตบุ๊ก': 'notebook',
+  'เครื่องเสียง': 'headphone',
+  'เครื่องพิมพ์': 'printer',
+  'อุปกรณ์เสริม': 'accessories',
+  'คีย์บอร์ด-เมาส์': 'keyboard'
+};
+
 /** หา node แรกในต้นไม้หมวดที่ตรงเงื่อนไข */
 function findNode(nodes: Category[], match: (node: Category) => boolean): Category | undefined {
   for (const node of nodes) {
@@ -102,6 +114,13 @@ export class CategoryPageComponent implements OnInit {
   private applySlug(): void {
     const node = findNode(this.categories, n => !!n.slug && n.slug === this.slug);
     if (!node) {
+      // URL ภาษาไทยแบบเก่า -> เปลี่ยน URL เป็น slug ใหม่ (replaceUrl: ปุ่มย้อนกลับไม่วนกลับมาหน้าเก่า)
+      const legacy = this.slug ? LEGACY_CATEGORY_SLUGS[this.slug]
+        ?? findNode(this.categories, n => !!n.slug && n.name === this.slug)?.slug : undefined;
+      if (legacy) {
+        this.router.navigate(['/category', legacy], { replaceUrl: true });
+        return;
+      }
       // slug ไม่รู้จัก (เช่นลิงก์เก่า) -> แสดงทุกหมวด และบอก Google ว่าหน้าหลักคือ /category
       this.selectCategory(null);
       this.seo.setPage(CATEGORY_INDEX_SEO);

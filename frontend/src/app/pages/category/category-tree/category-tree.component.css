@@ -93,6 +93,7 @@
       background: #e6ecff;
       color: #1e3a8a;
       font-weight: 600;
+      box-shadow: inset 3px 0 0 #1e3a8a; /* แถบซ้ายบอกหมวดที่กำลังดูอยู่ */
     }
   }
 

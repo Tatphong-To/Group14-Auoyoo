@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Category } from '../../../models/category';
@@ -16,7 +16,7 @@ export interface BrandToggleEvent {
   templateUrl: './category-tree.component.html',
   styleUrls: ['./category-tree.component.css']
 })
-export class CategoryTreeComponent {
+export class CategoryTreeComponent implements OnChanges {
   @Input() categories: Category[] = [];
   @Input() selectedCategoryKey: string | null = null;
 
@@ -24,6 +24,25 @@ export class CategoryTreeComponent {
   @Output() brandToggle = new EventEmitter<BrandToggleEvent>();
 
   constructor(private categoryService: CategoryService) {}
+
+  /** หมวดที่เลือก (จาก URL หรือคลิก) อยู่ในกลุ่มที่ยุบอยู่ -> กางกลุ่มแม่ให้เห็นและไฮไลต์ได้ */
+  ngOnChanges(changes: SimpleChanges): void {
+    if ((changes['selectedCategoryKey'] || changes['categories']) && this.selectedCategoryKey) {
+      this.expandAncestors(this.categories, this.selectedCategoryKey);
+    }
+  }
+
+  /** กางเฉพาะกลุ่มแม่ ไม่กางตัวหมวดเอง (กางหมวด = โหลดรายชื่อแบรนด์) — คืน true ถ้าเจอใน subtree นี้ */
+  private expandAncestors(nodes: Category[], key: string): boolean {
+    for (const node of nodes) {
+      if (node.categoryKey === key) return true;
+      if (this.hasChildren(node) && this.expandAncestors(node.children!, key)) {
+        node.expanded = true;
+        return true;
+      }
+    }
+    return false;
+  }
 
   hasChildren(node: Category): boolean {
     return !!node.children && node.children.length > 0;

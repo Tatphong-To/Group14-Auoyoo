@@ -15,7 +15,7 @@
 
       <!-- ชั้น 1: หมวดหมู่จริง (มี categoryKey ตรงกับ products.category) -->
       <div class="category-row sub expandable" *ngIf="depth === 1" [class.active]="isSelected(node)"
-           (click)="onCategoryClick(node)">
+           [attr.aria-current]="isSelected(node) ? 'page' : null" (click)="onCategoryClick(node)">
         <span class="name">{{ node.name }}</span>
         <span class="count" *ngIf="node.count != null">({{ node.count }})</span>
         <span class="loading" *ngIf="node.loadingBrands">กำลังโหลด...</span>
