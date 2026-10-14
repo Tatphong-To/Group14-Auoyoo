@@ -115,5 +115,5 @@
 
 <!-- ===== กล่องยืนยันลบทั้งหมด ===== -->
 <app-confirm-dialog *ngIf="confirmDeleteAll" title="ลบประวัติทั้งหมด?"
-  message="ประวัติการค้นหาและการเข้าชมทั้งหมดของคุณจะถูกลบ และกู้คืนไม่ได้" confirmLabel="ลบทั้งหมด" busyLabel="กำลังลบ..."
+  message="ประวัติการค้นหาและเข้าชมทั้งหมดของคุณ (ทุกวัน) จะถูกลบถาวร และกู้คืนไม่ได้" confirmLabel="ลบทั้งหมด" busyLabel="กำลังลบ..."
   [busy]="deletingAll" [error]="deleteError" (confirm)="deleteAll()" (cancel)="cancelDeleteAll()"></app-confirm-dialog>

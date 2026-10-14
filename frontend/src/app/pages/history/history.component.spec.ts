@@ -214,6 +214,9 @@ describe('HistoryComponent', () => {
     await settle();
     const dialog = el.querySelector('[role="alertdialog"]')!;
     expect(dialog.textContent).toContain('ลบประวัติทั้งหมด?');
+    expect(dialog.querySelector('#confirm-desc')?.textContent)
+      .toBe('ประวัติการค้นหาและเข้าชมทั้งหมดของคุณ (ทุกวัน) จะถูกลบถาวร และกู้คืนไม่ได้');
+    expect(getComputedStyle(dialog.querySelector('.btn-danger')!).backgroundColor).toBe('rgb(211, 47, 47)');
     expect(document.activeElement?.textContent?.trim()).toBe('ยกเลิก');
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     harness.detectChanges();
