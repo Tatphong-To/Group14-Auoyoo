@@ -1,6 +1,7 @@
 package com.itproject.backend.service;
 
 import com.itproject.backend.exception.ProductNotFoundException;
+import com.itproject.backend.dto.PriceRangeResponse;
 import com.itproject.backend.dto.ProductResponse;
 import com.itproject.backend.entity.Product;
 import com.itproject.backend.repository.ProductRepository;
@@ -15,6 +16,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 @Service
@@ -78,7 +80,9 @@ public class ProductService {
             specs.add((root, query, cb) -> root.get("category").in(categories));
         }
         if (brands != null && !brands.isEmpty()) {
-            specs.add((root, query, cb) -> root.get("brand").in(brands));
+            // ไม่สนตัวพิมพ์เล็ก/ใหญ่ — URL หน้าหมวดหมู่ใช้ ?brand=hp แต่ใน DB เก็บ "HP"
+            List<String> lowered = brands.stream().map(b -> b.trim().toLowerCase(Locale.ROOT)).toList();
+            specs.add((root, query, cb) -> cb.lower(root.get("brand")).in(lowered));
         }
         if (minPrice != null) {
             specs.add((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("priceMin"), minPrice));
@@ -102,6 +106,15 @@ public class ProductService {
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
                 .collect(Collectors.toList());
+    }
+
+    /** ราคาต่ำสุด/สูงสุดจริงของหมวด (category คั่นด้วย , / ไม่ระบุ = ทุกหมวด) — ค่าเริ่มต้นของแถบงบประมาณหน้า /category */
+    public PriceRangeResponse getPriceRange(String category) {
+        List<String> categories = splitCsv(category);
+        ProductRepository.PriceBounds bounds = categories == null
+                ? productRepository.findPriceBounds()
+                : productRepository.findPriceBoundsByCategories(categories);
+        return new PriceRangeResponse(bounds == null ? null : bounds.getMinPrice(), bounds == null ? null : bounds.getMaxPrice());
     }
 
     public Page<ProductResponse> searchProducts(String keyword, Pageable pageable) {

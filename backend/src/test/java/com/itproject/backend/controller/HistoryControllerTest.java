@@ -111,7 +111,7 @@ class HistoryControllerTest {
         authed(get("/api/history/summary").param("date", today().toString()), aliceToken, "")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.categories[0].key").value("Notebook"))
-                .andExpect(jsonPath("$.categories[0].label").value("โน้ตบุ๊ค"))
+                .andExpect(jsonPath("$.categories[0].label").value("โน้ตบุ๊ก"))
                 .andExpect(jsonPath("$.categories[0].percent").value(100))
                 .andExpect(jsonPath("$.priceRanges[0].key").value("20K_40K"));
     }
@@ -229,6 +229,20 @@ class HistoryControllerTest {
     }
 
     @Test
+    void summary_groupsCategoriesLikeTheCategoryMenu() throws Exception {
+        save(alice, UserActivity.Type.VIEW, "หูฟัง", "Headphone", null, Instant.parse("2026-08-11T03:00:00Z"));
+        save(alice, UserActivity.Type.VIEW, "ลำโพง", "Speaker", null, Instant.parse("2026-08-11T04:00:00Z"));
+        save(alice, UserActivity.Type.VIEW, "โน้ตบุ๊ก", "Notebook", null, Instant.parse("2026-08-11T05:00:00Z"));
+
+        authed(get("/api/history/summary").param("date", "2026-08-11"), aliceToken, "")
+                .andExpect(jsonPath("$.categories.length()").value(2))
+                .andExpect(jsonPath("$.categories[0].key").value("Headphone,Speaker"))
+                .andExpect(jsonPath("$.categories[0].label").value("อุปกรณ์เครื่องเสียง"))
+                .andExpect(jsonPath("$.categories[0].percent").value(67))
+                .andExpect(jsonPath("$.categories[1].label").value("โน้ตบุ๊ก"));
+    }
+
+    @Test
     void noData_emptyListAndEmptyCharts() throws Exception {
         authed(get("/api/history").param("date", "2026-08-11"), aliceToken, "")
                 .andExpect(jsonPath("$.items.length()").value(0));
@@ -266,7 +280,7 @@ class HistoryControllerTest {
         authed(delete("/api/history/" + first.getId()), aliceToken, "").andExpect(status().isNoContent());
         authed(get("/api/history/summary").param("date", "2026-08-11"), aliceToken, "")
                 .andExpect(jsonPath("$.categories.length()").value(1))
-                .andExpect(jsonPath("$.categories[0].key").value("Mouse"))
+                .andExpect(jsonPath("$.categories[0].key").value("Keyboard,Mouse,Mouse Pad"))
                 .andExpect(jsonPath("$.categories[0].percent").value(100));
 
         authed(delete("/api/history"), aliceToken, "").andExpect(status().isNoContent());

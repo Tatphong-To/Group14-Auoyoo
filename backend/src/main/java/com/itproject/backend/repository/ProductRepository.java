@@ -34,6 +34,19 @@ public interface ProductRepository extends JpaRepository<Product, Integer>,
 
     List<Product> findByIdIn(List<Integer> ids);
 
+    /** ราคาต่ำสุด (price_min) / สูงสุด (price_max ถ้าไม่มีใช้ price_min) ของทุกสินค้า — ตรงกับคอลัมน์ที่ใช้กรอง min/max */
+    @Query("SELECT MIN(p.priceMin) AS minPrice, COALESCE(MAX(p.priceMax), MAX(p.priceMin)) AS maxPrice FROM Product p")
+    PriceBounds findPriceBounds();
+
+    @Query("SELECT MIN(p.priceMin) AS minPrice, COALESCE(MAX(p.priceMax), MAX(p.priceMin)) AS maxPrice FROM Product p "
+           + "WHERE p.category IN :categories")
+    PriceBounds findPriceBoundsByCategories(@Param("categories") List<String> categories);
+
+    interface PriceBounds {
+        java.math.BigDecimal getMinPrice();
+        java.math.BigDecimal getMaxPrice();
+    }
+
     /** sitemap.xml: ทุกสินค้า (id + วันที่ดึงราคา) โหลดแค่ 2 คอลัมน์ */
     @Query("SELECT p.id AS id, p.scrapeDatetime AS scrapedAt FROM Product p ORDER BY p.id")
     List<SitemapEntry> findSitemapEntries();

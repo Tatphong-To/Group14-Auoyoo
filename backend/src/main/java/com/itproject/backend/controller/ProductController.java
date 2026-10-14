@@ -1,5 +1,6 @@
 package com.itproject.backend.controller;
 
+import com.itproject.backend.dto.PriceRangeResponse;
 import com.itproject.backend.dto.ProductResponse;
 import com.itproject.backend.service.ProductService;
 import org.springframework.data.domain.Page;
@@ -40,6 +41,12 @@ public class ProductController {
     @GetMapping("/products/compare")
     public List<ProductResponse> compare(@RequestParam List<Integer> ids) {
         return productService.compareProducts(ids);
+    }
+
+    /** ราคาต่ำสุด/สูงสุดจริงของหมวด (category คั่นด้วย , ได้) — ค่าเริ่มต้นแถบงบประมาณหน้า /category */
+    @GetMapping("/products/price-range")
+    public PriceRangeResponse priceRange(@RequestParam(required = false) String category) {
+        return productService.getPriceRange(category);
     }
 
     @GetMapping("/products/{id}")

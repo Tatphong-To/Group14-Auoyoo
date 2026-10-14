@@ -4,14 +4,12 @@ import com.itproject.backend.dto.HistoryDtos;
 import com.itproject.backend.dto.ProductResponse;
 import com.itproject.backend.dto.RecommendationCriteria;
 import com.itproject.backend.dto.RecommendationResponse;
-import com.itproject.backend.entity.CategoryGroup;
 import com.itproject.backend.entity.Product;
 import com.itproject.backend.entity.User;
 import com.itproject.backend.entity.UserActivity;
 import com.itproject.backend.entity.UserActivity.Source;
 import com.itproject.backend.entity.UserActivity.Type;
 import com.itproject.backend.llm.RecommendationQueryParser;
-import com.itproject.backend.repository.CategoryGroupRepository;
 import com.itproject.backend.repository.ProductRepository;
 import com.itproject.backend.repository.UserActivityRepository;
 import com.itproject.backend.repository.UserRepository;
@@ -69,25 +67,25 @@ public class UserActivityService {
     private final UserRepository users;
     private final ProductRepository products;
     private final ProductService productService;
-    private final CategoryGroupRepository categoryGroups;
+    private final CategoryService categories;
     private final RecommendationQueryParser queryParser;
     private final Clock clock;
 
     @Autowired
     public UserActivityService(UserActivityRepository activities, UserRepository users, ProductRepository products,
-                               ProductService productService, CategoryGroupRepository categoryGroups,
+                               ProductService productService, CategoryService categories,
                                RecommendationQueryParser queryParser) {
-        this(activities, users, products, productService, categoryGroups, queryParser, Clock.systemUTC());
+        this(activities, users, products, productService, categories, queryParser, Clock.systemUTC());
     }
 
     UserActivityService(UserActivityRepository activities, UserRepository users, ProductRepository products,
-                        ProductService productService, CategoryGroupRepository categoryGroups,
+                        ProductService productService, CategoryService categories,
                         RecommendationQueryParser queryParser, Clock clock) {
         this.activities = activities;
         this.users = users;
         this.products = products;
         this.productService = productService;
-        this.categoryGroups = categoryGroups;
+        this.categories = categories;
         this.queryParser = queryParser;
         this.clock = clock;
     }
@@ -230,11 +228,16 @@ public class UserActivityService {
         User user = currentUser();
         LocalDate from = to.minusDays(rangeDays - 1L);
         List<UserActivity> rows = between(user.getId(), from, to);
-        Map<String, String> labels = categoryLabels();
+        // รวมตามหมวดในเมนูหน้า /category (เช่น หูฟัง + ลำโพง = "อุปกรณ์เครื่องเสียง")
+        Map<String, CategoryService.MenuGroup> groups = categories.menuGroupsByProductCategory();
+        Map<String, String> labels = new HashMap<>();
+        groups.values().forEach(g -> labels.put(g.key(), g.label()));
         Function<String, String> labelOf = key -> labels.getOrDefault(key, key);
+        List<String> groupKeys = rows.stream()
+                .map(a -> a.getCategory() == null ? null : groups.containsKey(a.getCategory()) ? groups.get(a.getCategory()).key() : a.getCategory())
+                .toList();
 
-        List<HistoryDtos.Slice> categorySlices = ActivityAnalytics.categorySlices(
-                rows.stream().map(UserActivity::getCategory).toList(), labelOf);
+        List<HistoryDtos.Slice> categorySlices = ActivityAnalytics.categorySlices(groupKeys, labelOf);
         List<HistoryDtos.Slice> priceSlices = ActivityAnalytics.priceSlices(
                 rows.stream().map(UserActivity::getPrice).toList());
         return new HistoryDtos.Summary(from, to, rangeDays,
@@ -289,20 +292,6 @@ public class UserActivityService {
             case "view" -> Type.VIEW;
             default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "type ต้องเป็น all, search หรือ view");
         };
-    }
-
-    /** products.category -> ชื่อหมวดภาษาไทยในเมนูหมวดหมู่ (category_key อาจมีหลายค่าคั่นด้วย ,) */
-    private Map<String, String> categoryLabels() {
-        Map<String, String> labels = new HashMap<>();
-        for (CategoryGroup group : categoryGroups.findAll()) {
-            if (group.getCategoryKey() == null) {
-                continue;
-            }
-            for (String key : group.getCategoryKey().split(",")) {
-                labels.putIfAbsent(key.trim(), group.getName());
-            }
-        }
-        return labels;
     }
 
     private User currentUser() {
