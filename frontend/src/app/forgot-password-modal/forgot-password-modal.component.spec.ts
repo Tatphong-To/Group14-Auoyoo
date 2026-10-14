@@ -5,6 +5,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { ForgotPasswordModalComponent, RESET_SUCCESS_NOTICE } from './forgot-password-modal.component';
 import { PasswordResetService } from '../services/password-reset/password-reset.service';
 import { AuthModalService } from '../services/auth-modal/auth-modal.service';
+import { AuthService } from '../services/authen/auth.service';
 
 const SENT = { message: 'sent', expiresInSeconds: 300, resendAfterSeconds: 60 };
 
@@ -13,6 +14,7 @@ describe('ForgotPasswordModalComponent', () => {
   let component: ForgotPasswordModalComponent;
   let api: jasmine.SpyObj<PasswordResetService>;
   let authModal: jasmine.SpyObj<AuthModalService>;
+  let auth: jasmine.SpyObj<AuthService>;
   let el: HTMLElement;
 
   const text = (selector: string) => el.querySelector(selector)?.textContent?.trim() ?? '';
@@ -40,10 +42,13 @@ describe('ForgotPasswordModalComponent', () => {
 
   beforeEach(async () => {
     api = jasmine.createSpyObj<PasswordResetService>('PasswordResetService', ['forgotPassword', 'verifyCode', 'resetPassword']);
-    authModal = jasmine.createSpyObj<AuthModalService>('AuthModalService', ['switchTo']);
+    authModal = jasmine.createSpyObj<AuthModalService>('AuthModalService', ['switchTo', 'close']);
+    auth = jasmine.createSpyObj<AuthService>('AuthService', ['isLoggedIn']);
+    auth.isLoggedIn.and.returnValue(false);
     await TestBed.configureTestingModule({
       imports: [ForgotPasswordModalComponent],
-      providers: [{ provide: PasswordResetService, useValue: api }, { provide: AuthModalService, useValue: authModal }]
+      providers: [{ provide: PasswordResetService, useValue: api }, { provide: AuthModalService, useValue: authModal },
+        { provide: AuthService, useValue: auth }]
     }).compileComponents();
 
     fixture = TestBed.createComponent(ForgotPasswordModalComponent);
@@ -77,10 +82,45 @@ describe('ForgotPasswordModalComponent', () => {
     discardPeriodicTasks();
   }));
 
-  it('ยกเลิก -> กลับไป popup login', () => {
+  it('ยกเลิก (ยังไม่ล็อกอิน มาจาก popup login) -> กลับไป popup login', () => {
     (el.querySelector('.fp-cancel') as HTMLButtonElement).click();
     expect(authModal.switchTo).toHaveBeenCalledWith('login');
+    expect(authModal.close).not.toHaveBeenCalled();
   });
+
+  it('ยกเลิก ตอนล็อกอินอยู่ (เช่น มาจากหน้าโปรไฟล์) -> แค่ปิด popup ไม่พาไป login', () => {
+    auth.isLoggedIn.and.returnValue(true);
+    (el.querySelector('.fp-cancel') as HTMLButtonElement).click();
+    expect(authModal.close).toHaveBeenCalled();
+    expect(authModal.switchTo).not.toHaveBeenCalled();
+  });
+
+  it('ทุกขั้น (อีเมล / รหัส / รหัสผ่านใหม่) submit แล้วไม่ submit แบบ native', fakeAsync(() => {
+    const submitPrevented = () => {
+      const submit = new Event('submit', { cancelable: true });
+      el.querySelector('form')!.dispatchEvent(submit);
+      return submit.defaultPrevented;
+    };
+    expect(submitPrevented()).withContext('ขั้นอีเมล').toBeTrue();
+    goToCodeStep();
+    expect(submitPrevented()).withContext('ขั้นรหัส').toBeTrue();
+    api.verifyCode.and.returnValue(of({ resetToken: 'reset-1', expiresInSeconds: 600 }));
+    component.onOtpCompleted('123456');
+    render();
+    expect(submitPrevented()).withContext('ขั้นรหัสผ่านใหม่').toBeTrue();
+    discardPeriodicTasks();
+  }));
+
+  it('ขั้นที่ 2: กด "ยืนยันตัวตน" ก่อนกรอกครบ 6 หลัก -> ไม่ submit แบบ native (หน้าไม่โหลดใหม่) และแจ้งให้กรอกให้ครบ', fakeAsync(() => {
+    goToCodeStep();
+    const submit = new Event('submit', { cancelable: true });
+    el.querySelector('form')!.dispatchEvent(submit);
+    fixture.detectChanges();
+    expect(submit.defaultPrevented).toBeTrue();
+    expect(text('.fp-error.visible')).toBe('กรุณากรอกรหัสยืนยันให้ครบ 6 หลัก');
+    expect(api.verifyCode).not.toHaveBeenCalled();
+    discardPeriodicTasks();
+  }));
 
   it('ขั้นที่ 1 โดน 429 (เพิ่งขอไป) -> ยังไปขั้นที่ 2 และนับถอยหลังตาม Retry-After', fakeAsync(() => {
     api.forgotPassword.and.returnValue(throwError(() => new HttpErrorResponse({

@@ -5,6 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription, finalize, timer } from 'rxjs';
 import { PasswordResetService } from '../services/password-reset/password-reset.service';
 import { AuthModalService } from '../services/auth-modal/auth-modal.service';
+import { AuthService } from '../services/authen/auth.service';
 import { OtpInputComponent } from '../components/otp-input/otp-input.component';
 import { PasswordResetError } from '../models/password-reset.model';
 import { emailValidator, matchFieldsValidator, passwordValidator } from '../validators/auth.validators';
@@ -33,6 +34,7 @@ export class ForgotPasswordModalComponent implements OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly passwordReset = inject(PasswordResetService);
   private readonly authModal = inject(AuthModalService);
+  private readonly auth = inject(AuthService);
   private readonly injector = inject(Injector);
 
   step: ForgotStep = 'email';
@@ -106,7 +108,12 @@ export class ForgotPasswordModalComponent implements OnDestroy {
     });
   }
 
+  /** ยกเลิก: มาจาก popup login -> กลับ login เหมือนเดิม / ล็อกอินอยู่แล้ว (เช่น มาจากหน้าโปรไฟล์) -> แค่ปิด popup */
   onCancel(): void {
+    if (this.auth.isLoggedIn()) {
+      this.authModal.close();
+      return;
+    }
     this.authModal.switchTo('login');
   }
 

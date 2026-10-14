@@ -54,6 +54,12 @@ describe('RegisterComponent', () => {
     expect(el.querySelectorAll('.field-error.visible').length).toBe(0);
   });
 
+  it('submit ฟอร์ม -> ไม่ submit แบบ native (หน้าไม่โหลดใหม่)', () => {
+    const submit = new Event('submit', { cancelable: true });
+    el.querySelector('form')!.dispatchEvent(submit);
+    expect(submit.defaultPrevented).toBeTrue();
+  });
+
   it('กด Register ฟอร์มว่าง -> error ภาษาไทยทุกช่อง และไม่เรียก API', () => {
     component.onRegister();
     fixture.detectChanges();

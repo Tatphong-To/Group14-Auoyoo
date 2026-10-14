@@ -56,6 +56,12 @@ describe('LoginComponent', () => {
     expect(el.querySelector('#login-password-error')?.classList).toContain('visible');
   });
 
+  it('submit ฟอร์ม -> ไม่ submit แบบ native (หน้าไม่โหลดใหม่)', () => {
+    const submit = new Event('submit', { cancelable: true });
+    el.querySelector('form')!.dispatchEvent(submit);
+    expect(submit.defaultPrevented).toBeTrue();
+  });
+
   it('submit ฟอร์มว่าง -> แสดง error ภาษาไทยใต้ช่อง และไม่เรียก API', () => {
     component.onLogin();
     fixture.detectChanges();
