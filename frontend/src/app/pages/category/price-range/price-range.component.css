@@ -1,108 +1,72 @@
-.slider-track {
-  position: relative;
-  height: 4px;
-  background: #d1d5db;
-  border-radius: 999px;
-  margin: 24px 4px;
-}
+:host { display: block; }
 
-.slider-fill {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  width: 0;
-  background: #7f1d1d;
-  border-radius: 999px;
-  pointer-events: none;
-  will-change: transform, width;
-}
+.range.disabled { opacity: 0.55; }
 
-.slider-track input[type='range'] {
+/* แถบเลื่อน 2 หัว: input range 2 ตัวซ้อนกัน รับคลิกเฉพาะที่หัวจับ */
+.slider { position: relative; height: 34px; margin: 4px 6px 6px; }
+.track, .fill { position: absolute; top: 12px; height: 4px; border-radius: 2px; }
+.track { left: 0; right: 0; background: #c9d3e3; }
+.fill { background: #8b1d1d; }
+
+.thumb {
   position: absolute;
-  top: 50%;
-  left: 0;
+  inset: 0;
   width: 100%;
+  height: 34px;
   margin: 0;
-  transform: translateY(-50%);
+  background: transparent;
+  pointer-events: none;
   -webkit-appearance: none;
   appearance: none;
-  background: transparent;
-  pointer-events: none;
 }
+.thumb::-webkit-slider-runnable-track { height: 34px; background: transparent; border: 0; }
+.thumb::-moz-range-track { height: 34px; background: transparent; border: 0; }
 
-.slider-track input[type='range']::-webkit-slider-runnable-track {
-  background: transparent;
-  height: 4px;
-}
-
-.slider-track input[type='range']::-webkit-slider-thumb {
+/* หัวจับรูปสามเหลี่ยมใต้เส้น (ตามดีไซน์) */
+.thumb::-webkit-slider-thumb {
   -webkit-appearance: none;
-  pointer-events: all;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #7f1d1d;
-  border: 2px solid #fff;
-  box-shadow: 0 0 0 1px #7f1d1d;
-  cursor: pointer;
-  margin-top: 0;
+  width: 14px;
+  height: 12px;
+  margin-top: 16px;
+  border: 0;
+  background: #8b1d1d;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  cursor: grab;
+  pointer-events: auto;
 }
-
-.slider-track input[type='range']::-moz-range-track {
-  background: transparent;
-  height: 4px;
-  border: none;
+.thumb::-moz-range-thumb {
+  width: 14px;
+  height: 12px;
+  border: 0;
+  border-radius: 0;
+  background: #8b1d1d;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  transform: translateY(10px);
+  cursor: grab;
+  pointer-events: auto;
 }
+.thumb:focus-visible { outline: none; }
+.thumb:focus-visible::-webkit-slider-thumb { background: #1c316f; }
+.thumb:focus-visible::-moz-range-thumb { background: #1c316f; }
 
-.slider-track input[type='range']::-moz-range-thumb {
-  pointer-events: all;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #7f1d1d;
-  border: 2px solid #fff;
-  box-shadow: 0 0 0 1px #7f1d1d;
-  cursor: pointer;
-}
-
-.price-inputs {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.price-field {
-  flex: 1;
-  border: 1px solid #d1d5db;
-  border-radius: 999px;
-  padding: 6px 14px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.price-field .price-label {
-  font-size: 11px;
-  color: #9ca3af;
-  white-space: nowrap;
-}
-
-.price-field input[type='number'] {
+.inputs { display: flex; align-items: center; gap: 6px; }
+.field { flex: 1; min-width: 0; }
+.field input {
   width: 100%;
-  border: none;
-  outline: none;
-  font-size: 13px;
-  -moz-appearance: textfield;
+  height: 34px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid #b7bfcc;
+  border-radius: 999px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 12.5px;
+  color: #1f2937;
+  text-align: center;
 }
+.field input:focus { outline: none; border-color: #1c316f; box-shadow: 0 0 0 3px rgba(28, 49, 111, 0.15); }
+.dash { color: #6b7280; }
 
-.price-field input[type='number']::-webkit-outer-spin-button,
-.price-field input[type='number']::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-.dash {
-  color: #9ca3af;
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0;
 }

@@ -35,7 +35,8 @@ describe('SeoService (title/meta ตาม route)', () => {
   const metaProp = (prop: string) => meta.getTag(`property="${prop}"`)?.content;
 
   beforeEach(async () => {
-    productService = jasmine.createSpyObj<ProductService>('ProductService', ['search', 'getById']);
+    productService = jasmine.createSpyObj<ProductService>('ProductService', ['search', 'getById', 'getPriceRange']);
+    productService.getPriceRange.and.returnValue(of({ min: null, max: null }));
     productService.search.and.returnValue(of({ content: [], totalPages: 0, totalElements: 0, number: 0, size: 9 }));
 
     TestBed.configureTestingModule({
@@ -81,7 +82,7 @@ describe('SeoService (title/meta ตาม route)', () => {
     expect(title.getTitle()).toBe('โน้ตบุ๊ค แนะนำและเปรียบเทียบ | AuoYoo');
     expect(metaName('description')).toContain('โน้ตบุ๊ค 699 รายการ');
     expect(canonical()).toBe(`${SITE}/category/notebook`);
-    expect(page.selectedCategoryKey).toBe('Notebook');
+    expect(page.selectedNode?.categoryKey).toBe('Notebook');
     expect(productService.search).toHaveBeenCalledWith(jasmine.objectContaining({ category: 'Notebook' }));
   });
 
@@ -96,14 +97,14 @@ describe('SeoService (title/meta ตาม route)', () => {
   it('คลิกหมวดใน sidebar -> URL เปลี่ยนเป็น /category/{slug}', async () => {
     const page = await harness.navigateByUrl('/category', CategoryPageComponent);
     expect(title.getTitle()).toBe('หมวดหมู่สินค้าไอที แนะนำและเปรียบเทียบ | AuoYoo');
-    page.onCategorySelect('Mouse');
+    page.onCategorySelect('mouse');
     await harness.fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/category/mouse');
   });
 
   it('slug ที่ไม่รู้จัก -> แสดงทุกหมวด และ canonical ชี้ /category', async () => {
     const page = await harness.navigateByUrl('/category/unknown-thing', CategoryPageComponent);
-    expect(page.selectedCategoryKey).toBeNull();
+    expect(page.selectedNode).toBeNull();
     expect(canonical()).toBe(`${SITE}/category`);
   });
 

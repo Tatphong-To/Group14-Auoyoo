@@ -1,38 +1,56 @@
-<ng-container *ngTemplateOutlet="recursiveList; context: { $implicit: categories, depth: 0 }"></ng-container>
-
-<ng-template #recursiveList let-nodes let-depth="depth">
-  <ul class="category-list" [class.nested]="depth > 0" [style.paddingLeft.px]="depth > 0 ? 16 : 0">
-    <li *ngFor="let node of nodes">
-
-      <!-- ชั้น 0: กลุ่มหลัก (curated) เช่น อุปกรณ์ทั้งหมด / คอมพิวเตอร์เซ็ต -->
-      <div class="category-row root" *ngIf="depth === 0" [class.active]="isSelected(node)"
-           (click)="onRootClick(node)">
-        <span class="icon">{{ node.icon || '📁' }}</span>
-        <span class="name">{{ node.name }}</span>
-        <span class="count" *ngIf="node.count != null">({{ node.count }})</span>
-        <span class="chevron">{{ node.expanded ? '⌃' : '⌄' }}</span>
-      </div>
-
-      <!-- ชั้น 1: หมวดหมู่จริง (มี categoryKey ตรงกับ products.category) -->
-      <div class="category-row sub expandable" *ngIf="depth === 1" [class.active]="isSelected(node)"
-           [attr.aria-current]="isSelected(node) ? 'page' : null" (click)="onCategoryClick(node)">
-        <span class="name">{{ node.name }}</span>
-        <span class="count" *ngIf="node.count != null">({{ node.count }})</span>
-        <span class="loading" *ngIf="node.loadingBrands">กำลังโหลด...</span>
-        <span class="chevron" *ngIf="!node.loadingBrands">{{ node.expanded ? '⌃' : '⌄' }}</span>
-      </div>
-
-      <!-- ชั้น 2: แบรนด์ เป็น checkbox เลือกได้หลายอันพร้อมกัน -->
-      <label class="category-row checkbox-row" *ngIf="depth === 2">
-        <input type="checkbox" [(ngModel)]="node.checked" (change)="onBrandChange(node)" />
-        <span class="name">{{ node.name }}</span>
-        <span class="count" *ngIf="node.count != null">({{ node.count }})</span>
-      </label>
-
-      <!-- เรียกตัวเองซ้ำถ้าถูก expand และมีลูก -->
-      <ng-container *ngIf="node.expanded && hasChildren(node)">
-        <ng-container *ngTemplateOutlet="recursiveList; context: { $implicit: node.children, depth: depth + 1 }"></ng-container>
+<ul class="groups">
+  <li *ngFor="let root of categories; let gi = index; trackBy: trackByName" class="group-item">
+    <ng-container *ngIf="singleLeaf(root) as leaf; else multi">
+      <!-- กลุ่มที่มีหมวดเดียว: แคปซูลคือหมวดนั้น -->
+      <button type="button" class="capsule" [class.selected]="isSelected(leaf)" (click)="onGroupClick(root)"
+        [attr.aria-current]="isSelected(leaf) ? 'page' : null" [attr.aria-expanded]="isSelected(leaf) ? isExpanded(root) : null">
+        <span class="material-symbols-outlined icon" aria-hidden="true">{{ root.icon || leaf.icon || 'category' }}</span>
+        <span class="label">{{ root.name }}</span>
+        <span class="material-symbols-outlined chevron" aria-hidden="true">{{ isSelected(leaf) && isExpanded(root) ? 'expand_more' : 'chevron_right' }}</span>
+      </button>
+      <ng-container *ngIf="isSelected(leaf) && isExpanded(root)">
+        <ng-container *ngTemplateOutlet="brandList"></ng-container>
       </ng-container>
-    </li>
-  </ul>
+    </ng-container>
+
+    <ng-template #multi>
+      <button type="button" class="capsule" [class.all-selected]="isAllSelected(root)" (click)="onGroupClick(root)"
+        [attr.aria-expanded]="isExpanded(root)" [attr.aria-controls]="'cat-group-' + gi"
+        [attr.aria-current]="isAllSelected(root) ? 'page' : null">
+        <span class="material-symbols-outlined icon" aria-hidden="true">{{ root.icon || 'grid_view' }}</span>
+        <span class="label">{{ root.name }}</span>
+        <span class="material-symbols-outlined chevron" aria-hidden="true">{{ isExpanded(root) ? 'expand_more' : 'chevron_right' }}</span>
+      </button>
+
+      <ul *ngIf="isExpanded(root)" class="tree" [id]="'cat-group-' + gi">
+        <li *ngFor="let node of root.children; trackBy: trackByName" class="tree-item">
+          <button type="button" class="leaf" [class.selected]="isSelected(node)" (click)="onLeafClick(node)"
+            [attr.aria-current]="isSelected(node) ? 'page' : null">
+            <span class="material-symbols-outlined icon" aria-hidden="true">{{ node.icon || 'category' }}</span>
+            <span class="label">{{ node.name }}</span>
+            <span *ngIf="isSelected(node)" class="material-symbols-outlined chevron" aria-hidden="true">expand_more</span>
+          </button>
+          <ng-container *ngIf="isSelected(node)">
+            <ng-container *ngTemplateOutlet="brandList"></ng-container>
+          </ng-container>
+        </li>
+      </ul>
+    </ng-template>
+  </li>
+</ul>
+
+<!-- แบรนด์ของหมวดที่เลือก -->
+<ng-template #brandList>
+  <fieldset class="brands">
+    <legend class="visually-hidden">กรองตามแบรนด์</legend>
+    <p *ngIf="brandsLoading && !brands.length" class="brands-note" role="status">กำลังโหลดแบรนด์...</p>
+    <label *ngFor="let b of visibleBrands" class="brand">
+      <input type="checkbox" [checked]="isBrandChecked(b.brand)" [value]="brandValue(b.brand)" (change)="onBrandChange(b.brand, $event)" />
+      <span class="box" aria-hidden="true"></span>
+      <span class="brand-name">{{ brandLabel(b.brand) }}</span>
+    </label>
+    <button *ngIf="hasMoreBrands" type="button" class="more" (click)="showAllBrands = !showAllBrands" [attr.aria-expanded]="showAllBrands">
+      {{ showAllBrands ? 'ดูน้อยลง' : 'ดูเพิ่มเติม (' + (brands.length - visibleBrands.length) + ')' }}
+    </button>
+  </fieldset>
 </ng-template>

@@ -47,6 +47,12 @@ export class ProductService {
   }
 
   /** รายละเอียดสินค้าชิ้นเดียว — GET /api/products/:id */
+  /** ราคาต่ำสุด/สูงสุดจริงของหมวด (category คั่นด้วย , / ไม่ระบุ = ทุกหมวด) — null = ไม่มีสินค้าที่มีราคา */
+  getPriceRange(category?: string | null): Observable<{ min: number | null; max: number | null }> {
+    const params = category ? new HttpParams().set('category', category) : new HttpParams();
+    return this.http.get<{ min: number | null; max: number | null }>(`${this.baseUrl}/price-range`, { params });
+  }
+
   getById(id: number): Observable<Product> {
     return this.http.get<Product>(`${this.baseUrl}/${id}`);
   }

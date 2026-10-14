@@ -33,10 +33,10 @@ export class HomeComponent implements OnInit, OnDestroy{
   // ปุ่มที่รวม 2 หมวด ("เครื่องเสียง" = หูฟัง+ลำโพง, "คีย์บอร์ด & เมาส์") ชี้หมวดที่ตรงกับรูปมากที่สุด
   categories: Category[] = [
     { name: 'โน้ตบุ๊ก', image: 'images/labtop.jpg', slug: 'notebook' },
-    { name: 'อุปกรณ์เครื่องเสียง', image: 'images/Audio.jpg', slug: 'headphone' },
+    { name: 'อุปกรณ์เครื่องเสียง', image: 'images/Audio.jpg', slug: 'audio' },
     { name: 'เครื่องพิมพ์', image: 'images/print.jpg', slug: 'printer' },
     { name: 'อุปกรณ์เสริม', image: 'images/ch.jpg', slug: 'accessories' },
-    { name: 'คีย์บอร์ด & เมาส์', image: 'images/k.jpg', slug: 'keyboard' }
+    { name: 'คีย์บอร์ด & เมาส์', image: 'images/k.jpg', slug: 'keyboard-mouse' }
   ];
 
   // "Gadget ที่ควรมี 2026" — เฉพาะหมวดที่มีสินค้าใน DB (Power Bank / Tablets เอาออกแล้ว ไม่มีสินค้า)
@@ -47,9 +47,9 @@ export class HomeComponent implements OnInit, OnDestroy{
   gadgets: Gadget[] = [
     { title: 'Laptops', image: 'images/lab.jpg', alt: 'โน้ตบุ๊ก', area: 'laptop', label: 'bottom-left', slug: 'notebook' },
     { title: 'Printer', image: 'images/prin.jpg', alt: 'ปริ้นเตอร์', area: 'printer', label: 'top-right', slug: 'printer' },
-    { title: 'Keyboard', image: 'images/gadget-keyboard.jpg', alt: 'คีย์บอร์ด', area: 'keyboard', label: 'top-right', slug: 'keyboard' },
-    { title: 'Headphone', image: 'images/head.jpg', alt: 'หูฟัง', area: 'headphone', label: 'bottom-left', slug: 'headphone' },
-    { title: 'Mouse', image: 'images/gadget-mouse.jpg', alt: 'เมาส์', area: 'mouse', label: 'top-right', slug: 'mouse' }
+    { title: 'Keyboard', image: 'images/gadget-keyboard.jpg', alt: 'คีย์บอร์ด', area: 'keyboard', label: 'top-right', slug: 'keyboard-mouse' },
+    { title: 'Headphone', image: 'images/head.jpg', alt: 'หูฟัง', area: 'headphone', label: 'bottom-left', slug: 'audio' },
+    { title: 'Mouse', image: 'images/gadget-mouse.jpg', alt: 'เมาส์', area: 'mouse', label: 'top-right', slug: 'keyboard-mouse' }
   ];
 
     promoImages: string[] = [
