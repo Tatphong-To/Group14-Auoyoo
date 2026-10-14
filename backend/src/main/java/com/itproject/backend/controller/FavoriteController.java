@@ -1,7 +1,7 @@
 package com.itproject.backend.controller;
 
 import com.itproject.backend.dto.FavoriteRequest;
-import com.itproject.backend.dto.ProductResponse;
+import com.itproject.backend.dto.FavoriteProductResponse;
 import com.itproject.backend.service.FavoriteService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -23,17 +23,17 @@ public class FavoriteController {
     }
 
     @GetMapping
-    public List<ProductResponse> getFavorites() {
+    public List<FavoriteProductResponse> getFavorites() {
         return favoriteService.getFavorites();
     }
 
     @PostMapping
-    public List<ProductResponse> addFavorite(@Valid @RequestBody FavoriteRequest request) {
-        return favoriteService.addFavorite(request.getProductId());
+    public List<FavoriteProductResponse> addFavorite(@Valid @RequestBody FavoriteRequest request) {
+        return favoriteService.addFavorite(request.getProductId(), request.getSavedAt());
     }
 
     @DeleteMapping("/{productId}")
-    public List<ProductResponse> removeFavorite(@PathVariable Integer productId) {
+    public List<FavoriteProductResponse> removeFavorite(@PathVariable Integer productId) {
         return favoriteService.removeFavorite(productId);
     }
 }
