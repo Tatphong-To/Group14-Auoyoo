@@ -71,17 +71,20 @@
 }
 .hero-caption { margin: 0; font-size: 24px; font-weight: 800; color: #1c316f; white-space: nowrap; }
 .hero-search-box {
-  flex: 1; max-width: 460px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 3px 3px 3px 14px;
-  box-sizing: border-box; border: 1.5px solid #1c316f; border-radius: 999px; background: #fff;
+  flex: 1; max-width: 460px; display: flex; align-items: stretch; gap: 8px; height: 40px; padding: 0 0 0 14px;
+  box-sizing: border-box; border: 1.5px solid #1c316f; border-radius: 999px; background: #fff; overflow: hidden;
 }
 .hero-search-box:focus-within { box-shadow: 0 0 0 3px rgba(28, 49, 111, 0.15); }
-.search-icon { font-size: 20px; color: #6b7280; }
+.search-icon { align-self: center; font-size: 20px; color: #6b7280; }
 .hero-search-box input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: 13.5px; }
+.hero-search-box button:focus-visible { outline: 2px solid #5b8fd6; outline-offset: -4px; }
+/* ปุ่มชิดขอบขวาพอดี ใช้เส้นขอบนอกร่วมกับช่องค้นหา (ตัดด้วย overflow + radius) มีแค่เส้นคั่นด้านซ้าย */
 .hero-search-box button {
-  height: 100%; padding: 0 20px; border: 1.5px solid #1c316f; border-radius: 999px; background: #fff; color: #111;
-  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; flex: 0 0 auto; margin: 0; padding: 0 22px;
+  border: 0; border-left: 1.5px solid #1c316f; border-radius: 0; background: #fff; color: #111;
+  font: inherit; font-size: 13px; font-weight: 700; line-height: 1; cursor: pointer; transition: background 0.15s, color 0.15s;
 }
-.hero-search-box button:hover { background: #f1f4fa; }
+.hero-search-box button:hover { background: #1c316f; color: #f5e6a8; }
 
 /* ===== เนื้อหา: sidebar + รายการสินค้า (ไม่ยืดสูงตามกัน) ===== */
 .page {
@@ -142,7 +145,7 @@ app-category-tree + .side-title { margin-top: 22px; }
 .page-btn.active { background: #1c316f; color: #f5e6a8; font-weight: 700; }
 .ellipsis { color: #6b7280; }
 
-.hero-search-box button:focus-visible, .clear-btn:focus-visible, .nav-btn:focus-visible, .page-btn:focus-visible,
+.clear-btn:focus-visible, .nav-btn:focus-visible, .page-btn:focus-visible,
 .state-btn:focus-visible, .filter-toggle:focus-visible, .drawer-close:focus-visible, .drawer-done:focus-visible {
   outline: 2px solid #5b8fd6; outline-offset: 2px;
 }
@@ -159,7 +162,7 @@ app-category-tree + .side-title { margin-top: 22px; }
   .hero-wrap { --cat-size: 13.5cqw; }
   .hero-search-section { flex-direction: column; align-items: stretch; gap: 12px; padding: max(18px, calc(var(--cat-size) * 0.3)) 16px 12px; border-radius: 18px 18px 0 0; }
   .hero-caption { font-size: 20px; }
-  .hero-search-box { max-width: none; }
+  .hero-search-box { flex: none; max-width: none; }
 
   .page { display: block; padding-top: 4px; }
   .mobile-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
