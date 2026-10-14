@@ -1,8 +1,135 @@
-.profile-page { min-height: 70vh; padding: 48px var(--page-gutter); display: grid; place-items: start center; }
-.profile-card { width: min(100%, 460px); padding: 32px; border-radius: 18px; background: #fff; text-align: center; box-shadow: 0 8px 24px rgba(12,30,60,.1); }
-h1 { margin: 0 0 24px; color: #1c316f; } h2 { margin: 16px 0 24px; color: #283142; }
-.profile-avatar { width: 150px; height: 150px; margin: auto; border: 3px solid #fbd9a4; border-radius: 50%; background: #dfe4ff; overflow: hidden; display: grid; place-items: center; color: #1c316f; font-size: 52px; font-weight: 800; }
-.profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.choose-button, .actions button { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 700; }
-.choose-button { background: #1c316f; color: #fbd9a4; }.choose-button input { display: none; }.choose-button.disabled, button:disabled { opacity: .6; cursor: not-allowed; }
-.actions { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }.save { background: #287640; color: #fff; }.cancel { background: #e5e7eb; color: #374151; }.error { color: #e5343b; font-size: 14px; }
+:host {
+  --pf-navy: #1f2f4d;
+  --pf-cream: #f5e6a8;
+  --pf-text: #1c1c1c;
+  --pf-box: #e8eef7;
+  --pf-box-border: #c9d6ea;
+  --pf-error: #c0392b;
+  --pf-focus: #5b8fd6;
+  display: block;
+  font-family: 'Noto Sans Thai', 'Inter', sans-serif;
+}
+
+.profile-page {
+  min-height: 70vh;
+  padding: 48px var(--page-gutter) 64px;
+  display: grid;
+  place-items: start center;
+}
+
+.profile-card {
+  width: min(100%, 640px);
+  padding: 44px 56px 48px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(12, 30, 60, 0.1);
+}
+
+/* ===== รูปโปรไฟล์ ===== */
+.avatar-block { display: flex; flex-direction: column; align-items: center; margin-bottom: 8px; }
+
+.avatar { position: relative; width: 168px; height: 168px; }
+.avatar img {
+  width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; object-position: center;
+  background: #dfe6f3; box-shadow: 0 4px 14px rgba(31, 47, 77, 0.15);
+}
+.avatar.avatar-preview img { outline: 3px dashed var(--pf-focus); outline-offset: 4px; }
+
+.avatar-edit {
+  position: absolute; right: 4px; bottom: 6px;
+  display: grid; place-items: center; width: 42px; height: 42px; padding: 0;
+  border: 3px solid #fff; border-radius: 50%; background: var(--pf-navy); color: var(--pf-cream);
+  cursor: pointer; transition: filter 0.15s, transform 0.15s;
+}
+.avatar-edit:hover:not(:disabled) { filter: brightness(1.2); transform: scale(1.05); }
+.avatar-edit:disabled { opacity: 0.6; cursor: progress; }
+.avatar-edit .material-symbols-outlined { font-size: 20px; }
+
+.avatar-actions { display: flex; gap: 10px; margin-top: 16px; }
+.avatar-error { text-align: center; margin-top: 8px; }
+
+/* ===== ช่องข้อมูล ===== */
+.field { margin-top: 18px; }
+.field-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.field-label { font-size: 18px; font-weight: 700; color: var(--pf-navy); }
+
+.edit-btn {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px;
+  border: 0; border-radius: 6px; background: transparent; color: var(--pf-navy);
+  font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.edit-btn:hover { background: rgba(31, 47, 77, 0.07); }
+.edit-btn .material-symbols-outlined { font-size: 20px; }
+
+.field-box {
+  display: flex; align-items: center; min-height: 50px; padding: 0 18px; box-sizing: border-box;
+  border: 1px solid var(--pf-box-border); border-radius: 10px; background: var(--pf-box);
+  font-size: 16px; color: var(--pf-text); overflow-wrap: anywhere;
+}
+.field-box-dots { letter-spacing: 3px; font-size: 13px; color: #3d4a5f; }
+.field-box-edit { padding: 0 6px 0 18px; background: #fff; border-color: var(--pf-focus); }
+.field-box-edit:focus-within { box-shadow: 0 0 0 3px rgba(91, 143, 214, 0.2); }
+.field-box-edit.field-box-error { border-color: var(--pf-error); }
+.field-box-edit input {
+  flex: 1; min-width: 0; height: 48px; border: 0; outline: none; background: transparent;
+  font-family: inherit; font-size: 16px; color: var(--pf-text);
+}
+
+.inline-actions { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; }
+.inline-actions .field-error { flex: 1; margin: 6px 0 0; }
+
+.field-error {
+  min-height: 18px; margin: 0; font-size: 13px; line-height: 18px; color: var(--pf-error); visibility: hidden;
+}
+.field-error.visible { visibility: visible; }
+
+.change-password-row { display: flex; justify-content: flex-end; margin-top: 10px; }
+.change-password {
+  padding: 2px 4px; border: 0; background: transparent; color: var(--pf-navy);
+  font-family: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; cursor: pointer;
+}
+
+/* ===== ปุ่ม ===== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-width: 96px; height: 40px; padding: 0 18px; border-radius: 8px;
+  font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.btn-sm { min-width: 80px; height: 36px; font-size: 14px; }
+.btn-primary { border: 0; background: var(--pf-navy); color: var(--pf-cream); }
+.btn-primary:hover:not(:disabled) { filter: brightness(1.15); }
+.btn-ghost { border: 1px solid var(--pf-box-border); background: #fff; color: var(--pf-navy); }
+.btn-ghost:hover:not(:disabled) { background: #f4f7fc; }
+.btn:disabled { opacity: 0.7; cursor: progress; }
+
+.spinner {
+  width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid rgba(245, 230, 168, 0.35); border-top-color: var(--pf-cream);
+  animation: pfSpin 0.7s linear infinite;
+}
+@keyframes pfSpin { to { transform: rotate(360deg); } }
+
+.avatar-edit:focus-visible, .edit-btn:focus-visible, .change-password:focus-visible, .btn:focus-visible {
+  outline: 2px solid var(--pf-focus);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+@media (max-width: 600px) {
+  .profile-page { padding-top: 24px; }
+  .profile-card { padding: 32px 20px 36px; border-radius: 14px; }
+  .avatar { width: 136px; height: 136px; }
+  .avatar-edit { width: 38px; height: 38px; right: 2px; bottom: 4px; }
+  .field-label { font-size: 16px; }
+  .inline-actions { flex-wrap: wrap; }
+  .inline-actions .field-error { flex-basis: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 1.6s; }
+}
