@@ -82,6 +82,24 @@ CREATE TABLE IF NOT EXISTS refresh_token (
 CREATE INDEX IF NOT EXISTS idx_refresh_token_user_id ON refresh_token(user_id);
 
 -- ตารางหมวดหมู่แบบลำดับชั้น (root groups + leaf categories) ไม่แก้ตาราง products เดิม
+-- ประวัติการค้นหา/เข้าชม (หน้า /history) — รายละเอียดดู migrations/010_user_activity.sql
+CREATE TABLE IF NOT EXISTS user_activity (
+    id            BIGSERIAL PRIMARY KEY,
+    user_id       BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    type          VARCHAR(10) NOT NULL CHECK (type IN ('SEARCH', 'VIEW')),
+    source        VARCHAR(20) NOT NULL,
+    query_text    VARCHAR(500),
+    product_id    INT REFERENCES products(id) ON DELETE SET NULL,
+    product_name  TEXT,
+    category      TEXT,
+    price         NUMERIC(12, 2),
+    budget_min    NUMERIC(12, 2),
+    budget_max    NUMERIC(12, 2),
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_activity_user_created ON user_activity(user_id, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS category_group (
     id            BIGSERIAL PRIMARY KEY,
     name          TEXT NOT NULL,
