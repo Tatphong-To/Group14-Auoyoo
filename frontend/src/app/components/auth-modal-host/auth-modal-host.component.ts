@@ -2,9 +2,12 @@ import { Component, HostListener, Injector, OnDestroy, OnInit, afterNextRender, 
 import { CommonModule } from '@angular/common';
 import { Subscription } from 'rxjs';
 import { AuthModalService, AuthView } from '../../services/auth-modal/auth-modal.service';
+import { AuthService } from '../../services/authen/auth.service';
 import { LoginComponent } from '../../pages/login/login.component';
 import { RegisterComponent } from '../../pages/register/register.component';
 import { ForgotPasswordModalComponent } from '../../forgot-password-modal/forgot-password-modal.component';
+import { EmailChangeModalComponent } from '../account-modals/email-change-modal.component';
+import { PasswordChangeModalComponent } from '../account-modals/password-change-modal.component';
 
 const CLOSE_ANIM_MS = 180;
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -21,7 +24,8 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 @Component({
   selector: 'app-auth-modal-host',
   standalone: true,
-  imports: [CommonModule, LoginComponent, RegisterComponent, ForgotPasswordModalComponent],
+  imports: [CommonModule, LoginComponent, RegisterComponent, ForgotPasswordModalComponent,
+    EmailChangeModalComponent, PasswordChangeModalComponent],
   templateUrl: './auth-modal-host.component.html',
   styleUrl: './auth-modal-host.component.css'
 })
@@ -37,12 +41,17 @@ export class AuthModalHostComponent implements OnInit, OnDestroy {
   private returnFocusTo: HTMLElement | null = null;
 
   private readonly injector = inject(Injector);
+  private readonly auth = inject(AuthService);
 
   constructor(private authModal: AuthModalService) {}
 
   ngOnInit(): void {
     this.sub.add(this.authModal.view$.subscribe(view => this.applyView(view)));
     this.sub.add(this.authModal.reason$.subscribe(r => (this.reason = r)));
+    // ออกจากระบบ (รวมถึง session หมด/แท็บอื่น) ระหว่างเปิด popup หน้าโปรไฟล์ -> ปิดทิ้ง ใช้ต่อไม่ได้แล้ว
+    this.sub.add(this.auth.loggedIn$.subscribe(loggedIn => {
+      if (!loggedIn && this.softBox && this.authModal.currentView) this.close();
+    }));
   }
 
   ngOnDestroy(): void {
@@ -95,7 +104,14 @@ export class AuthModalHostComponent implements OnInit, OnDestroy {
     return this.view === 'login' ? 'login-title'
       : this.view === 'register' ? 'register-title'
       : this.view === 'forgot' ? 'forgot-title'
+      : this.view === 'email-change' ? 'email-change-title'
+      : this.view === 'password-change' ? 'password-change-title'
       : null;
+  }
+
+  /** กรอบฟ้าอ่อนของ popup หน้าโปรไฟล์ */
+  get softBox(): boolean {
+    return this.view === 'email-change' || this.view === 'password-change';
   }
 
   // รายการโปรด/โปรไฟล์ของ user ถูกโหลดให้เองเมื่อ AuthService.loggedIn$ เปลี่ยน (ดู AppComponent) — ที่นี่แค่ปิด modal

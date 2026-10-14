@@ -1,6 +1,7 @@
 <div class="auth-modal-overlay" *ngIf="view" [class.closing]="closing" (click)="close()">
-  <!-- ลืมรหัสผ่านใช้กรอบอีกแบบ (ขาวทึบ ขอบกรมท่า ปุ่ม X สีฟ้า) ตามดีไซน์ -->
-  <div class="auth-modal-box" [class.auth-modal-box--plain]="view === 'forgot'" [class.closing]="closing" role="dialog" aria-modal="true"
+  <!-- ลืมรหัสผ่านใช้กรอบอีกแบบ (ขาวทึบ ขอบกรมท่า ปุ่ม X สีฟ้า) ตามดีไซน์
+       popup หน้าโปรไฟล์ (แก้ไขอีเมล/เปลี่ยนรหัสผ่าน) ใช้กรอบฟ้าอ่อน (--soft) -->
+  <div class="auth-modal-box" [class.auth-modal-box--plain]="view === 'forgot'" [class.auth-modal-box--soft]="softBox" [class.closing]="closing" role="dialog" aria-modal="true"
     [attr.aria-labelledby]="labelledBy" (click)="$event.stopPropagation()">
     <div class="auth-modal-close-bar">
       <button type="button" class="auth-modal-close" (mousedown)="$event.preventDefault()" (click)="close()" aria-label="ปิด">
@@ -21,6 +22,12 @@
       </div>
       <div *ngSwitchCase="'forgot'" class="auth-modal-view">
         <app-forgot-password-modal></app-forgot-password-modal>
+      </div>
+      <div *ngSwitchCase="'email-change'" class="auth-modal-view">
+        <app-email-change-modal></app-email-change-modal>
+      </div>
+      <div *ngSwitchCase="'password-change'" class="auth-modal-view">
+        <app-password-change-modal></app-password-change-modal>
       </div>
     </div>
   </div>

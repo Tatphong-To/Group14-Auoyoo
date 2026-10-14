@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 
-export type AuthView = 'login' | 'register' | 'forgot' | null;
+/** login/register/forgot = ผู้ที่ยังไม่ล็อกอิน; email-change/password-change = popup หน้าโปรไฟล์ */
+export type AuthView = 'login' | 'register' | 'forgot' | 'email-change' | 'password-change' | null;
 
 export interface AuthModalOptions {
   /** ข้อความอธิบายเหตุผลที่ต้อง login เช่น "เข้าสู่ระบบเพื่อบันทึกรายการโปรด" (ใช้ตอน view = 'login') */

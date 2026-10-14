@@ -60,6 +60,24 @@
   background: #6fa3dc;
 }
 
+/* กรอบของ popup หน้าโปรไฟล์ (แก้ไขอีเมล / เปลี่ยนรหัสผ่าน): พื้นฟ้าอ่อน ขอบฟ้าอ่อน ปุ่ม X ฟ้า */
+.auth-modal-box--soft {
+  --modal-pad-y: 52px;
+  --modal-pad-x: 64px;
+  width: min(720px, 100%);
+  background: #f4f7fc;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1.5px solid #9cc0ec;
+  border-radius: 12px;
+  padding-bottom: 44px;
+  box-shadow: 0 12px 32px rgba(31, 47, 77, 0.12);
+}
+
+.auth-modal-box--soft .auth-modal-close {
+  background: #6fa3dc;
+}
+
 .auth-modal-box::-webkit-scrollbar {
   display: none;
 }
@@ -154,6 +172,12 @@
 }
 
 @media (max-width: 480px) {
+  .auth-modal-box--soft {
+    --modal-pad-y: 52px;
+    --modal-pad-x: 18px;
+    padding-bottom: 28px;
+  }
+
   .auth-modal-box--plain {
     --modal-pad-y: 44px;
     --modal-pad-x: 20px;
