@@ -4,6 +4,7 @@ import com.itproject.backend.exception.GlobalExceptionHandler;
 import com.itproject.backend.exception.LlmUnavailableException;
 import com.itproject.backend.exception.RecommendationExceptionHandler;
 import com.itproject.backend.service.RecommendationService;
+import com.itproject.backend.service.UserActivityService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
@@ -33,7 +34,7 @@ class RecommendationErrorResponseTest {
     @BeforeEach
     void setUp() {
         service = mock(RecommendationService.class);
-        mvc = MockMvcBuilders.standaloneSetup(new RecommendationController(service, 300, 5))
+        mvc = MockMvcBuilders.standaloneSetup(new RecommendationController(service, mock(UserActivityService.class), 300, 5))
                 .setControllerAdvice(new RecommendationExceptionHandler(), new GlobalExceptionHandler())
                 .build();
     }

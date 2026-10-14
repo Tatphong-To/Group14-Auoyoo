@@ -141,6 +141,13 @@ public class GlobalExceptionHandler {
     // ยังไม่มี controller ตัวนั้นเพราะ build เก่าค้าง) ต้องมี handler เฉพาะให้ exception นี้ตรง ๆ
     // ไม่งั้น @ExceptionHandler(Exception.class) (catch-all ด้านล่าง) จะรับไปแทนและตอบ 500 ทำให้สาเหตุจริง (404) ถูกซ่อน
     // (Spring จับคู่ exception handler ตามความจำเพาะของชนิด exception ไม่ใช่ลำดับ method ในไฟล์)
+    // ResponseStatusException (เช่น 400/404 ของ /api/history) ใช้ status ที่ระบุไว้ ไม่ตกไป catch-all 500
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<Object> handleResponseStatus(org.springframework.web.server.ResponseStatusException ex) {
+        HttpStatus status = HttpStatus.valueOf(ex.getStatusCode().value());
+        return buildResponse(status, status.getReasonPhrase(), ex.getReason() != null ? ex.getReason() : status.getReasonPhrase());
+    }
+
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<Object> handleNoResourceFound(NoResourceFoundException ex) {
         return buildResponse(HttpStatus.NOT_FOUND, "Not Found", "No handler found for this path");

@@ -5,7 +5,10 @@ import com.itproject.backend.dto.RecommendationQueryRequest;
 import com.itproject.backend.dto.RecommendationResponse;
 import com.itproject.backend.exception.InvalidRecommendationRequestException;
 import com.itproject.backend.service.RecommendationService;
+import com.itproject.backend.service.UserActivityService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,14 +23,19 @@ import java.util.Objects;
 @RequestMapping("/api/recommend")
 public class RecommendationController {
 
+    private static final Logger log = LoggerFactory.getLogger(RecommendationController.class);
+
     private final RecommendationService recommendationService;
+    private final UserActivityService activityService;
     private final int maxMessageLength;
     private final int maxCompareIds;
 
     public RecommendationController(RecommendationService recommendationService,
+                                    UserActivityService activityService,
                                     @Value("${app.recommend.max-message-length}") int maxMessageLength,
                                     @Value("${app.recommend.max-compare-ids}") int maxCompareIds) {
         this.recommendationService = recommendationService;
+        this.activityService = activityService;
         this.maxMessageLength = maxMessageLength;
         this.maxCompareIds = maxCompareIds;
     }
@@ -38,7 +46,14 @@ public class RecommendationController {
         if (message.codePointCount(0, message.length()) > maxMessageLength) {
             throw new InvalidRecommendationRequestException("ข้อความยาวเกินไป พิมพ์ได้ไม่เกิน " + maxMessageLength + " ตัวอักษร");
         }
-        return recommendationService.query(message, request.getContext());
+        RecommendationResponse response = recommendationService.query(message, request.getContext());
+        // ประวัติการค้นหา (หน้า /history) — เฉพาะผู้ที่ล็อกอิน ไม่งั้นข้ามเงียบ ๆ; บันทึกพลาดไม่กระทบคำตอบ
+        try {
+            activityService.recordAiSearch(message, response);
+        } catch (RuntimeException e) {
+            log.warn("record search history failed: {}", e.toString());
+        }
+        return response;
     }
 
     @GetMapping("/auto")
