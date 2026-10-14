@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ProductImageDirective } from '../../components/product-image/product-image.directive';
 import { Router } from '@angular/router';
@@ -26,10 +26,28 @@ export class CompareBarComponent implements OnInit, OnDestroy {
   readonly items$: Observable<Product[]>;
   collapsed = false;
   readonly max: number;
+  /** ความสูงแถบลอย -> ที่ว่างท้ายหน้า ให้เนื้อหาเลื่อนพ้นแถบได้ */
+  barHeight = 0;
+  private resizeObserver?: ResizeObserver;
+
+  /** แถบถูกสร้าง/ถอดตามจำนวนสินค้า -> ผูก/ปลด ResizeObserver ตาม */
+  @ViewChild('bar') set barRef(ref: ElementRef<HTMLElement> | undefined) {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = undefined;
+    if (!ref || typeof ResizeObserver === 'undefined') {
+      this.barHeight = 0;
+      return;
+    }
+    this.resizeObserver = new ResizeObserver(entries => {
+      const height = Math.ceil(entries[0].target.getBoundingClientRect().height);
+      if (height !== this.barHeight) this.zone.run(() => (this.barHeight = height));
+    });
+    this.resizeObserver.observe(ref.nativeElement);
+  }
 
   private sub = new Subscription();
 
-  constructor(public compareService: CompareService, private router: Router) {
+  constructor(public compareService: CompareService, private router: Router, private zone: NgZone) {
     this.items$ = compareService.items$;
     this.max = compareService.max;
   }
@@ -41,6 +59,7 @@ export class CompareBarComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.sub.unsubscribe();
+    this.resizeObserver?.disconnect();
   }
 
   toggleCollapsed(): void {

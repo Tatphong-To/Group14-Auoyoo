@@ -1,166 +1,89 @@
+:host { display: block; }
+
 .compare-bar {
   position: fixed;
   left: 50%;
   bottom: 16px;
   transform: translateX(-50%);
   z-index: 1000;
-  width: min(920px, calc(100vw - 32px));
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
-  padding: 12px 14px;
+  width: min(1040px, calc(100vw - 32px));
   box-sizing: border-box;
-}
-
-.compare-bar.collapsed {
-  width: auto;
-  padding: 8px 12px;
-}
-
-.cb-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.cb-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 700;
-  color: #1e3a8a;
-  padding: 4px;
-}
-
-.cb-arrow {
-  font-size: 10px;
-}
-
-.cb-count {
-  font-weight: 600;
-  color: #6b7280;
-  font-size: 12px;
-}
-
-.cb-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.cb-clear {
-  background: none;
-  border: 1px solid #d1d5db;
-  color: #374151;
-  border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.cb-compare {
-  background: #1e3a8a;
-  border: 1px solid #1e3a8a;
-  color: #fff;
-  border-radius: 999px;
-  padding: 6px 16px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.cb-compare:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.cb-items {
-  display: flex;
-  gap: 10px;
-  margin-top: 12px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-
-.cb-card {
-  position: relative;
-  flex: 0 0 auto;
-  width: 190px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  padding: 14px 18px 16px;
   border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  padding: 8px;
-  background: #f9fafb;
-}
-
-.cb-remove {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  width: 18px;
-  height: 18px;
-  border-radius: 999px;
-  border: none;
-  background: #dc2626;
-  color: #fff;
-  font-size: 10px;
-  line-height: 18px;
-  text-align: center;
-  cursor: pointer;
-  padding: 0;
-}
-
-.cb-thumb {
-  width: 56px;
-  height: 56px;
-  object-fit: contain;
+  border-radius: 16px;
   background: #fff;
-  border-radius: 6px;
-  flex: 0 0 auto;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+  font-family: 'Noto Sans Thai', 'Inter', sans-serif;
 }
+.compare-bar.collapsed { width: auto; padding: 8px 14px; }
 
-.cb-info {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+.cb-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.cb-toggle {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px; border: 0; background: none;
+  color: #1e3a8a; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
 }
+.cb-arrow { font-size: 22px; }
+.cb-count { color: #6b7280; font-size: 13px; font-weight: 600; }
+.cb-icon { display: none; font-size: 20px; }
 
+.cb-header-actions { display: flex; align-items: center; gap: 10px; }
+.cb-clear, .cb-compare {
+  min-height: 40px; padding: 0 20px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.cb-clear { border: 1px solid #c9ced8; background: #fff; color: #374151; }
+.cb-clear:hover { background: #f3f4f6; }
+.cb-compare { border: 1px solid #1e3a8a; background: #1e3a8a; color: #fff; }
+.cb-compare:hover:not(:disabled) { filter: brightness(1.15); }
+.cb-compare:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.cb-items { display: flex; gap: 12px; margin-top: 12px; padding-bottom: 4px; overflow-x: auto; }
+.cb-card {
+  position: relative; flex: 0 0 auto; display: flex; align-items: center; gap: 10px; width: 250px;
+  box-sizing: border-box; padding: 10px 34px 10px 10px; border: 1px solid #e5e7eb; border-radius: 12px; background: #f9fafb;
+}
+.cb-thumb { flex: 0 0 auto; width: 64px; height: 64px; border-radius: 8px; background: #fff; object-fit: contain; }
+.cb-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .cb-name {
-  font-size: 12px;
-  color: #111827;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 13.5px; line-height: 1.35; color: #111827;
+}
+.cb-price { font-size: 15px; font-weight: 700; color: #1e3a8a; }
+
+/* ปุ่ม X อยู่ในมุมขวาบนของการ์ด: พื้นที่กด 32px วงแดง 22px */
+.cb-remove {
+  position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+}
+.cb-remove .material-symbols-outlined {
+  display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: #dc2626; color: #fff; font-size: 16px; font-weight: 700;
+}
+.cb-remove:hover .material-symbols-outlined { background: #b91c1c; }
+
+.cb-hint { align-self: center; padding: 0 8px; font-size: 13px; color: #9ca3af; white-space: nowrap; }
+
+.cb-toggle:focus-visible, .cb-clear:focus-visible, .cb-compare:focus-visible, .cb-remove:focus-visible {
+  outline: 2px solid #5b8fd6; outline-offset: 2px;
 }
 
-.cb-price {
-  font-size: 12px;
-  font-weight: 700;
-  color: #1e3a8a;
-}
+/* ที่ว่างท้ายหน้าเท่ากับความสูงแถบ + ระยะลอย */
+.cb-spacer { margin-bottom: 16px; }
 
-.cb-hint {
-  align-self: center;
-  font-size: 12px;
-  color: #9ca3af;
-  white-space: nowrap;
-  padding: 0 8px;
-}
-
+/* มือถือ: แถบเตี้ยลง การ์ดเลื่อนแนวนอน ปุ่มยังกดง่าย */
 @media (max-width: 640px) {
-  .cb-header {
-    flex-wrap: wrap;
-  }
-  .cb-header-actions {
-    width: 100%;
-    justify-content: flex-end;
-  }
+  .compare-bar { bottom: 8px; width: calc(100vw - 16px); padding: 10px 12px 12px; border-radius: 14px; }
+  .cb-header { flex-wrap: nowrap; }
+  .cb-toggle { flex: 0 0 auto; font-size: 15px; }
+  /* หัวแถบบรรทัดเดียว: คำว่า "เปรียบเทียบ" เป็นไอคอน (screen reader ยังอ่านคำได้) */
+  .cb-icon { display: inline; }
+  .cb-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .cb-header-actions { gap: 6px; }
+  .cb-clear, .cb-compare { min-height: 36px; padding: 0 12px; font-size: 13px; }
+  .cb-items { gap: 8px; margin-top: 8px; }
+  .cb-card { width: 210px; padding: 8px 32px 8px 8px; gap: 8px; }
+  .cb-thumb { width: 52px; height: 52px; }
+  .cb-name { font-size: 12.5px; }
+  .cb-price { font-size: 14px; }
+  .cb-hint { white-space: normal; max-width: 140px; }
+  .cb-spacer { margin-bottom: 8px; }
 }
