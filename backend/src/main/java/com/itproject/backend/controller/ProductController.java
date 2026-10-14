@@ -1,8 +1,11 @@
 package com.itproject.backend.controller;
 
+import com.itproject.backend.dto.CompareTableResponse;
 import com.itproject.backend.dto.PriceRangeResponse;
 import com.itproject.backend.dto.ProductResponse;
+import com.itproject.backend.service.CompareService;
 import com.itproject.backend.service.ProductService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
@@ -15,9 +18,14 @@ import java.util.List;
 public class ProductController {
 
     private final ProductService productService;
+    private final CompareService compareService;
+    private final int maxCompareIds;
 
-    public ProductController(ProductService productService) {
+    public ProductController(ProductService productService, CompareService compareService,
+                             @Value("${app.recommend.max-compare-ids}") int maxCompareIds) {
         this.productService = productService;
+        this.compareService = compareService;
+        this.maxCompareIds = maxCompareIds;
     }
 
     @GetMapping("/products")
@@ -41,6 +49,12 @@ public class ProductController {
     @GetMapping("/products/compare")
     public List<ProductResponse> compare(@RequestParam List<Integer> ids) {
         return productService.compareProducts(ids);
+    }
+
+    /** ตารางเปรียบเทียบ: สเปกแยกเป็นหัวข้อตามประเภทสินค้า + แถวไหนค่าดีสุด (ไม่เรียก AI — ตารางไม่ต้องรอผลวิเคราะห์) */
+    @GetMapping("/products/compare-table")
+    public CompareTableResponse compareTable(@RequestParam List<Integer> ids) {
+        return compareService.table(CompareService.normalizeIds(ids, maxCompareIds));
     }
 
     /** ราคาต่ำสุด/สูงสุดจริงของหมวด (category คั่นด้วย , ได้) — ค่าเริ่มต้นแถบงบประมาณหน้า /category */
