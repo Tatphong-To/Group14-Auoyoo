@@ -228,10 +228,17 @@
   font-style: italic;
 }
 
+/* ข้อความที่มีการ์ดสินค้า: ใช้ความกว้างเต็มที่ bubble ได้ (ไม่หดตามข้อความ) การ์ดจึงเรียงหลายใบต่อแถว */
+.ai-bubble:has(.ai-products) {
+  width: 70%;
+  box-sizing: border-box;
+}
+
+/* การ์ดสินค้าในแชท: กว้างเท่ากันทุกใบ ไม่ยืดตามข้อความ */
 .ai-products {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 210px));
+  gap: 16px 14px;
   margin-top: 10px;
 }
 

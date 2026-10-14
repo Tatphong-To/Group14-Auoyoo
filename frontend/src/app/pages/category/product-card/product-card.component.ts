@@ -1,19 +1,24 @@
 import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ThaiDatePipe } from '../../../pipes/thai-date.pipe';
-import { ProductImageDirective } from '../../../components/product-image/product-image.directive';
-import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { Observable, combineLatest } from 'rxjs';
 import { map } from 'rxjs/operators';
+import { ProductImageDirective } from '../../../components/product-image/product-image.directive';
 import { Product } from '../../../models/product';
 import { CompareService } from '../../../services/compare/compare.service';
 import { FavoriteService } from '../../../services/favorite/favorite.service';
 import { AuthModalService } from '../../../services/auth-modal/auth-modal.service';
+import { categoryLabel } from '../../../config/category-labels';
 
+/**
+ * การ์ดสินค้า (ใช้ร่วมกันทุกหน้า: หมวดหมู่, รายการโปรด, ผลแนะนำในแชท AI)
+ * ปุ่มนิ้วโป้ง = รายการโปรด (ยังไม่ล็อกอิน -> popup ล็อกอิน), ปุ่มเปรียบเทียบ = แถบเปรียบเทียบ (สูงสุด CompareService.max ชิ้น)
+ * วันที่ราคาแสดงที่หน้ารายละเอียดสินค้าแทน
+ */
 @Component({
   selector: 'app-product-card',
   standalone: true,
-  imports: [CommonModule, ProductImageDirective, ThaiDatePipe],
+  imports: [CommonModule, RouterLink, ProductImageDirective],
   templateUrl: './product-card.component.html',
   styleUrls: ['./product-card.component.css']
 })
@@ -28,8 +33,7 @@ export class ProductCardComponent implements OnInit {
   constructor(
     private compareService: CompareService,
     private favoriteService: FavoriteService,
-    private authModal: AuthModalService,
-    private router: Router
+    private authModal: AuthModalService
   ) {}
 
   ngOnInit(): void {
@@ -39,6 +43,20 @@ export class ProductCardComponent implements OnInit {
       this.compareService.isFull$(),
       this.isInCompare$
     ]).pipe(map(([full, inList]) => full && !inList));
+  }
+
+  get badge(): string {
+    return categoryLabel(this.product.category);
+  }
+
+  get compareMax(): number {
+    return this.compareService.max;
+  }
+
+  /** "฿31,990" — ไม่มีราคา (ร้านขึ้น N/A) แสดง "ไม่มีข้อมูลราคา" */
+  get priceText(): string {
+    const value = this.product.priceMin ?? this.product.priceMax;
+    return value == null ? 'ไม่มีข้อมูลราคา' : `฿${value.toLocaleString('en-US')}`;
   }
 
   onToggleFavorite(): void {
@@ -52,9 +70,5 @@ export class ProductCardComponent implements OnInit {
 
   onToggleCompare(): void {
     this.compareService.toggle(this.product);
-  }
-
-  onViewDetails(): void {
-    this.router.navigate(['/products', this.product.id]);
   }
 }
