@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS users (
     full_name  VARCHAR(100),
     role       VARCHAR(20) NOT NULL DEFAULT 'USER',
     avatar_url TEXT,
+    avatar_public_id VARCHAR(255),           -- public_id ของรูปบน Cloudinary (migration 009)
+    credentials_changed_at TIMESTAMP,        -- เปลี่ยนรหัสผ่านล่าสุด: access token ที่ออกก่อนนี้ใช้ไม่ได้ (migration 009)
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
@@ -46,11 +48,13 @@ CREATE TABLE IF NOT EXISTS favorites (
 
 CREATE INDEX IF NOT EXISTS idx_favorites_user_id ON favorites(user_id);
 
--- รหัสยืนยัน 6 หลักสำหรับ "ลืมรหัสผ่าน" (ดู database/migrations/008_password_reset_code.sql)
--- code_hash = HMAC-SHA256 ของรหัส, อายุ 5 นาที, ผิดได้ 5 ครั้ง; ยืนยันแล้วออก reset token (เก็บ hash) อายุ 10 นาที ใช้ครั้งเดียว
-CREATE TABLE IF NOT EXISTS password_reset_code (
+-- รหัสยืนยัน 6 หลักทุกงาน (ดู database/migrations/008 และ 009): purpose แยกงาน รหัสข้ามงานใช้ไม่ได้
+-- code_hash = HMAC-SHA256 ของรหัส, อายุ 5 นาที, ผิดได้ 5 ครั้ง; ยืนยันแล้วออก action token (เก็บ hash) อายุ 10 นาที ใช้ครั้งเดียว
+CREATE TABLE IF NOT EXISTS verification_code (
     id                     BIGSERIAL PRIMARY KEY,
     user_id                BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    purpose                VARCHAR(30) NOT NULL DEFAULT 'PASSWORD_RESET', -- PASSWORD_RESET / PASSWORD_CHANGE / EMAIL_CHANGE
+    target_email           VARCHAR(100),                                  -- อีเมลใหม่ (EMAIL_CHANGE)
     code_hash              VARCHAR(64) NOT NULL,
     expires_at             TIMESTAMP NOT NULL,
     attempts               INT NOT NULL DEFAULT 0,
@@ -61,7 +65,8 @@ CREATE TABLE IF NOT EXISTS password_reset_code (
     created_at             TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_password_reset_code_user_created ON password_reset_code(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_verification_code_user_created ON verification_code(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_verification_code_user_purpose ON verification_code(user_id, purpose, created_at DESC);
 
 -- refresh token สำหรับ "Remember me" (ดู database/migrations/007_create_refresh_token.sql) — เก็บแค่ SHA-256 hash
 CREATE TABLE IF NOT EXISTS refresh_token (
