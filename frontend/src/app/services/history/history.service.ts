@@ -1,0 +1,91 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { AuthService } from '../authen/auth.service';
+
+export type HistoryType = 'SEARCH' | 'VIEW';
+export type HistoryFilter = 'all' | 'search' | 'view';
+export type AnalysisRange = 7 | 30;
+
+export interface HistoryItem {
+  id: number;
+  type: HistoryType;
+  /** AI = ช่องค้นหา navbar / แชท AI, CATEGORY = ช่องค้นหาหน้าหมวดหมู่, PRODUCT = หน้าสินค้า */
+  source: 'AI' | 'CATEGORY' | 'PRODUCT';
+  /** คำค้น หรือชื่อสินค้า */
+  title: string;
+  productId: number | null;
+  category: string | null;
+  /** เวลาไทย "HH:mm" */
+  time: string;
+  createdAt: string;
+}
+
+export interface HistoryDay {
+  date: string;
+  items: HistoryItem[];
+}
+
+export interface Slice {
+  key: string;
+  label: string;
+  count: number;
+  /** จำนวนเต็ม รวมทุกชิ้นได้ 100 */
+  percent: number;
+}
+
+export interface HistorySummary {
+  from: string;
+  to: string;
+  rangeDays: AnalysisRange;
+  categoryTotal: number;
+  categories: Slice[];
+  priceTotal: number;
+  priceRanges: Slice[];
+}
+
+/**
+ * ประวัติการค้นหา/เข้าชม (หน้า /history) — backend บันทึก/อ่านเฉพาะของผู้ใช้ที่ล็อกอินอยู่
+ * การค้นหาผ่าน AI (ช่องค้นหา navbar / แชทแนะนำ) backend บันทึกเอง ไม่ต้องเรียกจากที่นี่
+ */
+@Injectable({ providedIn: 'root' })
+export class HistoryService {
+  private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+  private readonly baseUrl = `${environment.apiUrl}/history`;
+
+  getDay(date: string): Observable<HistoryDay> {
+    return this.http.get<HistoryDay>(this.baseUrl, { params: { date } });
+  }
+
+  getSummary(date: string, range: AnalysisRange): Observable<HistorySummary> {
+    return this.http.get<HistorySummary>(`${this.baseUrl}/summary`, { params: new HttpParams().set('date', date).set('range', range) });
+  }
+
+  /** วันที่ (yyyy-MM-dd) ในเดือนนั้นที่มีประวัติ — month = "yyyy-MM" */
+  getActiveDays(month: string): Observable<string[]> {
+    return this.http.get<string[]>(`${this.baseUrl}/days`, { params: { month } });
+  }
+
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
+  deleteAll(): Observable<void> {
+    return this.http.delete<void>(this.baseUrl);
+  }
+
+  /** ค้นหาจากหน้าหมวดหมู่ — บันทึกเฉพาะตอนล็อกอิน ยิงแล้วลืม (พลาดก็ไม่กระทบการค้นหา) */
+  recordSearch(query: string): void {
+    const trimmed = query.trim();
+    if (!trimmed || !this.auth.isLoggedIn()) return;
+    this.http.post<void>(`${this.baseUrl}/searches`, { query: trimmed }).subscribe({ error: () => undefined });
+  }
+
+  /** เปิดหน้ารายละเอียดสินค้า — บันทึกเฉพาะตอนล็อกอิน ยิงแล้วลืม */
+  recordView(productId: number): void {
+    if (!this.auth.isLoggedIn()) return;
+    this.http.post<void>(`${this.baseUrl}/views`, { productId }).subscribe({ error: () => undefined });
+  }
+}

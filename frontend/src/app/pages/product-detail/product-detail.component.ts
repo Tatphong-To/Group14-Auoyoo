@@ -8,6 +8,7 @@ import { Product } from '../../models/product';
 import { storeDisplayName, storeLinkLabel } from '../../config/stores';
 import { SeoService, truncateText } from '../../services/seo/seo.service';
 import { formatThaiDate } from '../../pipes/thai-date.pipe';
+import { HistoryService } from '../../services/history/history.service';
 
 /**
  * STUB — หน้ารายละเอียดสินค้า
@@ -27,7 +28,8 @@ export class ProductDetailComponent implements OnInit {
   loading = false;
   error = '';
 
-  constructor(private route: ActivatedRoute, private productService: ProductService, private seo: SeoService) {}
+  constructor(private route: ActivatedRoute, private productService: ProductService, private seo: SeoService,
+              private history: HistoryService) {}
 
   ngOnInit(): void {
     this.route.paramMap.subscribe(params => {
@@ -48,6 +50,8 @@ export class ProductDetailComponent implements OnInit {
       next: p => {
         this.product = p;
         this.loading = false;
+        // ประวัติการเข้าชม (หน้า /history) — service บันทึกเฉพาะตอนล็อกอิน
+        this.history.recordView(p.id);
         this.seo.setPage({
           title: `${p.productName} - ราคาและสเปก | AuoYoo`,
           description: productDescription(p, this.price),

@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { combineLatest } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CategoryTreeComponent } from '../category-tree/category-tree.component';
@@ -11,6 +12,7 @@ import { Category } from '../../../models/category';
 import { Product } from '../../../models/product';
 import { SeoService } from '../../../services/seo/seo.service';
 import { CATEGORY_INDEX_SEO } from '../../../services/seo/page-seo';
+import { HistoryService } from '../../../services/history/history.service';
 
 export type PageItem = number | '...';
 
@@ -59,13 +61,17 @@ export class CategoryPageComponent implements OnInit {
   /** slug ใน URL /category/{slug} (null = /category ทุกหมวด) */
   private slug: string | null = null;
   private treeLoaded = false;
+  private routeApplied = false;
+  /** คำค้นใน URL ที่ใช้ค้นไปแล้ว */
+  private appliedKeyword = '';
 
   constructor(
     private categoryService: CategoryService,
     private productService: ProductService,
     private route: ActivatedRoute,
     private router: Router,
-    private seo: SeoService
+    private seo: SeoService,
+    private history: HistoryService
   ) {}
 
   /**
@@ -79,22 +85,44 @@ export class CategoryPageComponent implements OnInit {
       this.treeLoaded = true;
       if (this.slug) this.applySlug();
     });
-    this.route.paramMap.subscribe(params => {
-      this.slug = params.get('slug');
-      if (!this.slug) {
-        this.selectCategory(null);
-      } else if (this.treeLoaded) {
+    // slug + คำค้น (/category?q=...) อ่านจาก observable ทั้งคู่ — ตอนสร้าง component ใหม่ snapshot.queryParamMap อาจยังเป็นค่าเก่า
+    combineLatest([this.route.paramMap, this.route.queryParamMap]).subscribe(([params, query]) => {
+      const slug = params.get('slug');
+      const keyword = query.get('q') ?? '';
+      const slugChanged = !this.routeApplied || slug !== this.slug;
+      this.routeApplied = true;
+      this.slug = slug;
+      if (!slug) {
+        // /category หรือ /category?q=คำค้น (เช่น กดค้นหาอีกครั้งจากหน้าประวัติ)
+        if (slugChanged || keyword !== this.appliedKeyword) {
+          this.searchKeyword = keyword;
+          this.appliedKeyword = keyword;
+          if (slugChanged) this.selectCategory(null);
+          else this.resetFiltersAndLoad();
+        }
+      } else if (slugChanged && this.treeLoaded) {
         this.applySlug();
       }
     });
   }
 
-  // ค้นหาด้วยคำ: ล้าง filter หมวดหมู่/แบรนด์เดิมทิ้ง ไม่ให้ค้างซ้อนกับคำค้นหา
+  /**
+   * ค้นหาด้วยคำ: ล้าง filter หมวดหมู่/แบรนด์เดิมทิ้ง ไม่ให้ค้างซ้อนกับคำค้นหา
+   * คำค้นอยู่ใน URL (/category?q=...) -> รีเฟรช/แชร์ลิงก์/กดซ้ำจากหน้าประวัติได้; บันทึกประวัติเฉพาะตอนล็อกอิน
+   */
   onSearch(): void {
-    if (this.slug) {
-      this.router.navigate(['/category']); // กลับไป "ทุกหมวด" -> paramMap โหลดใหม่พร้อมคำค้นหา
+    const keyword = this.searchKeyword.trim();
+    this.history.recordSearch(keyword);
+    if (!this.slug && keyword === this.appliedKeyword) {
+      this.searchKeyword = keyword;
+      this.resetFiltersAndLoad();
       return;
     }
+    // จากหน้าหมวด (/category/{slug}) กลับไป "ทุกหมวด" พร้อมคำค้น
+    this.router.navigate(['/category'], { queryParams: keyword ? { q: keyword } : {} });
+  }
+
+  private resetFiltersAndLoad(): void {
     this.selectedCategoryKey = null;
     this.selectedBrands.clear();
     this.currentPage = 0;
