@@ -1,13 +1,21 @@
-/* ===== Hero banner ===== */
-
+/* ===== Hero banner =====
+   ทุกขนาดคิดเป็น cqw (ความกว้างของ .hero-wrap) แบนเนอร์จึงคงสัดส่วนรูป (4838x1323) และเอฟเฟกต์ซ้อนชั้นถูกทุกจอ
+   --overlap = ส่วนที่กล่องขาวทับขอบล่างแบนเนอร์, เส้นฐานของคำ Category ชนขอบบนกล่องพอดี */
 .hero-wrap {
   position: relative;
+  container-type: inline-size;
+  --hero-h: calc(100cqw * 1323 / 4838);
+  --overlap: calc(var(--hero-h) * 0.09);
+  --box-top: calc(var(--hero-h) - var(--overlap));
+  --cat-size: 15cqw;
+  /* ระยะจากขอบบนของบรรทัดถึงเส้นฐานของตัวอักษร (หน่วย em ของฟอนต์ที่ใช้, line-height: 1) */
+  --cat-baseline: 0.802;
 }
 
 .hero {
   position: relative;
   width: 100%;
-  height: 340px;
+  aspect-ratio: 4838 / 1323;
   overflow: hidden;
 }
 
@@ -20,26 +28,42 @@
 
 .hero-title {
   position: absolute;
-  top: 55%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 100%;
-  text-align: center;
-  font-size: clamp(80px, 12vw, 190px);
-  font-weight: 800;
-  color: #1e3a8a;
+  top: calc(var(--box-top) - var(--cat-size) * var(--cat-baseline));
+  left: 0;
+  right: 0;
   margin: 0;
+  font-size: var(--cat-size);
+  font-weight: 800;
   line-height: 1;
-  z-index: 3;
+  letter-spacing: -0.02em;
+  color: #1f2a5c;
+  text-align: center;
   white-space: nowrap;
   pointer-events: none;
 }
+.hero-title .l { position: relative; z-index: 1; }
+.hero-title .l.front { z-index: 3; }
 
-/* ===== แถบค้นหา (กล่องขาวซ้อนบนแบนเนอร์) ===== */
+/* ===== กล่อง "มอบทุกสิ่งที่คุณต้องการ" ทับขอบล่างแบนเนอร์ =====
+   พื้นสีเดียวกับพื้นหลังหน้าเว็บ ด้านล่างจึงต่อกับหน้าเว็บเนียน; เส้นขอบบาง ๆ เฉพาะช่วงบน (ตามโค้งมุม) แล้วจางหาย */
 .hero-search-section {
   position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 24px;
-  margin-top: -90px; padding: 24px var(--page-gutter); border-radius: 24px 24px 0 0; background: #fff;
-  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.04);
+  margin: calc(var(--overlap) * -1) var(--page-gutter) 0; border-radius: 24px 24px 0 0;
+  /* เว้นที่ให้หางของ g / y ที่ห้อยลงมาบนกล่อง ไม่ทับหัวข้อ/ช่องค้นหา */
+  padding: max(20px, calc(var(--cat-size) * 0.3)) 32px 18px;
+  background: #fdfbf3;
+}
+.hero-search-section::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(var(--overlap) + 28px);
+  border: 1px solid #d9dde5;
+  border-bottom: 0;
+  border-radius: inherit;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  pointer-events: none;
 }
 .hero-caption { margin: 0; font-size: 24px; font-weight: 800; color: #1c316f; white-space: nowrap; }
 .hero-search-box {
@@ -127,8 +151,9 @@ app-category-tree + .side-title { margin-top: 22px; }
 
 /* ===== มือถือ: sidebar เป็นแผงเลื่อนจากซ้าย ===== */
 @media (max-width: 700px) {
-  .hero-title { font-size: 56px; }
-  .hero-search-section { flex-direction: column; align-items: stretch; gap: 12px; padding: 18px 16px; }
+  /* จอแคบ: คำ Category เล็กลงเล็กน้อย ไม่ชิด "See what's new." ในรูป */
+  .hero-wrap { --cat-size: 13.5cqw; }
+  .hero-search-section { flex-direction: column; align-items: stretch; gap: 12px; padding: max(18px, calc(var(--cat-size) * 0.3)) 16px 12px; border-radius: 18px 18px 0 0; }
   .hero-caption { font-size: 20px; }
   .hero-search-box { max-width: none; }
 

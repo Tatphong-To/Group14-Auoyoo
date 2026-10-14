@@ -1,9 +1,11 @@
 <section class="hero-wrap">
-  <!-- รูปพื้นหลัง -->
+  <!-- รูปพื้นหลัง ("See what's new." อยู่ในรูป) -->
   <div class="hero">
     <img src="images/hero.png" alt="See what's new" class="hero-bg" />
-    <h1 class="hero-title">Category</h1>
   </div>
+  <!-- คำ Category ซ้อนชั้นกับกล่องขาว: C g y อยู่หน้ากล่อง (เห็นหาง g/y บนกล่อง) ตัวอื่นอยู่หลังกล่อง
+       h1 ต้องไม่สร้าง stacking context เอง (ห้าม transform/opacity/z-index) ไม่งั้นทุกตัวอยู่ชั้นเดียวกัน -->
+  <h1 class="hero-title" aria-label="Category"><span class="l front" aria-hidden="true">C</span><span class="l" aria-hidden="true">a</span><span class="l" aria-hidden="true">t</span><span class="l" aria-hidden="true">e</span><span class="l front" aria-hidden="true">g</span><span class="l" aria-hidden="true">o</span><span class="l" aria-hidden="true">r</span><span class="l front" aria-hidden="true">y</span></h1>
 
   <!-- กล่องขาวที่ซ้อนทับขึ้นไปบนรูป -->
   <div class="hero-search-section">
