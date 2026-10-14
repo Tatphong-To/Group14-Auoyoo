@@ -85,23 +85,27 @@
   margin: 28px 0 14px;
 }
 
+/* สัดส่วนตาม mockup: Laptops คอลัมน์ซ้ายสูง 2 แถว (~1/3), แถวบน Printer (กว้าง) + Keyboard,
+   แถวล่าง Headphone (แคบ) + Mouse (กว้าง) — ใช้ 4 track 3:3:1:3 ให้การ์ดแถวบน/ล่างเหลื่อมกันแบบในภาพ */
 .gadget-grid {
   display: grid;
-  grid-template-columns: 1fr 2fr 1fr;
+  grid-template-columns: 3fr 3fr 1fr 3fr;
   grid-template-rows: 1fr 1fr;
   grid-template-areas:
-    "laptop printer power"
-    "laptop headphone tablets";
+    "laptop printer   printer keyboard"
+    "laptop headphone mouse   mouse";
   gap: 10px;
-  /* 1366px = 500px เท่าเดิม แล้วสูงขึ้นตามจอกว้าง สัดส่วนรูปไม่แบนเกินไป */
-  height: clamp(500px, 34vw, 700px);
+  /* สูงตามความกว้างจอ: 1366px ≈ 575px, 1920px = 780px */
+  height: clamp(460px, 42vw, 780px);
 }
 
 .gadget-card {
   position: relative;
-  border-radius: 8px;
+  display: block;
+  border-radius: 10px;
   overflow: hidden;
   background: #111;
+  cursor: pointer;
 }
 
 .gadget-card img {
@@ -109,38 +113,56 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: transform 0.4s ease;
 }
 
-.laptop     { grid-area: laptop; }
-.printer    { grid-area: printer; }
-.power      { grid-area: power; }
-.headphone  { grid-area: headphone; }
-.tablets    { grid-area: tablets; }
+.gadget-card:hover img,
+.gadget-card:focus-visible img {
+  transform: scale(1.05);
+}
+
+.gadget-card:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 3px;
+}
+
+.gadget-laptop    { grid-area: laptop; }
+.gadget-printer   { grid-area: printer; }
+.gadget-keyboard  { grid-area: keyboard; }
+.gadget-headphone { grid-area: headphone; }
+.gadget-mouse     { grid-area: mouse; }
+
+/* เมาส์อยู่ค่อนล่างของรูปแนวตั้ง — เลื่อนจุดครอปลงให้ตัวเมาส์อยู่กลางการ์ดแนวนอน */
+.gadget-mouse img { object-position: center 62%; }
 
 .gadget-label {
   position: absolute;
+  z-index: 1;
   color: #fff;
-  font-weight: 700;
-  font-size: 24px;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  font-weight: 800;
+  font-size: clamp(20px, 1.8vw, 30px);
+  line-height: 1.1;
+  /* เงา 2 ชั้น อ่านออกทั้งบนพื้นสว่าง (Printer) และมืด (Mouse) */
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7), 0 0 2px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
 }
 
 .gadget-label.bottom-left {
-  left: 12px;
-  bottom: 12px;
+  left: 16px;
+  bottom: 14px;
 }
 
 .gadget-label.top-right {
-  right: 12px;
-  top: 10px;
+  right: 16px;
+  top: 12px;
 }
 
-/* Promo banner */
+/* Promo banner — กว้างชนขอบจอ ไม่มี gutter/ขอบโค้ง (ต่างจาก section อื่นโดยตั้งใจ) */
 .promo-banner {
   position: relative;
-  margin: 20px var(--page-gutter) 0;
+  margin: 20px 0 0;
   overflow: hidden;
-  height: 350px;
+  height: clamp(420px, 65vh, 640px);
 }
 
 .promo-slides {
@@ -151,44 +173,47 @@
 
 .promo-slides img {
   width: 100%;
-  height: 350px;
+  height: 100%;
   object-fit: cover;
   display: block;
   flex-shrink: 0;
 }
 
+/* แถบเข้มโปร่งแสงแนวตั้งกลางแบนเนอร์ (~60% ความกว้าง) รองข้อความ — ด้านข้างเห็นรูปชัดตามปกติ */
 .promo-overlay {
   position: absolute;
-  inset: 0;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60%;
+  padding: 0 24px 40px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  background: rgba(121, 120, 120, 0.42);
+  background: rgba(24, 24, 30, 0.5);
   color: #fff;
   pointer-events: none;
-  /* กล่องข้อความอยู่กึ่งกลางแบนเนอร์เสมอ ไม่ว่าจอจะกว้างเท่าไร (เดิม left: 14% + กว้าง 800px ตายตัว ล้นบนมือถือ) */
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(800px, 100%);
-  height: 350px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 .promo-overlay h3 {
-  font-size: 36px;
+  font-size: clamp(30px, 3.2vw, 50px);
   font-weight: bold;
-  margin: 0 0 8px;
+  margin: 0 0 12px;
 }
 
 .promo-overlay p {
   margin: 2px 0;
-  font-size: 16px;
+  font-size: clamp(15px, 1.25vw, 20px);
 }
 
 .promo-dots {
   position: absolute;
-  bottom: 14px;
+  bottom: 18px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -207,6 +232,11 @@
 
 .dot.active {
   background: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gadget-card img { transition: none; }
+  .gadget-card:hover img { transform: none; }
 }
 
 .footer {
@@ -230,21 +260,34 @@
     font-size: 14px;
     white-space: normal;
   }
-  /* 2 คอลัมน์: laptop เต็มแถวบน ที่เหลือแถวละ 2 */
+  /* มือถือ: 2 คอลัมน์ — Laptops เต็มแถวบน แล้ว Printer/Keyboard, Headphone/Mouse แถวละ 2 */
   .gadget-grid {
     grid-template-columns: 1fr 1fr;
     grid-template-rows: none;
     grid-template-areas:
-      "laptop laptop"
-      "printer power"
-      "headphone tablets";
-    grid-auto-rows: 180px;
+      "laptop    laptop"
+      "printer   keyboard"
+      "headphone mouse";
+    grid-template-rows: 210px 170px 170px;
+    gap: 8px;
     height: auto;
   }
   .gadget-label {
-    font-size: 20px;
+    font-size: 19px;
+  }
+  .gadget-label.bottom-left { left: 12px; bottom: 10px; }
+  .gadget-label.top-right { right: 12px; top: 10px; }
+  .promo-banner {
+    height: 320px;
+  }
+  .promo-overlay {
+    width: 92%;
+    padding: 0 16px 34px;
   }
   .promo-overlay h3 {
-    font-size: 28px;
+    font-size: 26px;
+  }
+  .promo-overlay p {
+    font-size: 14px;
   }
 }

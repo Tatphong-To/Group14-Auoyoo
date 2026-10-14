@@ -11,7 +11,12 @@ interface Category {
 interface Gadget {
   title: string;
   image: string;
-  size: 'tall' | 'wide' | 'square';
+  /** คำอธิบายรูปสำหรับ screen reader */
+  alt: string;
+  /** ตำแหน่งในกริด (ดู .gadget-grid ใน home.component.css) */
+  area: 'laptop' | 'printer' | 'keyboard' | 'headphone' | 'mouse';
+  /** มุมที่วางชื่อการ์ด ตาม mockup */
+  label: 'bottom-left' | 'top-right';
   slug: string;
 }
 
@@ -34,13 +39,17 @@ export class HomeComponent implements OnInit, OnDestroy{
     { name: 'คีย์บอร์ด & เมาส์', image: 'images/k.jpg', slug: 'keyboard' }
   ];
 
+  // "Gadget ที่ควรมี 2026" — เฉพาะหมวดที่มีสินค้าใน DB (Power Bank / Tablets เอาออกแล้ว ไม่มีสินค้า)
+  // Keyboard / Mouse แยกหมวดย่อยใน DB ได้ จึงชี้ไปหมวดของตัวเองตรง ๆ
+  // รูปใหม่จาก Unsplash (Unsplash License ใช้ฟรี ไม่บังคับให้เครดิต):
+  //   gadget-keyboard.jpg  Chris J. Davis — https://unsplash.com/photos/PT_9ux0j-x4
+  //   gadget-mouse.jpg     Pascal M.      — https://unsplash.com/photos/4PchFKrUw84
   gadgets: Gadget[] = [
-    { title: 'Laptops', image: 'images/lab.jpg', size: 'tall', slug: 'notebook' },
-    { title: 'Printer', image: 'images/prin.jpg', size: 'wide', slug: 'printer' },
-    // Power Bank / Tablets: ยังไม่มีหมวดนี้ใน DB — คง slug เดิมไว้ก่อน (เปิดแล้วแสดงทุกหมวด) รอตัดสินใจ
-    { title: 'Power Bank', image: 'images/power2.jpg', size: 'square', slug: 'แบตสำรอง' },
-    { title: 'Headphone', image: 'images/head.jpg', size: 'square', slug: 'headphone' },
-    { title: 'Tablets', image: 'images/tab.jpg', size: 'wide', slug: 'แท็บเล็ต' }
+    { title: 'Laptops', image: 'images/lab.jpg', alt: 'โน้ตบุ๊ก', area: 'laptop', label: 'bottom-left', slug: 'notebook' },
+    { title: 'Printer', image: 'images/prin.jpg', alt: 'ปริ้นเตอร์', area: 'printer', label: 'top-right', slug: 'printer' },
+    { title: 'Keyboard', image: 'images/gadget-keyboard.jpg', alt: 'คีย์บอร์ด', area: 'keyboard', label: 'top-right', slug: 'keyboard' },
+    { title: 'Headphone', image: 'images/head.jpg', alt: 'หูฟัง', area: 'headphone', label: 'bottom-left', slug: 'headphone' },
+    { title: 'Mouse', image: 'images/gadget-mouse.jpg', alt: 'เมาส์', area: 'mouse', label: 'top-right', slug: 'mouse' }
   ];
 
     promoImages: string[] = [

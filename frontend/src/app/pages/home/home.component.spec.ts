@@ -34,9 +34,27 @@ describe('HomeComponent', () => {
     ]);
   });
 
-  it('การ์ด Gadget ใช้ slug ใหม่ ยกเว้น Power Bank / Tablets ที่ยังคงไว้ตามเดิม', () => {
+  it('Gadget: 5 การ์ดเฉพาะหมวดที่มีสินค้า (ไม่มี Power Bank / Tablets) และ Keyboard / Mouse ไปหมวดย่อยของตัวเอง', () => {
     expect(hrefs('a.gadget-card')).toEqual([
-      '/category/notebook', '/category/printer', '/category/แบตสำรอง', '/category/headphone', '/category/แท็บเล็ต'
+      '/category/notebook', '/category/printer', '/category/keyboard', '/category/headphone', '/category/mouse'
     ]);
+    const titles = Array.from(el.querySelectorAll('.gadget-label')).map(e => e.textContent?.trim());
+    expect(titles).toEqual(['Laptops', 'Printer', 'Keyboard', 'Headphone', 'Mouse']);
+    expect(el.textContent).not.toContain('Power Bank');
+    expect(el.textContent).not.toContain('Tablets');
+  });
+
+  it('ตำแหน่งชื่อการ์ดตาม mockup: Laptops/Headphone ซ้ายล่าง, Printer/Keyboard/Mouse ขวาบน', () => {
+    const pos = (area: string) => el.querySelector(`.gadget-${area} .gadget-label`)!.classList;
+    expect(pos('laptop')).toContain('bottom-left');
+    expect(pos('headphone')).toContain('bottom-left');
+    for (const area of ['printer', 'keyboard', 'mouse']) {
+      expect(pos(area)).withContext(area).toContain('top-right');
+    }
+  });
+
+  it('รูปการ์ดทั้งหมดเป็นไฟล์ในเว็บเราเอง', () => {
+    const srcs = Array.from(el.querySelectorAll<HTMLImageElement>('.gadget-card img')).map(i => i.getAttribute('src'));
+    expect(srcs).toEqual(['images/lab.jpg', 'images/prin.jpg', 'images/gadget-keyboard.jpg', 'images/head.jpg', 'images/gadget-mouse.jpg']);
   });
 });
