@@ -19,6 +19,9 @@ export class FavoriteService {
   readonly count$ = this.favorites$.pipe(map(list => list.length));
 
   private loaded = false;
+  private readonly loadingSubject = new BehaviorSubject<boolean>(false);
+  /** กำลังโหลดรายการจาก backend (หน้า /favorites แสดง skeleton) */
+  readonly loading$ = this.loadingSubject.asObservable();
 
   constructor(private http: HttpClient, private auth: AuthService) {}
 
@@ -48,10 +51,12 @@ export class FavoriteService {
     if (this.loaded && !force) {
       return;
     }
+    this.loadingSubject.next(true);
     this.http.get<Product[]>(this.baseUrl).pipe(
       catchError(() => of([] as Product[]))
     ).subscribe(list => {
       this.loaded = true;
+      this.loadingSubject.next(false);
       this.favoritesSubject.next(list ?? []);
     });
   }
@@ -61,10 +66,12 @@ export class FavoriteService {
     return this.isFavorite(product.id) ? this.remove(product.id) : this.add(product);
   }
 
-  add(product: Product): Observable<Product[]> {
+  /** savedAt = เวลาบันทึกเดิม ("เลิกทำ" หลังลบจากหน้ารายการโปรด -> กลับไปอยู่ที่เดิม) */
+  add(product: Product, savedAt?: string | null): Observable<Product[]> {
     const rollback = this.favorites;
     this.favoritesSubject.next([product, ...rollback.filter(p => p.id !== product.id)]);
-    return this.http.post<Product[]>(this.baseUrl, { productId: product.id }).pipe(
+    const body = savedAt ? { productId: product.id, savedAt } : { productId: product.id };
+    return this.http.post<Product[]>(this.baseUrl, body).pipe(
       tap(list => this.favoritesSubject.next(list ?? [])),
       catchError(err => {
         this.favoritesSubject.next(rollback);
