@@ -15,6 +15,11 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     @Query("SELECT t FROM RefreshToken t JOIN FETCH t.user WHERE t.tokenHash = :tokenHash")
     Optional<RefreshToken> findByTokenHash(@Param("tokenHash") String tokenHash);
 
+    // เปลี่ยนรหัสผ่านจากหน้าโปรไฟล์: เครื่องนี้ยังอยู่ เครื่องอื่นหลุดทั้งหมด
+    @Modifying
+    @Query("UPDATE RefreshToken t SET t.revoked = true WHERE t.user.id = :userId AND t.revoked = false AND t.tokenHash <> :keepHash")
+    int revokeAllByUserIdExcept(@Param("userId") Long userId, @Param("keepHash") String keepHash);
+
     // ใช้ตอน reset password: ยกเลิกทุก session ที่จำไว้ของ user นี้
     @Modifying
     @Query("UPDATE RefreshToken t SET t.revoked = true WHERE t.user.id = :userId AND t.revoked = false")

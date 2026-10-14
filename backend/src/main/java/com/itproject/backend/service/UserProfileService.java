@@ -2,9 +2,15 @@ package com.itproject.backend.service;
 
 import com.itproject.backend.dto.UserProfileResponse;
 import com.itproject.backend.entity.User;
+import com.itproject.backend.exception.AccountException;
 import com.itproject.backend.exception.InvalidFileException;
 import com.itproject.backend.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Value;
+import com.itproject.backend.storage.AvatarStorage;
+import com.itproject.backend.storage.AvatarStorage.StoredImage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -13,97 +19,122 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.Map;
-import java.util.UUID;
+import java.util.Arrays;
 
+/**
+ * โปรไฟล์ของผู้ที่ล็อกอินอยู่: ดูข้อมูล, เปลี่ยน username, เปลี่ยนรูป (Cloudinary)
+ * แก้ได้เฉพาะของตัวเองเสมอ — user มาจาก SecurityContext (access token) ไม่รับ userId จาก request
+ */
 @Service
 public class UserProfileService {
 
-    private static final long MAX_AVATAR_BYTES = 2L * 1024 * 1024; // 2 MB
-    private static final String INVALID_FILE_MESSAGE = "รองรับเฉพาะไฟล์รูป PNG, JPG, WEBP ขนาดไม่เกิน 2 MB";
+    private static final Logger log = LoggerFactory.getLogger(UserProfileService.class);
 
-    // ตรวจจาก Content-Type ที่ browser ส่งมา ไม่ใช่จากนามสกุลไฟล์ที่ผู้ใช้ตั้ง (เชื่อถือไม่ได้)
-    private static final Map<String, String> ALLOWED_CONTENT_TYPES = Map.of(
-            "image/png", ".png",
-            "image/jpeg", ".jpg",
-            "image/webp", ".webp"
-    );
+    static final long MAX_AVATAR_BYTES = 5L * 1024 * 1024; // 5 MB
+    static final String INVALID_FILE_MESSAGE = "รองรับเฉพาะไฟล์รูป JPG, PNG, WebP ขนาดไม่เกิน 5 MB";
+    static final String USERNAME_TAKEN = "ชื่อผู้ใช้นี้ถูกใช้แล้ว";
 
     private final UserRepository userRepository;
+    private final AvatarStorage avatarStorage;
 
-    @Value("${app.upload.avatar-dir}")
-    private String avatarDir;
-
-    @Value("${app.backend-url}")
-    private String backendUrl;
-
-    public UserProfileService(UserRepository userRepository) {
+    public UserProfileService(UserRepository userRepository, AvatarStorage avatarStorage) {
         this.userRepository = userRepository;
+        this.avatarStorage = avatarStorage;
     }
 
     public UserProfileResponse getCurrentUserProfile() {
-        User user = currentUser();
-        return new UserProfileResponse(user.getUsername(), user.getAvatarUrl());
+        return toResponse(currentUser());
     }
 
-    /** ต้องแก้ไขได้เฉพาะรูปของตัวเอง — user มาจาก JWT/SecurityContext เท่านั้น ไม่รับ userId จาก request */
+    /** กฎ username ตรวจที่ DTO แล้ว (เหมือนตอนสมัคร); ซ้ำ -> 409 USERNAME_TAKEN; token เดิมยังใช้ได้เพราะผูกกับ user id */
+    @Transactional
+    public UserProfileResponse changeUsername(String newUsername) {
+        User user = currentUser();
+        String username = newUsername.trim();
+        if (username.equals(user.getUsername())) {
+            return toResponse(user);
+        }
+        if (userRepository.existsByUsername(username)) {
+            throw new AccountException(HttpStatus.CONFLICT, "USERNAME_TAKEN", USERNAME_TAKEN);
+        }
+        user.setUsername(username);
+        try {
+            userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            // มีคนตั้งชื่อเดียวกันพร้อมกันพอดี -> ชน unique constraint
+            throw new AccountException(HttpStatus.CONFLICT, "USERNAME_TAKEN", USERNAME_TAKEN);
+        }
+        return toResponse(user);
+    }
+
+    /**
+     * เปลี่ยนรูปโปรไฟล์: ตรวจชนิดไฟล์จาก "เนื้อไฟล์จริง" (magic bytes) ไม่เชื่อนามสกุล/Content-Type ที่ browser ส่งมา
+     * อัปโหลดรูปใหม่ก่อน บันทึก DB แล้วค่อยลบรูปเก่าบน Cloudinary (หลัง commit) — ล้มกลางทางรูปเดิมยังอยู่
+     */
     @Transactional
     public String updateAvatar(MultipartFile file) {
-        validate(file);
+        byte[] bytes = readValidImage(file);
+        if (!avatarStorage.isConfigured()) {
+            throw new AccountException(HttpStatus.SERVICE_UNAVAILABLE, "STORAGE_NOT_CONFIGURED",
+                    "ยังไม่ได้ตั้งค่าที่เก็บรูปโปรไฟล์ กรุณาติดต่อผู้ดูแลเว็บไซต์");
+        }
 
         User user = currentUser();
-        String extension = ALLOWED_CONTENT_TYPES.get(file.getContentType());
-
+        StoredImage stored;
         try {
-            Path dir = Paths.get(avatarDir).toAbsolutePath();
-            Files.createDirectories(dir);
+            stored = avatarStorage.upload(bytes);
+        } catch (RuntimeException e) {
+            log.error("Avatar upload failed for user {}", user.getId(), e);
+            throw new AccountException(HttpStatus.BAD_GATEWAY, "UPLOAD_FAILED", "อัปโหลดรูปไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+        }
 
-            // ชื่อไฟล์สุ่มเอง (UUID) ไม่ใช้ชื่อ/นามสกุลที่ผู้ใช้ส่งมาเลย กัน path traversal
-            String newFilename = UUID.randomUUID() + extension;
-            Path target = dir.resolve(newFilename);
-            file.transferTo(target);
+        String oldPublicId = user.getAvatarPublicId();
+        user.setAvatarUrl(stored.url());
+        user.setAvatarPublicId(stored.publicId());
+        userRepository.save(user);
 
-            deleteOldAvatarFile(user.getAvatarUrl(), dir);
+        if (oldPublicId != null && !oldPublicId.equals(stored.publicId())) {
+            AccountMailer.afterCommit(() -> avatarStorage.delete(oldPublicId));
+        }
+        return stored.url();
+    }
 
-            String newUrl = backendUrl + "/uploads/avatars/" + newFilename;
-            user.setAvatarUrl(newUrl);
-            userRepository.save(user);
-            return newUrl;
+    private byte[] readValidImage(MultipartFile file) {
+        if (file == null || file.isEmpty() || file.getSize() > MAX_AVATAR_BYTES) {
+            throw new InvalidFileException(INVALID_FILE_MESSAGE);
+        }
+        byte[] bytes;
+        try {
+            bytes = file.getBytes();
         } catch (IOException e) {
-            throw new UncheckedIOException("ไม่สามารถบันทึกไฟล์รูปได้", e);
-        }
-    }
-
-    private void validate(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
             throw new InvalidFileException(INVALID_FILE_MESSAGE);
         }
-        if (!ALLOWED_CONTENT_TYPES.containsKey(file.getContentType())) {
+        if (!isJpeg(bytes) && !isPng(bytes) && !isWebp(bytes)) {
             throw new InvalidFileException(INVALID_FILE_MESSAGE);
         }
-        if (file.getSize() > MAX_AVATAR_BYTES) {
-            throw new InvalidFileException(INVALID_FILE_MESSAGE);
-        }
+        return bytes;
     }
 
-    // ลบไฟล์รูปเก่าของ user คนนี้ทิ้งเมื่อมีรูปใหม่มาแทน — ลบไม่สำเร็จก็แค่เป็นไฟล์ขยะค้าง ไม่ทำให้ upload รูปใหม่ fail
-    private void deleteOldAvatarFile(String oldUrl, Path dir) {
-        if (oldUrl == null || oldUrl.isBlank()) {
-            return;
-        }
-        String oldFilename = oldUrl.substring(oldUrl.lastIndexOf('/') + 1);
-        try {
-            Files.deleteIfExists(dir.resolve(oldFilename));
-        } catch (IOException ignored) {
-            // best-effort เท่านั้น
-        }
+    static boolean isJpeg(byte[] b) {
+        return b.length > 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF;
     }
 
-    private User currentUser() {
+    static boolean isPng(byte[] b) {
+        byte[] sig = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
+        return b.length > sig.length && Arrays.equals(Arrays.copyOf(b, sig.length), sig);
+    }
+
+    static boolean isWebp(byte[] b) {
+        return b.length > 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+                && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P';
+    }
+
+    private static UserProfileResponse toResponse(User user) {
+        return new UserProfileResponse(user.getUsername(), user.getEmail(), user.getAvatarUrl());
+    }
+
+    /** ผู้ที่ล็อกอินอยู่ (principal name = username ปัจจุบัน — JwtAuthFilter โหลดจาก user id ใน token) */
+    User currentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated()) {
             throw new UsernameNotFoundException("Not authenticated");

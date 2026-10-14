@@ -1,6 +1,7 @@
 package com.itproject.backend.security;
 
 import com.itproject.backend.config.PasswordResetDevSettings;
+import com.itproject.backend.entity.VerificationCode.Purpose;
 import com.itproject.backend.exception.TooManyRequestsException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -15,15 +16,16 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * จำกัดการขอรหัสรีเซ็ตรหัสผ่าน "ต่ออีเมลที่กรอก" — นับเหมือนกันทั้งอีเมลที่มีและไม่มีบัญชี
- * (ถ้านับเฉพาะอีเมลที่มีบัญชีแบบระบบเดิม คนนอกจะใช้ 429 เดาได้ว่าอีเมลไหนสมัครไว้)
+ * จำกัดการขอรหัสยืนยัน 6 หลัก แยกตามงาน (purpose) + key ของงานนั้น
+ *   ลืมรหัสผ่าน: key = อีเมลที่กรอก — นับเหมือนกันทั้งอีเมลที่มี/ไม่มีบัญชี (กันใช้ 429 เดาว่าอีเมลไหนสมัครไว้)
+ *   เปลี่ยนรหัสผ่าน / เปลี่ยนอีเมล: key = user id ของผู้ที่ล็อกอิน
  *   - ห่างจากครั้งก่อนอย่างน้อย 60 วินาที
  *   - ไม่เกิน 5 ครั้งต่อชั่วโมง
  * เก็บใน memory (รีสตาร์ทแล้วนับใหม่) — พอสำหรับ backend เครื่องเดียว
  * ปิดได้ด้วย app.password-reset.rate-limit-enabled=false เฉพาะ Spring profile "dev" (ดู PasswordResetDevSettings)
  */
 @Component
-public class PasswordResetRateLimiter {
+public class VerificationCodeRateLimiter {
 
     public static final Duration COOLDOWN = Duration.ofSeconds(60);
     public static final Duration WINDOW = Duration.ofHours(1);
@@ -34,21 +36,21 @@ public class PasswordResetRateLimiter {
     private final boolean enabled;
 
     @Autowired
-    public PasswordResetRateLimiter(PasswordResetDevSettings devSettings) {
+    public VerificationCodeRateLimiter(PasswordResetDevSettings devSettings) {
         this(Clock.systemUTC(), devSettings.isRateLimitEnabled());
     }
 
-    PasswordResetRateLimiter(Clock clock, boolean enabled) {
+    VerificationCodeRateLimiter(Clock clock, boolean enabled) {
         this.clock = clock;
         this.enabled = enabled;
     }
 
     /** ผ่าน -> นับครั้งนี้ไว้; ไม่ผ่าน -> TooManyRequestsException (429 + Retry-After) */
-    public void acquire(String email) {
+    public void acquire(Purpose purpose, String key) {
         if (!enabled) {
             return;
         }
-        String key = email.trim().toLowerCase(Locale.ROOT);
+        key = purpose + ":" + key.trim().toLowerCase(Locale.ROOT);
         Instant now = clock.instant();
         Deque<Instant> times = requests.computeIfAbsent(key, k -> new ArrayDeque<>());
         synchronized (times) {

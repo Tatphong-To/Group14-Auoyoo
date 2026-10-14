@@ -8,18 +8,22 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 
 /**
- * รหัสยืนยัน 6 หลักของ flow "ลืมรหัสผ่าน" + reset token ชั่วคราวที่ออกให้หลังยืนยันรหัสสำเร็จ
+ * รหัสยืนยัน 6 หลัก (ใช้ร่วมทุกงาน แยกด้วย purpose) + action token ชั่วคราวที่ออกให้หลังยืนยันรหัสสำเร็จ
+ *   purpose         งานของรหัสนี้ — รหัสของงานหนึ่งใช้กับอีกงานไม่ได้
+ *   targetEmail     อีเมลปลายทางของงาน EMAIL_CHANGE (อีเมลใหม่)
  *   codeHash        HMAC-SHA256 ของรหัส (ไม่เก็บรหัสจริง) อายุถึง expiresAt (5 นาที)
  *   attempts        จำนวนครั้งที่กรอกผิด — ครบกำหนดแล้ว used=true (ต้องขอรหัสใหม่)
  *   used            รหัสนี้ใช้ไม่ได้แล้ว (ยืนยันสำเร็จ / ผิดเกินกำหนด / มีรหัสใหม่กว่ามาแทน)
- *   resetTokenHash  SHA-256 ของ reset token สำหรับขั้นตั้งรหัสผ่านใหม่ (อายุ 10 นาที ใช้ครั้งเดียว)
+ *   resetTokenHash  SHA-256 ของ action token สำหรับขั้นถัดไป (อายุ 10 นาที ใช้ครั้งเดียว)
  */
 @Entity
-@Table(name = "password_reset_code")
+@Table(name = "verification_code")
 @Getter
 @Setter
 @NoArgsConstructor
-public class PasswordResetCode {
+public class VerificationCode {
+
+    public enum Purpose { PASSWORD_RESET, PASSWORD_CHANGE, EMAIL_CHANGE }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -28,6 +32,13 @@ public class PasswordResetCode {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private Purpose purpose;
+
+    @Column(name = "target_email", length = 100)
+    private String targetEmail;
 
     @Column(name = "code_hash", nullable = false, length = 64)
     private String codeHash;
@@ -53,8 +64,10 @@ public class PasswordResetCode {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
-    public PasswordResetCode(User user, String codeHash, LocalDateTime expiresAt) {
+    public VerificationCode(User user, Purpose purpose, String targetEmail, String codeHash, LocalDateTime expiresAt) {
         this.user = user;
+        this.purpose = purpose;
+        this.targetEmail = targetEmail;
         this.codeHash = codeHash;
         this.expiresAt = expiresAt;
     }

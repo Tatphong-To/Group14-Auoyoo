@@ -1,10 +1,8 @@
 package com.itproject.backend.controller;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.itproject.backend.dto.ForgotPasswordRequest;
 import com.itproject.backend.dto.ResetPasswordRequest;
 import com.itproject.backend.dto.VerifyResetCodeRequest;
-import com.itproject.backend.exception.PasswordResetException;
 import com.itproject.backend.service.PasswordResetService;
 import com.itproject.backend.service.PasswordResetService.CodeRequested;
 import com.itproject.backend.service.PasswordResetService.CodeVerified;
@@ -18,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
  *                                                            429 + Retry-After ถ้าขอถี่เกิน (นับต่ออีเมล ไม่ว่ามีบัญชีหรือไม่)
  *   POST /verify-reset-code   { email, code }              -> 200 { resetToken, expiresInSeconds }
  *   POST /reset-password      { resetToken, newPassword }  -> 200 { message, username }
- * error ของขั้น 2-3 -> 400 { code, message, attemptsLeft? } (ดู PasswordResetException)
+ * error ของขั้น 2-3 -> 400 { code, message, attemptsLeft? } (AccountException ผ่าน GlobalExceptionHandler)
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -46,13 +44,5 @@ public class PasswordResetController {
         return ResponseEntity.ok(new ResetDone("เปลี่ยนรหัสผ่านสำเร็จ กรุณาเข้าสู่ระบบ", username));
     }
 
-    @ExceptionHandler(PasswordResetException.class)
-    public ResponseEntity<ErrorBody> handle(PasswordResetException e) {
-        return ResponseEntity.status(e.getStatus()).body(new ErrorBody(e.getCode(), e.getMessage(), e.getAttemptsLeft()));
-    }
-
     record ResetDone(String message, String username) {}
-
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    record ErrorBody(String code, String message, Integer attemptsLeft) {}
 }

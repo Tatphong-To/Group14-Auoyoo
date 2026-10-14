@@ -85,6 +85,16 @@ public class RefreshTokenService {
         repository.revokeAllByUserId(userId);
     }
 
+    /** ยกเลิกทุกเครื่องยกเว้นเครื่องที่ถือ refresh token นี้ (ไม่มี cookie -> ยกเลิกทุกเครื่อง) */
+    @Transactional
+    public void revokeAllForUserExcept(Long userId, String keepRawToken) {
+        if (keepRawToken == null || keepRawToken.isBlank()) {
+            repository.revokeAllByUserId(userId);
+        } else {
+            repository.revokeAllByUserIdExcept(userId, hash(keepRawToken));
+        }
+    }
+
     public Duration getRememberTtl() {
         return rememberTtl;
     }

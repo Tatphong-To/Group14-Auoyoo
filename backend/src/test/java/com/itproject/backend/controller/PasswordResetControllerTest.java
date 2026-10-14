@@ -2,6 +2,7 @@ package com.itproject.backend.controller;
 
 import com.jayway.jsonpath.JsonPath;
 import com.itproject.backend.entity.User;
+import com.itproject.backend.entity.VerificationCode;
 import com.itproject.backend.repository.UserRepository;
 import com.itproject.backend.service.EmailService;
 import org.junit.jupiter.api.AfterEach;
@@ -24,6 +25,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -145,7 +147,7 @@ class PasswordResetControllerTest {
             senderThread.set(Thread.currentThread().getName());
             release.await(5, TimeUnit.SECONDS); // จำลอง SMTP ช้า/ค้าง
             return null;
-        }).when(emailService).sendPasswordResetCode(anyString(), anyString(), anyLong());
+        }).when(emailService).sendVerificationCode(anyString(), anyString(), anyLong(), any());
 
         long started = System.nanoTime();
         forgot(user.getEmail()).andExpect(status().isOk());
@@ -154,8 +156,8 @@ class PasswordResetControllerTest {
         try {
             // ตอบกลับทั้งที่อีเมลยังส่งไม่เสร็จ (SMTP ยังค้างอยู่อีก 5 วินาที)
             assertThat(elapsedMs).isLessThan(2000);
-            org.mockito.Mockito.verify(emailService, timeout(2000)).sendPasswordResetCode(eq(user.getEmail()), anyString(), anyLong());
-            assertThat(senderThread.get()).startsWith("pwd-reset-mail-");
+            org.mockito.Mockito.verify(emailService, timeout(2000)).sendVerificationCode(eq(user.getEmail()), anyString(), anyLong(), eq(VerificationCode.Purpose.PASSWORD_RESET));
+            assertThat(senderThread.get()).startsWith("account-mail-");
         } finally {
             release.countDown();
         }
@@ -170,7 +172,7 @@ class PasswordResetControllerTest {
         forgot(user.getEmail()).andExpect(status().isOk());
         // ส่งอีเมลแบบ async -> รอให้ executor เรียก EmailService ก่อนค่อยดึงรหัส
         ArgumentCaptor<String> code = ArgumentCaptor.forClass(String.class);
-        org.mockito.Mockito.verify(emailService, timeout(3000)).sendPasswordResetCode(eq(user.getEmail()), code.capture(), anyLong());
+        org.mockito.Mockito.verify(emailService, timeout(3000)).sendVerificationCode(eq(user.getEmail()), code.capture(), anyLong(), eq(VerificationCode.Purpose.PASSWORD_RESET));
         return code.getValue();
     }
 

@@ -77,10 +77,22 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
     public ResponseEntity<Object> handleMaxUploadSize() {
         return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request",
-                "รองรับเฉพาะไฟล์รูป PNG, JPG, WEBP ขนาดไม่เกิน 2 MB");
+                "รองรับเฉพาะไฟล์รูป JPG, PNG, WebP ขนาดไม่เกิน 5 MB");
     }
 
-    // 429 - ขอรหัสรีเซ็ตรหัสผ่าน / เรียก AI แนะนำสินค้าถี่เกินไป
+    // งานบัญชี (รหัสยืนยัน, เปลี่ยนรหัสผ่าน/อีเมล/username, รูปโปรไฟล์) -> { code, message, attemptsLeft? }
+    @ExceptionHandler(AccountException.class)
+    public ResponseEntity<Object> handleAccount(AccountException ex) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("code", ex.getCode());
+        body.put("message", ex.getMessage());
+        if (ex.getAttemptsLeft() != null) {
+            body.put("attemptsLeft", ex.getAttemptsLeft());
+        }
+        return ResponseEntity.status(ex.getStatus()).body(body);
+    }
+
+    // 429 - ขอรหัสยืนยัน / ยืนยันรหัสผ่านผิดบ่อย / เรียก AI แนะนำสินค้าถี่เกินไป
     @ExceptionHandler(TooManyRequestsException.class)
     public ResponseEntity<Object> handleTooManyRequests(TooManyRequestsException ex) {
         ResponseEntity<Object> response = buildResponse(HttpStatus.TOO_MANY_REQUESTS, "Too Many Requests", ex.getMessage());
