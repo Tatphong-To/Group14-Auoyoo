@@ -67,11 +67,16 @@ export class AppComponent implements OnInit {
     });
   }
 
-  onSearch(term: string): void {
-    const trimmed = term.trim();
+  /**
+   * ช่องค้นหา navbar -> หน้าแชท AI แนะนำ (/recommendations?q=...) ซึ่งส่งคำค้นเป็นข้อความแรกในแชทให้เอง
+   * ว่าง/มีแต่เว้นวรรค = ไม่ทำอะไร; ส่งแล้วล้างช่อง
+   */
+  onSearch(input: HTMLInputElement): void {
+    const trimmed = input.value.trim();
     if (!trimmed) {
       return;
     }
+    input.value = '';
     this.router.navigate(['/recommendations'], {
       queryParams: { q: trimmed }
     });

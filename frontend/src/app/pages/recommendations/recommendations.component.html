@@ -38,13 +38,7 @@
       </div>
     </ng-container>
 
-    <!-- โหมดผลการค้นหา (มาจากช่องค้นหาบน navbar ด้วย ?q=) — ยังไม่ได้ทำเต็ม -->
-    <ng-container *ngSwitchCase="'search'">
-      <h1 class="rec-heading">ผลการค้นหา: "{{ searchQuery }}"</h1>
-      <p class="rec-note">หน้าแสดงคำแนะนำ/ผลการค้นหายังไม่ได้พัฒนาส่วนนี้ (stub)</p>
-    </ng-container>
-
-    <!-- ไม่มีพารามิเตอร์ — AI แนะนำสินค้า (chat) -->
+    <!-- AI แนะนำสินค้า (chat) — ?q=คำค้น (ช่องค้นหา navbar / หน้าประวัติ) ถูกส่งเป็นข้อความในแชทนี้ให้เอง -->
     <ng-container *ngSwitchDefault>
       <div class="ai-page">
         <div class="ai-breadcrumb">หน้าหลัก / ระบบแนะนำ</div>

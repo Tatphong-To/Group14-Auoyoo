@@ -16,8 +16,8 @@
     <div class="header-actions">
       <div class="search-box">
         <input type="text" placeholder="ค้นหาเพื่อคำแนะนำที่ดีที่สุด" #searchInput
-          (keyup.enter)="onSearch(searchInput.value)" />
-        <button class="search-btn" (click)="onSearch(searchInput.value)">
+          (keyup.enter)="onSearch(searchInput)" />
+        <button class="search-btn" (click)="onSearch(searchInput)">
           <span class="material-symbols-outlined">search</span>
         </button>
       </div>

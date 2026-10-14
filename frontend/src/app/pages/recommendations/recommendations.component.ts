@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ThaiDatePipe } from '../../pipes/thai-date.pipe';
 import { ProductImageDirective } from '../../components/product-image/product-image.directive';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription, TimeoutError } from 'rxjs';
 import { ProductService } from '../../services/product/product.service';
@@ -43,8 +43,7 @@ export interface ComparisonData {
   styleUrl: './recommendations.component.css'
 })
 export class RecommendationsComponent implements OnInit, OnDestroy {
-  mode: 'compare' | 'search' | 'empty' = 'empty';
-  searchQuery = '';
+  mode: 'compare' | 'empty' = 'empty';
   loading = false;
   error = '';
 
@@ -64,11 +63,14 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
   // เงื่อนไขที่ backend ใช้ค้นในคำตอบล่าสุด — ส่งกลับไปกับข้อความถัดไป ("หูฟัง" -> "งบไม่เกิน 2000" ยังเป็นหูฟัง)
   // backend เป็นคนรวม/ตรวจเงื่อนไขเอง หน้านี้แค่เก็บแล้วส่งคืน
   private chatContext: RecommendationCriteria | null = null;
+  /** คำค้นจาก navbar ที่มาระหว่าง AI ยังตอบข้อความก่อนหน้าไม่เสร็จ — ส่งต่อทันทีที่ตอบเสร็จ */
+  private pendingQuery: string | null = null;
 
   private authSub?: Subscription;
 
   constructor(
     private route: ActivatedRoute,
+    private router: Router,
     private productService: ProductService,
     private recommendService: RecommendService,
     private authService: AuthService,
@@ -88,12 +90,10 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
         const ids = idsRaw.split(',').map((s: string) => Number(s.trim())).filter((n: number) => Number.isInteger(n) && n > 0);
         this.mode = 'compare';
         this.loadComparison(ids);
-      } else if (q) {
-        this.mode = 'search';
-        this.searchQuery = q;
       } else {
         this.mode = 'empty';
         this.initChat();
+        if (q) this.askFromUrl(q);
       }
     });
   }
@@ -182,16 +182,35 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
     this.initChat();
   }
 
+  /**
+   * ?q=คำค้น (ช่องค้นหา navbar / กดรายการในหน้าประวัติ) -> ส่งเป็นข้อความในแชทเหมือนผู้ใช้พิมพ์เอง
+   * ต่อท้ายแชทเดิม ไม่ล้างแชท แล้วลบ ?q= ออกจาก URL (replaceUrl) -> รีเฟรชแล้วไม่ส่งซ้ำ
+   */
+  private askFromUrl(q: string): void {
+    this.router.navigate([], { relativeTo: this.route, queryParams: { q: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    if (this.chatLoading) {
+      this.pendingQuery = q;
+      return;
+    }
+    this.sendText(q);
+  }
+
   canUseAi(): boolean {
     return this.isLoggedIn || this.guestRemaining > 0;
   }
 
   sendQuery(): void {
-    const text = this.chatInput.trim();
+    this.sendText(this.chatInput);
+  }
+
+  private sendText(raw: string): void {
+    const text = raw.trim();
     if (!text || this.chatLoading) {
       return;
     }
     if (!this.canUseAi()) {
+      // โควตา guest หมด: เก็บข้อความไว้ในช่องพิมพ์ ล็อกอินแล้วกดส่งต่อได้เลย
+      this.chatInput = text;
       this.requireLoginForAi();
       return;
     }
@@ -228,6 +247,10 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
 
   private handleAiResponse(res: RecommendationResponse): void {
     this.chatLoading = false;
+    this.sendPendingAfter(() => this.showAiResponse(res));
+  }
+
+  private showAiResponse(res: RecommendationResponse): void {
     this.recordGuestUsage();
     // ได้ criteria = backend ค้นจริงตามเงื่อนไขนี้ -> ใช้ต่อ; ไม่ได้ (ถามกลับ/ไม่เข้าใจ) -> เก็บของเดิมไว้ ผู้ใช้ตอบต่อจากหัวข้อเดิมได้
     if (res.criteria) {
@@ -245,7 +268,15 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
 
   private handleAiError(err: unknown): void {
     this.chatLoading = false;
-    this.chatMessages.push({ role: 'bot', text: this.aiErrorText(err) });
+    this.sendPendingAfter(() => this.chatMessages.push({ role: 'bot', text: this.aiErrorText(err) }));
+  }
+
+  /** แสดงคำตอบก่อน แล้วค่อยส่งคำค้นที่รอคิวอยู่ (ถ้ามี) — ลำดับในแชทจึงเป็น ถาม-ตอบ-ถาม */
+  private sendPendingAfter(show: () => void): void {
+    show();
+    const next = this.pendingQuery;
+    this.pendingQuery = null;
+    if (next) this.sendText(next);
   }
 
   /** ข้อความแจ้งผู้ใช้ตามชนิด error — ใช้ข้อความภาษาไทยจาก backend ถ้ามี (429/503/400 ส่ง message มาให้แล้ว) */
