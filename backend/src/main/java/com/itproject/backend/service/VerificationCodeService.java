@@ -8,6 +8,8 @@ import com.itproject.backend.exception.AccountException;
 import com.itproject.backend.repository.VerificationCodeRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.itproject.backend.security.JwtSecret;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -50,11 +52,23 @@ public class VerificationCodeService {
     private final byte[] codeSecret;
     private final boolean logCode;
 
+    /** key ของ HMAC: PASSWORD_RESET_CODE_SECRET ถ้าตั้งไว้ ไม่งั้นใช้ key เดียวกับ JWT (JWT_SECRET) */
+    @Autowired
     public VerificationCodeService(VerificationCodeRepository repository,
                                    PasswordResetDevSettings devSettings,
-                                   @Value("${app.password-reset.code-secret}") String codeSecret) {
+                                   @Value("${app.password-reset.code-secret:}") String configuredSecret,
+                                   JwtSecret jwtSecret) {
+        this(repository, devSettings, configuredSecret == null || configuredSecret.isBlank()
+                ? jwtSecret.bytes() : configuredSecret.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public VerificationCodeService(VerificationCodeRepository repository, PasswordResetDevSettings devSettings, String codeSecret) {
+        this(repository, devSettings, codeSecret.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private VerificationCodeService(VerificationCodeRepository repository, PasswordResetDevSettings devSettings, byte[] codeSecret) {
         this.repository = repository;
-        this.codeSecret = codeSecret.getBytes(StandardCharsets.UTF_8);
+        this.codeSecret = codeSecret;
         // log รหัสได้เฉพาะ profile dev (ดู PasswordResetDevSettings)
         this.logCode = devSettings.isLogCode();
     }

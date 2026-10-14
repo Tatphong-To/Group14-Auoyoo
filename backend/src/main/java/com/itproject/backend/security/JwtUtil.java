@@ -25,14 +25,17 @@ public class JwtUtil {
 
     public static final String PURPOSE_CLAIM = "purpose";
 
-    @Value("${jwt.secret}")
-    private String secret;
+    private final SecretKey signingKey;
+    private final long expirationMs;
 
-    @Value("${jwt.expiration-ms}")
-    private long expirationMs;
+    /** key มาจาก JWT_SECRET (ตรวจความยาว/ค่าว่างใน JwtSecret ตอน start) */
+    public JwtUtil(JwtSecret secret, @Value("${jwt.expiration-ms}") long expirationMs) {
+        this.signingKey = Keys.hmacShaKeyFor(secret.bytes());
+        this.expirationMs = expirationMs;
+    }
 
     private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(secret.getBytes());
+        return signingKey;
     }
 
     /** access token ของ user — username ใส่เป็น claim ไว้อ่านง่ายเท่านั้น ระบบใช้ subject (id) */
