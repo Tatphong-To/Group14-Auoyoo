@@ -30,7 +30,7 @@ class JwtSecretTest {
         assertThatThrownBy(() -> new JwtSecret(env(), ""))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("JWT_SECRET is not set")
-                .hasMessageContaining("openssl rand -base64 64");
+                .hasMessageContaining("openssl rand -base64 48");
         assertThatThrownBy(() -> new JwtSecret(env("prod"), null)).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> new JwtSecret(env("prod"), "   ")).isInstanceOf(IllegalStateException.class);
     }

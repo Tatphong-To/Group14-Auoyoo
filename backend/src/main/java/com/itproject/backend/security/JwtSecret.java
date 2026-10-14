@@ -17,7 +17,7 @@ import java.util.Set;
  *  - ไม่ได้ตั้ง + profile "dev" -> สุ่มค่าให้ตอน start พร้อมคำเตือน (token ใช้ไม่ได้อีกหลังรีสตาร์ต)
  *  - ไม่ได้ตั้ง + profile อื่น  -> ไม่ยอม start
  *  - สั้นกว่า 32 byte (256 bit ขั้นต่ำของ HS256) หรือเป็นค่าตัวอย่างเดิม -> ไม่ยอม start ทุก profile
- * สร้างค่า: openssl rand -base64 64
+ * สร้างค่า: openssl rand -base64 48
  */
 @Component
 public class JwtSecret {
@@ -37,7 +37,7 @@ public class JwtSecret {
         if (value.isEmpty()) {
             if (!environment.acceptsProfiles(Profiles.of(DEV_PROFILE))) {
                 throw new IllegalStateException("JWT_SECRET is not set. Add a random value of at least " + MIN_BYTES
-                        + " bytes to .env (e.g. JWT_SECRET=<output of: openssl rand -base64 64>) or to the server environment. "
+                        + " bytes to .env (e.g. JWT_SECRET=<output of: openssl rand -base64 48>) or to the server environment. "
                         + "Only the '" + DEV_PROFILE + "' profile may start without it.");
             }
             byte[] random = new byte[64];
@@ -48,12 +48,12 @@ public class JwtSecret {
         }
         if (KNOWN_PUBLIC_VALUES.contains(value)) {
             throw new IllegalStateException("JWT_SECRET is the old example value that is public in the repository. "
-                    + "Generate a new one: openssl rand -base64 64");
+                    + "Generate a new one: openssl rand -base64 48");
         }
         byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
         if (bytes.length < MIN_BYTES) {
             throw new IllegalStateException("JWT_SECRET is too short: " + bytes.length + " bytes, HS256 needs at least "
-                    + MIN_BYTES + " bytes (256 bits). Generate one: openssl rand -base64 64");
+                    + MIN_BYTES + " bytes (256 bits). Generate one: openssl rand -base64 48");
         }
         this.key = bytes;
     }
