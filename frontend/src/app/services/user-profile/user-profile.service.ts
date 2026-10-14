@@ -6,6 +6,7 @@ import { AuthService } from '../authen/auth.service';
 
 export interface CurrentUser {
   username: string;
+  email: string;
   avatarUrl: string | null;
 }
 
@@ -46,6 +47,24 @@ export class UserProfileService {
         }
       })
     );
+  }
+
+  /** เปลี่ยน username (กฎเดียวกับสมัคร) — สำเร็จแล้วชื่อที่ navbar/เมนูผู้ใช้เปลี่ยนทันที */
+  changeUsername(username: string): Observable<CurrentUser> {
+    return this.http.patch<CurrentUser>(`${this.baseUrl}/username`, { username }).pipe(
+      tap(user => {
+        this.currentUserSubject.next(this.normalise(user));
+        this.auth.renameUser(user.username);
+      })
+    );
+  }
+
+  /** เปลี่ยนอีเมลสำเร็จ (popup แก้ไขอีเมล) -> อัปเดตหน้าโปรไฟล์ทันที */
+  setEmail(email: string): void {
+    const user = this.currentUser;
+    if (user) {
+      this.currentUserSubject.next({ ...user, email });
+    }
   }
 
   clear(): void {

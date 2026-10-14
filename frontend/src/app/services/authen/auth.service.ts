@@ -6,7 +6,7 @@ import {
 } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
-interface AuthResponse {
+export interface AuthResponse {
   token: string;
   username: string;
   fullName: string | null;
@@ -125,6 +125,19 @@ export class AuthService implements OnDestroy {
   forceLogout(): void {
     this.clearSession();
     this.leaveProtectedRoute();
+  }
+
+  /** เปลี่ยนรหัสผ่านจากหน้าโปรไฟล์สำเร็จ: token เดิมใช้ไม่ได้แล้ว -> ใช้ access token ใหม่ที่ backend ส่งมา (เครื่องนี้ยังล็อกอิน) */
+  applyNewSession(res: AuthResponse): void {
+    this.setSession(res);
+  }
+
+  /** เปลี่ยน username สำเร็จ: อัปเดตชื่อในเมนู/ทุกที่ทันที (token ผูกกับ user id จึงไม่ต้องขอ token ใหม่) */
+  renameUser(username: string): void {
+    const current = this.userSubject.value;
+    if (current && current.username !== username) {
+      this.userSubject.next({ ...current, username });
+    }
   }
 
   getToken(): string | null {
