@@ -12,7 +12,7 @@
     <div class="pd-info">
       <span class="pd-badge">{{ product.category }}</span>
       <h1 class="pd-name">{{ product.productName }}</h1>
-      <p class="pd-brand" *ngIf="product.brand">แบรนด์: {{ product.brand }}</p>
+      <p class="pd-brand">แบรนด์: {{ brandText }}</p>
       <p class="pd-spec" *ngIf="product.specification">{{ product.specification }}</p>
       <p class="pd-price" [class.has-date]="!!product.priceAsOf">{{ price }}</p>
       <p class="pd-price-date" *ngIf="product.priceAsOf">ราคา ณ วันที่ {{ product.priceAsOf | thaiDate }}</p>

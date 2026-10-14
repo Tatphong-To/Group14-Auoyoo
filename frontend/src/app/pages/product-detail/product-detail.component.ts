@@ -6,6 +6,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ProductService } from '../../services/product/product.service';
 import { Product } from '../../models/product';
 import { storeDisplayName, storeLinkLabel } from '../../config/stores';
+import { brandLabel } from '../../config/brand-label';
 import { SeoService, truncateText } from '../../services/seo/seo.service';
 import { formatThaiDate } from '../../pipes/thai-date.pipe';
 import { HistoryService } from '../../services/history/history.service';
@@ -69,6 +70,11 @@ export class ProductDetailComponent implements OnInit {
   /** "ดูที่ร้าน JIB" / "ดูที่ร้าน Advice" / "ดูที่ร้าน Banana IT" */
   get storeLabel(): string {
     return storeLinkLabel(this.product?.source);
+  }
+
+  /** แบรนด์จากร้าน หรือที่ backend หาจากชื่อสินค้า; หาไม่เจอ = "ไม่ระบุแบรนด์" */
+  get brandText(): string {
+    return brandLabel(this.product?.brand);
   }
 
   get price(): string {
