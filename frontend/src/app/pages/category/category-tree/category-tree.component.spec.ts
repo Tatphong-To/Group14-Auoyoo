@@ -109,6 +109,18 @@ describe('CategoryTreeComponent', () => {
     expect(events).toEqual([{ brand: 'asus', checked: true }]);
   });
 
+  it('API ไม่ส่ง icon (backend เก่า) -> ใช้ไอคอนตามหมวดใน DB แต่ละหมวดไม่ซ้ำกัน', () => {
+    fixture.componentRef.setInput('categories', [{ name: 'อุปกรณ์ทั้งหมด', count: 3, children: [
+      { name: 'หูฟัง', categoryKey: 'Headphone', slug: 'headphone', count: 1 },
+      { name: 'ลำโพง', categoryKey: 'Speaker', slug: 'speaker', count: 1 },
+      { name: 'แผ่นรองเมาส์', categoryKey: 'Mouse Pad', slug: 'mouse-pad', count: 1 }
+    ] }]);
+    fixture.componentRef.setInput('selectedSlug', null);
+    fixture.detectChanges();
+    expect(capsules()[0].querySelector('.icon')?.textContent).toBe('grid_view');
+    expect(leaves().map(l => l.querySelector('.icon')?.textContent)).toEqual(['headphones', 'speaker', 'rectangle']);
+  });
+
   it('หมวดในกลุ่มหมวดเดียว (คอมพิวเตอร์เซ็ต) ที่ถูกเลือก -> แคปซูลเหลืองและแบรนด์อยู่ใต้แคปซูล', () => {
     render('computer-set', [{ brand: 'HP', count: 2 }]);
     expect(capsules()[1].classList).toContain('selected');

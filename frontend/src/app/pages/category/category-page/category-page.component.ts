@@ -25,18 +25,16 @@ export const PAGE_SIZE = 9;
  * นอกจากนี้ slug ที่ตรงกับ "ชื่อหมวด" ในเมนู หรือ slug เก่าของหมวดย่อยที่ถูกรวมกลุ่ม (เช่น /category/speaker) ก็พาไปให้เอง
  */
 export const LEGACY_CATEGORY_SLUGS: Record<string, string> = {
-  'โน้ตบุ๊ก': 'notebook',
+  // ลิงก์หน้าหลักแบบเก่า / ชื่อหมวดเดิม
   'โน้ตบุ๊ค': 'notebook',
-  'เครื่องเสียง': 'audio',
-  'หูฟัง': 'audio',
-  'ลำโพง': 'audio',
+  'เครื่องเสียง': 'headphone',
+  'อุปกรณ์เครื่องเสียง': 'headphone',
   'เครื่องพิมพ์': 'printer',
-  'ปริ้นเตอร์': 'printer',
-  'อุปกรณ์เสริม': 'accessories',
-  'คีย์บอร์ด-เมาส์': 'keyboard-mouse',
-  'คีย์บอร์ด': 'keyboard-mouse',
-  'เมาส์': 'keyboard-mouse',
-  'แผ่นรองเมาส์': 'keyboard-mouse'
+  'คีย์บอร์ด-เมาส์': 'keyboard',
+  'คีย์บอร์ด & เมาส์': 'keyboard',
+  // slug กลุ่มรวมที่เคยใช้ช่วงสั้น ๆ (migration 011)
+  'audio': 'headphone',
+  'keyboard-mouse': 'keyboard'
 };
 
 /** กฎเดียวกับ CategoryService.slugOf ฝั่ง backend: "Mouse Pad" -> "mouse-pad" */

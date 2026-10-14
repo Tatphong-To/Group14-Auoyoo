@@ -30,13 +30,13 @@ describe('HomeComponent', () => {
 
   it('ปุ่มหมวดหมู่ 5 อันใช้ slug ภาษาอังกฤษเดียวกับหน้าหมวดหมู่', () => {
     expect(hrefs('a.category-card')).toEqual([
-      '/category/notebook', '/category/audio', '/category/printer', '/category/accessories', '/category/keyboard-mouse'
+      '/category/notebook', '/category/headphone', '/category/printer', '/category/accessories', '/category/keyboard'
     ]);
   });
 
-  it('Gadget: 5 การ์ดเฉพาะหมวดที่มีสินค้า (ไม่มี Power Bank / Tablets) และไปหมวดในเมนูที่รวมหมวดนั้นไว้ (Keyboard / Mouse -> คีย์บอร์ด & เมาส์)', () => {
+  it('Gadget: 5 การ์ดเฉพาะหมวดที่มีสินค้า (ไม่มี Power Bank / Tablets) และ Keyboard / Mouse / Headphone ไปหมวดเดี่ยวของตัวเอง', () => {
     expect(hrefs('a.gadget-card')).toEqual([
-      '/category/notebook', '/category/printer', '/category/keyboard-mouse', '/category/audio', '/category/keyboard-mouse'
+      '/category/notebook', '/category/printer', '/category/keyboard', '/category/headphone', '/category/mouse'
     ]);
     const titles = Array.from(el.querySelectorAll('.gadget-label')).map(e => e.textContent?.trim());
     expect(titles).toEqual(['Laptops', 'Printer', 'Keyboard', 'Headphone', 'Mouse']);

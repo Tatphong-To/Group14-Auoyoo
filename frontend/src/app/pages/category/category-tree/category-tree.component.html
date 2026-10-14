@@ -4,7 +4,7 @@
       <!-- กลุ่มที่มีหมวดเดียว: แคปซูลคือหมวดนั้น -->
       <button type="button" class="capsule" [class.selected]="isSelected(leaf)" (click)="onGroupClick(root)"
         [attr.aria-current]="isSelected(leaf) ? 'page' : null" [attr.aria-expanded]="isSelected(leaf) ? isExpanded(root) : null">
-        <span class="material-symbols-outlined icon" aria-hidden="true">{{ root.icon || leaf.icon || 'category' }}</span>
+        <span class="material-symbols-outlined icon" aria-hidden="true">{{ root.icon || iconOf(leaf) }}</span>
         <span class="label">{{ root.name }}</span>
         <span class="material-symbols-outlined chevron" aria-hidden="true">{{ isSelected(leaf) && isExpanded(root) ? 'expand_more' : 'chevron_right' }}</span>
       </button>
@@ -17,7 +17,7 @@
       <button type="button" class="capsule" [class.all-selected]="isAllSelected(root)" (click)="onGroupClick(root)"
         [attr.aria-expanded]="isExpanded(root)" [attr.aria-controls]="'cat-group-' + gi"
         [attr.aria-current]="isAllSelected(root) ? 'page' : null">
-        <span class="material-symbols-outlined icon" aria-hidden="true">{{ root.icon || 'grid_view' }}</span>
+        <span class="material-symbols-outlined icon" aria-hidden="true">{{ iconOf(root, 'grid_view') }}</span>
         <span class="label">{{ root.name }}</span>
         <span class="material-symbols-outlined chevron" aria-hidden="true">{{ isExpanded(root) ? 'expand_more' : 'chevron_right' }}</span>
       </button>
@@ -26,7 +26,7 @@
         <li *ngFor="let node of root.children; trackBy: trackByName" class="tree-item">
           <button type="button" class="leaf" [class.selected]="isSelected(node)" (click)="onLeafClick(node)"
             [attr.aria-current]="isSelected(node) ? 'page' : null">
-            <span class="material-symbols-outlined icon" aria-hidden="true">{{ node.icon || 'category' }}</span>
+            <span class="material-symbols-outlined icon" aria-hidden="true">{{ iconOf(node) }}</span>
             <span class="label">{{ node.name }}</span>
             <span *ngIf="isSelected(node)" class="material-symbols-outlined chevron" aria-hidden="true">expand_more</span>
           </button>

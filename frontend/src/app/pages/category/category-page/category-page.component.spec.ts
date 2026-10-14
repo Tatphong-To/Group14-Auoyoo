@@ -14,12 +14,15 @@ import { HistoryService } from '../../../services/history/history.service';
 
 const TREE: Category[] = [{
   name: 'อุปกรณ์ทั้งหมด', icon: 'grid_view', count: 8227, children: [
-    { name: 'โน้ตบุ๊ก', icon: 'laptop_chromebook', categoryKey: 'Notebook', slug: 'notebook', count: 699 },
-    { name: 'อุปกรณ์เครื่องเสียง', icon: 'headphones', categoryKey: 'Headphone,Speaker', slug: 'audio', count: 1517 },
-    { name: 'เครื่องพิมพ์', icon: 'print', categoryKey: 'Printer', slug: 'printer', count: 449 },
     { name: 'อุปกรณ์เสริม', icon: 'cable', categoryKey: 'Accessories', slug: 'accessories', count: 355 },
-    { name: 'คีย์บอร์ด & เมาส์', icon: 'keyboard', categoryKey: 'Keyboard,Mouse,Mouse Pad', slug: 'keyboard-mouse', count: 2827 },
-    { name: 'จอมอนิเตอร์', icon: 'monitor', categoryKey: 'Monitor', slug: 'monitor', count: 568 }
+    { name: 'หูฟัง', icon: 'headphones', categoryKey: 'Headphone', slug: 'headphone', count: 1037 },
+    { name: 'คีย์บอร์ด', icon: 'keyboard', categoryKey: 'Keyboard', slug: 'keyboard', count: 1638 },
+    { name: 'จอมอนิเตอร์', icon: 'monitor', categoryKey: 'Monitor', slug: 'monitor', count: 568 },
+    { name: 'เมาส์', icon: 'mouse', categoryKey: 'Mouse', slug: 'mouse', count: 1012 },
+    { name: 'แผ่นรองเมาส์', icon: 'rectangle', categoryKey: 'Mouse Pad', slug: 'mouse-pad', count: 177 },
+    { name: 'โน้ตบุ๊ก', icon: 'laptop_chromebook', categoryKey: 'Notebook', slug: 'notebook', count: 699 },
+    { name: 'ปริ้นเตอร์', icon: 'print', categoryKey: 'Printer', slug: 'printer', count: 449 },
+    { name: 'ลำโพง', icon: 'speaker', categoryKey: 'Speaker', slug: 'speaker', count: 480 }
   ]
 }];
 
@@ -89,11 +92,11 @@ describe('CategoryPageComponent', () => {
     expect(getPriceRange).toHaveBeenCalledWith(null);
   });
 
-  it('/category/audio -> กรองทุกหมวดในกลุ่ม (Headphone,Speaker) โหลดแบรนด์และช่วงราคาของหมวด', async () => {
-    const page1 = await open('/category/audio');
-    expect(lastSearch().category).toBe('Headphone,Speaker');
-    expect(getBrands).toHaveBeenCalledWith('Headphone,Speaker');
-    expect(getPriceRange).toHaveBeenCalledWith('Headphone,Speaker');
+  it('/category/speaker -> กรองหมวดลำโพงอย่างเดียว โหลดแบรนด์และช่วงราคาของหมวด', async () => {
+    const page1 = await open('/category/speaker');
+    expect(lastSearch().category).toBe('Speaker');
+    expect(getBrands).toHaveBeenCalledWith('Speaker');
+    expect(getPriceRange).toHaveBeenCalledWith('Speaker');
     expect(page1.priceFloor).toBe(11599);
     expect(page1.priceCeiling).toBe(235990);
   });
@@ -140,9 +143,9 @@ describe('CategoryPageComponent', () => {
 
   it('เลือกหมวดใหม่ -> ล้างแบรนด์/ราคา/หน้าของหมวดเดิม แต่คงคำค้น', async () => {
     const page1 = await open('/category/notebook?brand=hp&min=20000&page=2&q=pro');
-    page1.onCategorySelect('audio');
+    page1.onCategorySelect('headphone');
     await settle();
-    expect(router.url).toBe('/category/audio?q=pro');
+    expect(router.url).toBe('/category/headphone?q=pro');
   });
 
   it('ล้างตัวกรอง -> เหลือแค่หมวด; ปุ่มแสดงเฉพาะตอนมีการกรอง', async () => {
@@ -243,15 +246,17 @@ describe('CategoryPageComponent', () => {
   // ===================== ลิงก์เก่า =====================
 
   const legacy: [string, string, string][] = [
+    // ลิงก์หน้าหลักแบบเก่า / ชื่อหมวดเดิม
     ['โน้ตบุ๊ก', 'notebook', 'Notebook'],
-    ['เครื่องเสียง', 'audio', 'Headphone,Speaker'],
+    ['โน้ตบุ๊ค', 'notebook', 'Notebook'],
+    ['เครื่องเสียง', 'headphone', 'Headphone'],
     ['เครื่องพิมพ์', 'printer', 'Printer'],
     ['อุปกรณ์เสริม', 'accessories', 'Accessories'],
-    ['คีย์บอร์ด-เมาส์', 'keyboard-mouse', 'Keyboard,Mouse,Mouse Pad'],
-    ['speaker', 'audio', 'Headphone,Speaker'],
-    ['headphone', 'audio', 'Headphone,Speaker'],
-    ['mouse-pad', 'keyboard-mouse', 'Keyboard,Mouse,Mouse Pad'],
-    ['keyboard', 'keyboard-mouse', 'Keyboard,Mouse,Mouse Pad']
+    ['คีย์บอร์ด-เมาส์', 'keyboard', 'Keyboard'],
+    ['ลำโพง', 'speaker', 'Speaker'],
+    // slug กลุ่มรวมช่วง migration 011
+    ['audio', 'headphone', 'Headphone'],
+    ['keyboard-mouse', 'keyboard', 'Keyboard']
   ];
   for (const [oldSlug, newSlug, key] of legacy) {
     it(`/category/${oldSlug} -> /category/${newSlug}`, async () => {

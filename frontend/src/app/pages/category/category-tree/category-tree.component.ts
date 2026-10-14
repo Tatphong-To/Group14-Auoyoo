@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from
 import { CommonModule } from '@angular/common';
 import { Category } from '../../../models/category';
 import { BrandCount } from '../../../services/category/category.service';
+import { categoryIcon } from '../../../config/category-labels';
 
 export interface BrandToggleEvent {
   /** ชื่อแบรนด์ตัวพิมพ์เล็ก (ค่าใน URL ?brand=) */
@@ -134,6 +135,11 @@ export class CategoryTreeComponent implements OnChanges {
 
   onBrandChange(brand: string, event: Event): void {
     this.brandToggle.emit({ brand: brand.toLowerCase(), checked: (event.target as HTMLInputElement).checked });
+  }
+
+  /** ไอคอนเส้นของหมวด (จาก API หรือจากชื่อหมวดใน DB ถ้า API ไม่ได้ส่งมา) */
+  iconOf(node: Category, fallback = 'category'): string {
+    return categoryIcon(node.icon, node.categoryKey, fallback);
   }
 
   trackByName(_: number, node: Category): string {
