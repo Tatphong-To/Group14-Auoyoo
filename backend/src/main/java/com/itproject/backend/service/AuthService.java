@@ -102,7 +102,8 @@ public class AuthService {
         return new AuthSession(toResponse(user), refreshToken, rememberMe);
     }
 
-    private AuthResponse toResponse(User user) {
-        return new AuthResponse(jwtUtil.generateToken(user.getUsername()), user.getUsername(), user.getFullName());
+    /** access token ใหม่ของ user (ใช้หลังเปลี่ยนรหัสผ่านจากหน้าโปรไฟล์ — token เดิมใช้ไม่ได้แล้ว) */
+    public AuthResponse toResponse(User user) {
+        return new AuthResponse(jwtUtil.generateToken(user.getId(), user.getUsername()), user.getUsername(), user.getFullName());
     }
 }

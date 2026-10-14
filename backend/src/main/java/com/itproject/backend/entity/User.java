@@ -29,6 +29,14 @@ public class User {
     @Column(name = "avatar_url")
     private String avatarUrl;
 
+    /** public_id ของรูปบน Cloudinary — ใช้ลบรูปเก่าตอนเปลี่ยนรูป */
+    @Column(name = "avatar_public_id")
+    private String avatarPublicId;
+
+    /** เปลี่ยนรหัสผ่านล่าสุด — access token ที่ออกก่อนเวลานี้ใช้ไม่ได้ (ดู JwtAuthFilter) */
+    @Column(name = "credentials_changed_at")
+    private LocalDateTime credentialsChangedAt;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -56,4 +64,10 @@ public class User {
 
     public String getAvatarUrl() { return avatarUrl; }
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+
+    public String getAvatarPublicId() { return avatarPublicId; }
+    public void setAvatarPublicId(String avatarPublicId) { this.avatarPublicId = avatarPublicId; }
+
+    public LocalDateTime getCredentialsChangedAt() { return credentialsChangedAt; }
+    public void setCredentialsChangedAt(LocalDateTime credentialsChangedAt) { this.credentialsChangedAt = credentialsChangedAt; }
 }
