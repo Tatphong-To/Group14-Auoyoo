@@ -1,0 +1,116 @@
+:host {
+  --c-navy: #1c316f;
+  --c-cream: #f5e6a8;
+  --c-bubble: #eef6fb;
+  --c-border: #c7c3e0;
+  display: block;
+  font-family: 'Noto Sans Thai', 'Inter', sans-serif;
+}
+.defs { position: absolute; width: 0; height: 0; }
+
+/* กล่องแชท: สูงพอดีจอ ข้อความเลื่อนในกล่อง ช่องพิมพ์อยู่ล่างตลอด
+   ไม่มี z-index/transform -> ช่องพิมพ์ลอยทับแถบกรมท่าท้ายหน้า (อยู่นอกกล่อง) ได้ */
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* จอ - navbar (~100) - แถบหัวหน้า (~113) - ระยะบน + ส่วนที่ช่องพิมพ์ล้นลงแถบกรมท่า */
+  height: clamp(420px, calc(100dvh - 300px), 900px);
+  border: 1px solid var(--c-border);
+  border-radius: 28px;
+  background: #fff;
+}
+.toolbar { display: flex; justify-content: flex-end; padding: 10px 16px 0; }
+.new-chat {
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border: 1px solid var(--c-border); border-radius: 999px;
+  background: #fff; color: var(--c-navy); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+}
+.new-chat .material-symbols-outlined { font-size: 17px; }
+.new-chat:disabled { opacity: 0.5; cursor: default; }
+
+.log { flex: 1; min-height: 0; overflow-y: auto; padding: 22px 26px 12px; overscroll-behavior: contain; }
+
+/* ===== ยังไม่เริ่มแชท ===== */
+.welcome { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100%; text-align: center; }
+.logo-frame { display: grid; place-items: center; width: 92px; height: 88px; border: 1px solid #b9bcc6; border-radius: 10px; background: #fff; }
+.logo-frame img { width: 78px; height: 78px; object-fit: contain; }
+.welcome-title { margin: 14px 0 6px; font-size: clamp(22px, 2.6vw, 30px); font-weight: 800; color: var(--c-navy); }
+.welcome-text { margin: 0; max-width: 560px; font-size: 13.5px; color: #4b5563; }
+.auto-btn {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; padding: 9px 22px; border: 0; border-radius: 999px;
+  background: var(--c-navy); color: var(--c-cream); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.auto-btn .material-symbols-outlined { font-size: 18px; }
+.auto-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ===== ข้อความ ===== */
+.messages { display: flex; flex-direction: column; gap: 14px; padding-top: 18px; }
+.msg { display: flex; align-items: flex-start; gap: 8px; }
+.msg.user { flex-direction: row-reverse; }
+.avatar { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: #e5e7eb; }
+.avatar.bot { display: grid; place-items: center; background: var(--c-navy); }
+.avatar.bot svg { width: 22px; height: 22px; }
+.content { display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 70%; }
+.msg.user .content { align-items: flex-end; }
+.bubble {
+  margin: 0; padding: 10px 22px; border-radius: 22px; background: var(--c-bubble); color: #1f2937;
+  font-size: 13.5px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere;
+}
+
+/* การ์ดสินค้า: กล่องฟ้าอ่อน เลื่อนแนวนอน (ข้อความไม่ยืดยาวตามจำนวนสินค้า) */
+.products {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 210px; gap: 16px; max-width: min(100%, 720px);
+  padding: 16px; border-radius: 22px; background: var(--c-bubble); overflow-x: auto; scroll-snap-type: x proximity;
+}
+.products > * { scroll-snap-align: start; }
+.msg:has(.products) .content { max-width: calc(100% - 46px); }
+
+.typing { display: inline-flex; gap: 5px; padding: 14px 20px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: #6b7a99; animation: blink 1.2s infinite ease-in-out; }
+.dot:nth-of-type(2) { animation-delay: 0.2s; }
+.dot:nth-of-type(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+
+/* ===== ช่องพิมพ์ (ลอยทับขอบบนของแถบกรมท่าท้ายหน้า) ===== */
+.composer-wrap { position: relative; z-index: 3; width: 85%; margin: 0 auto -34px; padding-top: 6px; }
+.composer {
+  position: relative; padding: 12px 56px 12px 18px; border: 1.5px solid #5f5aa2; border-radius: 12px; background: #fffdf8;
+  box-shadow: 0 6px 18px rgba(28, 49, 111, 0.16);
+}
+.composer:focus-within { box-shadow: 0 0 0 3px rgba(95, 90, 162, 0.2), 0 6px 18px rgba(28, 49, 111, 0.16); }
+.composer.disabled { background: #f3f4f6; }
+textarea {
+  display: block; width: 100%; min-height: 50px; padding: 0; border: 0; outline: none; background: transparent; resize: none;
+  font: inherit; font-size: 14px; line-height: 22px; color: #1f2937;
+}
+textarea::placeholder { color: #8a8f9c; }
+.send {
+  position: absolute; right: 10px; bottom: 10px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: 6px; background: #c9ecec; color: var(--c-navy); cursor: pointer;
+}
+.send .material-symbols-outlined { font-size: 20px; font-variation-settings: 'FILL' 1; }
+.send:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.quota { position: absolute; top: -18px; right: 6px; margin: 0; font-size: 11.5px; color: #6b7280; white-space: nowrap; }
+.quota strong { color: var(--c-navy); }
+.quota strong.low { color: #8b1d1d; }
+.quota.out { color: #8b1d1d; font-weight: 600; }
+.link { padding: 0 2px; border: 0; background: none; color: var(--c-navy); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+.new-chat:focus-visible, .auto-btn:focus-visible, .send:focus-visible, .link:focus-visible { outline: 2px solid #5b8fd6; outline-offset: 2px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 640px) {
+  .panel { height: clamp(420px, calc(100dvh - 120px), 760px); border-radius: 18px; }
+  .log { padding: 16px 12px 8px; }
+  .content { max-width: 85%; }
+  .products { grid-auto-columns: 168px; gap: 10px; padding: 10px; }
+  .composer-wrap { width: calc(100% - 16px); margin-bottom: -30px; }
+  /* มือถือ: ข้อความโควตาอยู่เหนือช่องพิมพ์ (ใต้ช่องพิมพ์เป็นแถบกรมท่า) */
+  .composer-wrap { display: flex; flex-direction: column; }
+  .quota { position: static; order: -1; margin: 0 0 4px; text-align: right; white-space: normal; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot { animation: none; opacity: 0.6; }
+}

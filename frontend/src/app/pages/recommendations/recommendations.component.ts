@@ -3,17 +3,19 @@ import { CommonModule } from '@angular/common';
 import { ThaiDatePipe } from '../../pipes/thai-date.pipe';
 import { ProductImageDirective } from '../../components/product-image/product-image.directive';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription, TimeoutError } from 'rxjs';
 import { ProductService } from '../../services/product/product.service';
-import { ProductCardComponent } from '../category/product-card/product-card.component';
 import {
   AI_MAX_MESSAGE_LENGTH, RecommendService, RecommendationCriteria, RecommendationResponse
 } from '../../services/recommend/recommend.service';
 import { AuthService } from '../../services/authen/auth.service';
 import { AuthModalService } from '../../services/auth-modal/auth-modal.service';
 import { Product } from '../../models/product';
+import { UserProfileService } from '../../services/user-profile/user-profile.service';
+import { DEFAULT_AVATAR } from '../../components/user-menu/user-menu.component';
+import { AiChatPanelComponent } from './ai-chat-panel.component';
 
 /** ข้อความหนึ่งรายการในแชท AI แนะนำสินค้า (โหมด default ของหน้านี้) */
 export interface ChatMessage {
@@ -38,7 +40,7 @@ export interface ComparisonData {
 @Component({
   selector: 'app-recommendations',
   standalone: true,
-  imports: [CommonModule, FormsModule, ProductCardComponent, ProductImageDirective, ThaiDatePipe],
+  imports: [CommonModule, FormsModule, RouterLink, ProductImageDirective, ThaiDatePipe, AiChatPanelComponent],
   templateUrl: './recommendations.component.html',
   styleUrl: './recommendations.component.css'
 })
@@ -67,6 +69,9 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
   private pendingQuery: string | null = null;
 
   private authSub?: Subscription;
+  private profileSub?: Subscription;
+  /** รูปโปรไฟล์ผู้ใช้ในฟองข้อความ (รูปเดียวกับ navbar; guest/ไม่มีรูป = รูปเริ่มต้น) — เปลี่ยนรูปแล้วตามทันที */
+  userAvatar = DEFAULT_AVATAR;
 
   constructor(
     private route: ActivatedRoute,
@@ -74,12 +79,14 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
     private productService: ProductService,
     private recommendService: RecommendService,
     private authService: AuthService,
-    private authModal: AuthModalService
+    private authModal: AuthModalService,
+    private userProfile: UserProfileService
   ) {}
 
   ngOnInit(): void {
     this.isLoggedIn = this.authService.isLoggedIn();
     this.authSub = this.authService.loggedIn$.subscribe(loggedIn => this.isLoggedIn = loggedIn);
+    this.profileSub = this.userProfile.currentUser$.subscribe(user => this.userAvatar = user?.avatarUrl || DEFAULT_AVATAR);
     this.guestRemaining = this.computeGuestRemaining();
 
     this.route.queryParams.subscribe(params => {
@@ -100,6 +107,7 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.authSub?.unsubscribe();
+    this.profileSub?.unsubscribe();
   }
 
   private loadComparison(ids: number[]): void {
@@ -167,7 +175,7 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
     }
     this.chatMessages.push({
       role: 'bot',
-      text: 'สวัสดีครับ วันนี้อยากได้อุปกรณ์แบบไหนครับ ลองพิมพ์บอกความต้องการ หรือกด "แนะนำอัตโนมัติ" ได้เลย'
+      text: 'สวัสดีครับ วันนี้อยากให้เราช่วยแนะนำอุปกรณ์แบบไหนหรอครับ'
     });
   }
 
