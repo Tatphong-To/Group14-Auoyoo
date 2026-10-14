@@ -45,25 +45,27 @@ class CategoryCatalogTest {
     // ===================== เมนูหมวดหมู่ =====================
 
     @Test
-    void tree_followsTheDesignGroups_withSlugs_andHidesCategoriesWithoutProducts() throws Exception {
+    void tree_listsEachDbCategory_withItsOwnSlugAndIcon_andHidesCategoriesWithoutProducts() throws Exception {
         String body = getJson("/api/categories");
         List<String> roots = JsonPath.read(body, "$[*].name");
         assertThat(roots).startsWith("อุปกรณ์ทั้งหมด", "คอมพิวเตอร์เซ็ต");
         assertThat(roots).doesNotContain("แท็บเล็ต"); // ยังไม่มีสินค้าหมวด Tablet -> ซ่อน
 
         List<String> children = JsonPath.read(body, "$[0].children[*].name");
-        assertThat(children).containsExactly("โน้ตบุ๊ก", "อุปกรณ์เครื่องเสียง", "เครื่องพิมพ์", "อุปกรณ์เสริม",
-                "คีย์บอร์ด & เมาส์", "ฮาร์ดแวร์คอมพิวเตอร์", "จอมอนิเตอร์");
+        assertThat(children).containsExactly("อุปกรณ์เสริม", "ฮาร์ดแวร์คอมพิวเตอร์", "หูฟัง", "คีย์บอร์ด", "จอมอนิเตอร์",
+                "เมาส์", "แผ่นรองเมาส์", "โน้ตบุ๊ก", "ปริ้นเตอร์", "ลำโพง");
         List<String> slugs = JsonPath.read(body, "$[0].children[*].slug");
-        assertThat(slugs).containsExactly("notebook", "audio", "printer", "accessories", "keyboard-mouse",
-                "computer-hardware", "monitor");
-        assertThat((String) JsonPath.read(body, "$[0].children[1].categoryKey")).isEqualTo("Headphone,Speaker");
-        assertThat((String) JsonPath.read(body, "$[0].children[1].icon")).isEqualTo("headphones");
+        assertThat(slugs).containsExactly("accessories", "computer-hardware", "headphone", "keyboard", "monitor",
+                "mouse", "mouse-pad", "notebook", "printer", "speaker");
+        List<String> keys = JsonPath.read(body, "$[0].children[*].categoryKey");
+        assertThat(keys).allMatch(k -> !k.contains(",")); // หมวดเดี่ยวทั้งหมด
+        List<String> icons = JsonPath.read(body, "$[0].children[*].icon");
+        assertThat(icons).doesNotContainNull().doesNotHaveDuplicates();
 
-        // จำนวนของกลุ่มรวม = ผลรวมของหมวดย่อยใน DB
-        long audio = ((Number) JsonPath.read(body, "$[0].children[1].count")).longValue();
-        Map<String, Long> counts = productCounts();
-        assertThat(audio).isEqualTo(counts.getOrDefault("Headphone", 0L) + counts.getOrDefault("Speaker", 0L));
+        // จำนวนของแต่ละหมวด = จำนวนสินค้าในหมวดนั้นใน DB
+        long headphones = ((Number) JsonPath.read(body, "$[0].children[2].count")).longValue();
+        assertThat(headphones).isEqualTo(productCounts().getOrDefault("Headphone", 0L));
+        assertThat((String) JsonPath.read(body, "$[1].children[0].slug")).isEqualTo("computer-set");
     }
 
     @Test
@@ -80,7 +82,7 @@ class CategoryCatalogTest {
     // ===================== ตัวกรองสินค้า =====================
 
     @Test
-    void groupedCategory_returnsProductsFromEveryMemberCategory() throws Exception {
+    void severalCategoriesInOneRequest_returnProductsFromEachOfThem() throws Exception {
         String body = getJson("/api/products?category=Headphone,Speaker&size=200");
         List<String> categories = JsonPath.read(body, "$.content[*].category");
         assertThat(categories).isNotEmpty().allMatch(c -> c.equals("Headphone") || c.equals("Speaker"));
