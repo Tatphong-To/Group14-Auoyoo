@@ -35,7 +35,11 @@
   font-size: var(--cat-size);
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.02em;
+  /* เส้นขอบขาวรอบตัวอักษร: stroke ครึ่งในถูก fill ทับ (paint-order) -> เห็นเฉพาะด้านนอก ตัวอักษรไม่บางลง
+     หนา 0.05em = เห็นด้านนอก ~0.025em (~7px ที่จอ 1920) ย่อตามขนาดตัวอักษร; เว้นช่องไฟเพิ่มให้เส้นขอบไม่ชนกัน */
+  -webkit-text-stroke: max(3px, 0.05em) #fff;
+  paint-order: stroke fill;
+  letter-spacing: 0.01em;
   color: #1f2a5c;
   text-align: center;
   white-space: nowrap;
