@@ -161,6 +161,20 @@ describe('HistoryComponent', () => {
     expect(links[3]).toBeNull(); // สินค้าถูกลบไปแล้ว กดไม่ได้
   });
 
+  it('การเปรียบเทียบ: ป้าย "เปรียบเทียบ" กดแล้วเปิดชุดเดิม (/recommendations?ids=) และมีชื่อสินค้าใน tooltip', async () => {
+    api.getDay.and.returnValue(of({ date: '2026-08-11', items: [{
+      id: 9, type: 'SEARCH', source: 'COMPARE', title: 'เปรียบเทียบ 3 รายการ', productId: null, category: null, time: '20:00',
+      createdAt: '', compareIds: [12, 5, 40], detail: 'A / B / C'
+    }] }));
+    await open('/history?date=2026-08-11');
+    const [row] = rows();
+    expect(row.querySelector('.badge')?.textContent?.trim()).toBe('เปรียบเทียบ');
+    const link = row.querySelector('a.item-main')!;
+    expect(decodeURIComponent(link.getAttribute('href')!)).toBe('/recommendations?ids=12,5,40');
+    expect(link.getAttribute('title')).toBe('A / B / C');
+    expect(link.getAttribute('aria-label')).toContain('เปิดการเปรียบเทียบอีกครั้ง: เปรียบเทียบ 3 รายการ');
+  });
+
   it('ตัวกรอง: เปิดด้วยคีย์บอร์ด เลือก "การเข้าชม" ชื่อปุ่มเปลี่ยนตาม และแสดงเฉพาะการเข้าชม', async () => {
     await open('/history?date=2026-08-11');
     const button = el.querySelector('.filter-btn') as HTMLButtonElement;

@@ -71,7 +71,7 @@
           <li *ngFor="let item of visibleItems; trackBy: trackById" class="item">
             <ng-container *ngIf="itemLink(item) as link; else plain">
               <a class="item-main" [routerLink]="link.path" [queryParams]="link.query"
-                [attr.aria-label]="(item.type === 'SEARCH' ? 'ค้นหาอีกครั้ง: ' : 'ไปหน้าสินค้า: ') + item.title + ' เวลา ' + item.time + ' น.'">
+                [attr.title]="item.detail || null" [attr.aria-label]="itemAction(item) + item.title + (item.detail ? ' (' + item.detail + ')' : '') + ' เวลา ' + item.time + ' น.'">
                 <ng-container *ngTemplateOutlet="row; context: { $implicit: item }"></ng-container>
               </a>
             </ng-container>
@@ -109,7 +109,7 @@
 
 <ng-template #row let-item>
   <span class="item-text">{{ itemText(item) }}</span>
-  <span class="badge" [class.badge-view]="item.type === 'VIEW'">{{ item.type === 'VIEW' ? 'เข้าชม' : 'ค้นหา' }}</span>
+  <span class="badge" [class.badge-view]="item.type === 'VIEW'">{{ item.type === 'VIEW' ? 'เข้าชม' : item.source === 'COMPARE' ? 'เปรียบเทียบ' : 'ค้นหา' }}</span>
   <span class="item-time">{{ item.time }} น.</span>
 </ng-template>
 

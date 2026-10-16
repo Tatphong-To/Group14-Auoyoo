@@ -11,8 +11,8 @@ export type AnalysisRange = 7 | 30;
 export interface HistoryItem {
   id: number;
   type: HistoryType;
-  /** AI = ช่องค้นหา navbar / แชท AI, CATEGORY = ช่องค้นหาหน้าหมวดหมู่, PRODUCT = หน้าสินค้า */
-  source: 'AI' | 'CATEGORY' | 'PRODUCT';
+  /** AI = ช่องค้นหา navbar / แชท AI, CATEGORY = ช่องค้นหาหน้าหมวดหมู่, PRODUCT = หน้าสินค้า, COMPARE = หน้าเปรียบเทียบ */
+  source: 'AI' | 'CATEGORY' | 'PRODUCT' | 'COMPARE';
   /** คำค้น หรือชื่อสินค้า */
   title: string;
   productId: number | null;
@@ -20,6 +20,10 @@ export interface HistoryItem {
   /** เวลาไทย "HH:mm" */
   time: string;
   createdAt: string;
+  /** รหัสสินค้าที่เปรียบเทียบ (source COMPARE) */
+  compareIds?: number[] | null;
+  /** ชื่อสินค้าที่เปรียบเทียบ คั่นด้วย " / " (source COMPARE) */
+  detail?: string | null;
 }
 
 export interface HistoryDay {
@@ -81,6 +85,12 @@ export class HistoryService {
     const trimmed = query.trim();
     if (!trimmed || !this.auth.isLoggedIn()) return;
     this.http.post<void>(`${this.baseUrl}/searches`, { query: trimmed }).subscribe({ error: () => undefined });
+  }
+
+  /** เปิดหน้าเปรียบเทียบ — บันทึกเฉพาะตอนล็อกอิน ยิงแล้วลืม (backend ไม่บันทึกชุดเดิมซ้ำภายใน 30 นาที) */
+  recordCompare(productIds: number[]): void {
+    if (productIds.length < 2 || !this.auth.isLoggedIn()) return;
+    this.http.post<void>(`${this.baseUrl}/compares`, { productIds }).subscribe({ error: () => undefined });
   }
 
   /** เปิดหน้ารายละเอียดสินค้า — บันทึกเฉพาะตอนล็อกอิน ยิงแล้วลืม */

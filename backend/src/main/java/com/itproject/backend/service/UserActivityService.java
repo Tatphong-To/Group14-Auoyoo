@@ -147,6 +147,40 @@ public class UserActivityService {
         activities.save(a);
     }
 
+    /** เปิดหน้าเปรียบเทียบ (frontend แจ้งมาเมื่อล็อกอิน) — ชุดเดิมภายใน 30 นาทีไม่บันทึกซ้ำ; สินค้าที่ไม่มีแล้วข้าม */
+    @Transactional
+    public void recordCompare(List<Integer> productIds) {
+        User user = currentUser();
+        List<Integer> ids = productIds.stream().filter(java.util.Objects::nonNull).distinct().toList();
+        java.util.Map<Integer, Product> byId = products.findAllById(ids).stream()
+                .collect(java.util.stream.Collectors.toMap(Product::getId, p -> p));
+        List<Product> found = ids.stream().map(byId::get).filter(java.util.Objects::nonNull).toList();
+        if (found.size() < 2) {
+            return;
+        }
+        String compareIds = found.stream().map(p -> String.valueOf(p.getId())).collect(java.util.stream.Collectors.joining(","));
+        Instant now = clock.instant();
+        boolean recent = activities.findFirstByUserIdAndTypeOrderByCreatedAtDescIdDesc(user.getId(), Type.SEARCH)
+                .filter(last -> last.getSource() == Source.COMPARE && compareIds.equals(last.getCompareIds()))
+                .filter(last -> last.getCreatedAt().isAfter(now.minus(VIEW_DEDUP)))
+                .isPresent();
+        if (recent) {
+            return;
+        }
+        List<String> categoriesOf = found.stream().map(Product::getCategory).distinct().toList();
+        UserActivity a = new UserActivity();
+        a.setUserId(user.getId());
+        a.setType(Type.SEARCH);
+        a.setSource(Source.COMPARE);
+        a.setQueryText("เปรียบเทียบ " + found.size() + " รายการ");
+        a.setProductName(found.stream().map(Product::getProductName).collect(java.util.stream.Collectors.joining(" / ")));
+        // หมวดเดียวกันทั้งหมด = นับเข้ากราฟหมวดที่สนใจ; ต่างหมวด = ไม่นับ
+        a.setCategory(categoriesOf.size() == 1 ? categoriesOf.get(0) : null);
+        a.setCompareIds(compareIds);
+        a.setCreatedAt(now);
+        activities.save(a);
+    }
+
     private void saveSearch(Long userId, Source source, String rawQuery, String category, BigDecimal min, BigDecimal max) {
         String query = normalise(rawQuery);
         if (query.isEmpty()) {
@@ -279,8 +313,14 @@ public class UserActivityService {
 
     private static HistoryDtos.Item toItem(UserActivity a) {
         String title = a.getType() == Type.SEARCH ? a.getQueryText() : a.getProductName();
+        boolean compare = a.getSource() == Source.COMPARE;
+        List<Integer> compareIds = compare && a.getCompareIds() != null
+                ? java.util.Arrays.stream(a.getCompareIds().split(",")).map(String::trim).filter(s -> s.matches("\\d+"))
+                        .map(Integer::valueOf).toList()
+                : null;
         return new HistoryDtos.Item(a.getId(), a.getType().name(), a.getSource().name(), title, a.getProductId(),
-                a.getCategory(), TIME.format(a.getCreatedAt().atZone(ZONE)), a.getCreatedAt());
+                a.getCategory(), TIME.format(a.getCreatedAt().atZone(ZONE)), a.getCreatedAt(), compareIds,
+                compare ? a.getProductName() : null);
     }
 
     private static Type parseType(String type) {

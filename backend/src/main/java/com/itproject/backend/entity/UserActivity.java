@@ -21,8 +21,11 @@ public class UserActivity {
 
     public enum Type { SEARCH, VIEW }
 
-    /** AI = ช่องค้นหา navbar / แชท AI แนะนำ, CATEGORY = ช่องค้นหาหน้าหมวดหมู่, PRODUCT = หน้ารายละเอียดสินค้า */
-    public enum Source { AI, CATEGORY, PRODUCT }
+    /**
+     * AI = ช่องค้นหา navbar / แชท AI แนะนำ, CATEGORY = ช่องค้นหาหน้าหมวดหมู่, PRODUCT = หน้ารายละเอียดสินค้า,
+     * COMPARE = หน้าเปรียบเทียบสินค้า (type SEARCH — migration 013)
+     */
+    public enum Source { AI, CATEGORY, PRODUCT, COMPARE }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -59,6 +62,10 @@ public class UserActivity {
 
     @Column(name = "budget_max", precision = 12, scale = 2)
     private BigDecimal budgetMax;
+
+    /** รหัสสินค้าที่เปรียบเทียบ "12,5,40" (source COMPARE เท่านั้น) */
+    @Column(name = "compare_ids", length = 100)
+    private String compareIds;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;

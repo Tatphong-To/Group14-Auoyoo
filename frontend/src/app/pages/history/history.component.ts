@@ -245,10 +245,20 @@ export class HistoryComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** ลิงก์ของแต่ละรายการ: ค้นหา = ค้นคำนั้นอีกครั้งที่เดิม, เข้าชม = หน้าสินค้า (สินค้าถูกลบไปแล้ว = null) */
+  /**
+   * ลิงก์ของแต่ละรายการ: ค้นหา = ค้นคำนั้นอีกครั้งที่เดิม, เข้าชม = หน้าสินค้า (สินค้าถูกลบไปแล้ว = null),
+   * เปรียบเทียบ = เปิดชุดเดิมอีกครั้ง
+   */
   itemLink(item: HistoryItem): { path: string[]; query: Record<string, string> | null } | null {
     if (item.type === 'VIEW') return item.productId ? { path: ['/products', String(item.productId)], query: null } : null;
+    if (item.source === 'COMPARE') {
+      return item.compareIds?.length ? { path: ['/recommendations'], query: { ids: item.compareIds.join(',') } } : null;
+    }
     return { path: [item.source === 'CATEGORY' ? '/category' : '/recommendations'], query: { q: item.title } };
+  }
+
+  itemAction(item: HistoryItem): string {
+    return item.type === 'VIEW' ? 'ไปหน้าสินค้า: ' : item.source === 'COMPARE' ? 'เปิดการเปรียบเทียบอีกครั้ง: ' : 'ค้นหาอีกครั้ง: ';
   }
 
   itemText(item: HistoryItem): string {

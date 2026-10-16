@@ -58,6 +58,12 @@ public class HistoryController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/compares")
+    public ResponseEntity<Void> recordCompare(@Valid @RequestBody HistoryDtos.RecordCompare request) {
+        activityService.recordCompare(request.productIds());
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         activityService.delete(id);

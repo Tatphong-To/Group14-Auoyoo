@@ -19,8 +19,12 @@ public final class HistoryDtos {
      * @param title คำค้น (SEARCH) หรือชื่อสินค้า (VIEW)
      * @param time  เวลาไทย "HH:mm"
      */
+    /**
+     * @param compareIds รหัสสินค้าที่เปรียบเทียบ (source COMPARE) — ลิงก์กลับไปหน้าเปรียบเทียบ; รายการอื่นเป็น null
+     * @param detail     ชื่อสินค้าที่เปรียบเทียบ คั่นด้วย " / " (source COMPARE); รายการอื่นเป็น null
+     */
     public record Item(Long id, String type, String source, String title, Integer productId, String category,
-                       String time, Instant createdAt) {
+                       String time, Instant createdAt, List<Integer> compareIds, String detail) {
     }
 
     public record Day(LocalDate date, List<Item> items) {
@@ -44,5 +48,8 @@ public final class HistoryDtos {
     }
 
     public record RecordView(@NotNull Integer productId) {
+    }
+
+    public record RecordCompare(@NotNull @Size(min = 2, max = 5) List<Integer> productIds) {
     }
 }

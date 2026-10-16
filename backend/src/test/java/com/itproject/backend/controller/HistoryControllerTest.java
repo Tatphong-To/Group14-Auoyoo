@@ -158,6 +158,34 @@ class HistoryControllerTest {
         assertThat((String) JsonPath.read(body, "$.items[0].time")).matches("\\d{2}:\\d{2}");
     }
 
+    @Test
+    void compare_isRecordedAsSearchWithIdsAndNames_andOncePer30Minutes() throws Exception {
+        List<Product> two = productRepository.findAll(PageRequest.of(0, 2)).getContent();
+        String ids = two.get(0).getId() + "," + two.get(1).getId();
+        for (int i = 0; i < 2; i++) {
+            authed(post("/api/history/compares"), aliceToken, "{\"productIds\":[" + ids + "]}").andExpect(status().isNoContent());
+        }
+        List<UserActivity> rows = rowsOf(alice);
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).getSource()).isEqualTo(UserActivity.Source.COMPARE);
+
+        authed(get("/api/history").param("date", today().toString()), aliceToken, "")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].type").value("SEARCH"))
+                .andExpect(jsonPath("$.items[0].source").value("COMPARE"))
+                .andExpect(jsonPath("$.items[0].title").value("เปรียบเทียบ 2 รายการ"))
+                .andExpect(jsonPath("$.items[0].compareIds[0]").value(two.get(0).getId()))
+                .andExpect(jsonPath("$.items[0].compareIds[1]").value(two.get(1).getId()))
+                .andExpect(jsonPath("$.items[0].detail").value(two.get(0).getProductName() + " / " + two.get(1).getProductName()));
+    }
+
+    @Test
+    void compare_needsLogin_andAtLeastTwoProducts() throws Exception {
+        mvc.perform(post("/api/history/compares").contentType(MediaType.APPLICATION_JSON).content("{\"productIds\":[1,2]}"))
+                .andExpect(status().isUnauthorized());
+        authed(post("/api/history/compares"), aliceToken, "{\"productIds\":[1]}").andExpect(status().isBadRequest());
+    }
+
     // ===================== อ่าน =====================
 
     @Test
