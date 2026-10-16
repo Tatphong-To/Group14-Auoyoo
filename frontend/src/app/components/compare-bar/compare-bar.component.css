@@ -31,9 +31,9 @@
   min-height: 40px; padding: 0 20px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
 }
 .cb-clear { border: 1px solid #c9ced8; background: #fff; color: #374151; }
-.cb-clear:hover { background: #f3f4f6; }
+@media (hover: hover) { .cb-clear:hover { background: #f3f4f6; } }
 .cb-compare { border: 1px solid #1e3a8a; background: #1e3a8a; color: #fff; }
-.cb-compare:hover:not(:disabled) { filter: brightness(1.15); }
+@media (hover: hover) { .cb-compare:hover:not(:disabled) { filter: brightness(1.15); } }
 .cb-compare:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .cb-items { display: flex; gap: 12px; margin-top: 12px; padding-bottom: 4px; overflow-x: auto; }
@@ -58,7 +58,7 @@
   display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
   background: #dc2626; color: #fff; font-size: 16px; font-weight: 700;
 }
-.cb-remove:hover .material-symbols-outlined { background: #b91c1c; }
+@media (hover: hover) { .cb-remove:hover .material-symbols-outlined { background: #b91c1c; } }
 
 .cb-hint { align-self: center; padding: 0 8px; font-size: 13px; color: #9ca3af; white-space: nowrap; }
 
@@ -94,4 +94,11 @@
   .cb-price { font-size: 14px; }
   .cb-hint { white-space: normal; max-width: 140px; }
   .cb-spacer { margin-bottom: 8px; }
+}
+
+/* จอสัมผัส: ปุ่มกดอย่างน้อย 44px (X บนการ์ด: ขยายพื้นที่กดที่มองไม่เห็น) — ความสูงแถบวัดใหม่เอง ช่องพิมพ์แชทเลื่อนตาม */
+@media (max-width: 1023px) {
+  .cb-toggle { min-height: 44px; }
+  .cb-clear, .cb-compare, .compare-bar.docked.collapsed .cb-compare { min-height: 44px; }
+  .cb-remove::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
 }

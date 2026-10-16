@@ -8,7 +8,7 @@
   padding: 6px 14px; border: 1px solid #c7c3e0; border-radius: 999px; background: #f6f5fc; color: #1c316f;
   font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
 }
-.chip:hover:not(:disabled) { background: #eceaf8; }
+@media (hover: hover) { .chip:hover:not(:disabled) { background: #eceaf8; } }
 .chip:disabled { opacity: 0.5; cursor: default; }
 
 /* ช่องพิมพ์แบบเดียวกับแชท AI แนะนำ */
@@ -63,6 +63,15 @@ textarea::placeholder { color: #8a8f9c; }
 /* มือถือ/แท็บเล็ต: ช่องพิมพ์ 16px ขึ้นไป — iPhone ไม่ซูมหน้าเว็บตอนแตะช่องพิมพ์ */
 @media (max-width: 1023px) {
   textarea { font-size: 16px; }
+}
+
+/* จอสัมผัส: ปุ่มกดอย่างน้อย 44px */
+@media (max-width: 1023px) {
+  .chip { min-height: 44px; font-size: 14px; }
+  .composer { padding-right: 60px; }
+  .send { right: 8px; bottom: 8px; width: 44px; height: 44px; }
+  .link { position: relative; }
+  .link::before { content: ''; position: absolute; inset: -13px -4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

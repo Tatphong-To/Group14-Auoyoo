@@ -110,7 +110,7 @@ textarea::placeholder { color: #8a8f9c; }
   border: 0; border-radius: 7px; background: #c4ebe6; color: #0f1f4d; cursor: pointer;
   transition: background-color 0.15s, opacity 0.15s;
 }
-.send:hover:not(:disabled) { background: #a9e0da; }
+@media (hover: hover) { .send:hover:not(:disabled) { background: #a9e0da; } }
 .send .material-symbols-outlined { font-size: 21px; font-variation-settings: 'FILL' 1; }
 .send:disabled { opacity: 0.4; cursor: not-allowed; }
 
@@ -122,7 +122,7 @@ textarea::placeholder { color: #8a8f9c; }
   background: #fff; color: var(--c-navy); box-shadow: 0 4px 14px rgba(28, 49, 111, 0.22); cursor: pointer;
 }
 .jump .material-symbols-outlined { font-size: 22px; }
-.jump:hover { background: #f4f3fb; }
+@media (hover: hover) { .jump:hover { background: #f4f3fb; } }
 
 /* ข้อความโควตา guest ติดช่องพิมพ์ (ล็อกไปด้วยกัน) — มีพื้นจาง ๆ อ่านออกเวลาข้อความแชทเลื่อนผ่านข้างใต้ */
 .quota {
@@ -153,6 +153,17 @@ textarea::placeholder { color: #8a8f9c; }
 /* มือถือ/แท็บเล็ต: ช่องพิมพ์ 16px ขึ้นไป — iPhone ไม่ซูมหน้าเว็บตอนแตะช่องพิมพ์ */
 @media (max-width: 1023px) {
   textarea { font-size: 16px; }
+}
+
+/* จอสัมผัส: ปุ่มกดอย่างน้อย 44px (ลิงก์ในข้อความโควตา: ขยายพื้นที่กดที่มองไม่เห็น) */
+@media (max-width: 1023px) {
+  .new-chat { min-height: 44px; padding: 6px 14px; font-size: 13.5px; }
+  .auto-btn { min-height: 44px; }
+  .composer { padding-right: 60px; }
+  .send { right: 8px; bottom: 8px; width: 44px; height: 44px; }
+  .jump { width: 44px; height: 44px; }
+  .link { position: relative; }
+  .link::before { content: ''; position: absolute; inset: -13px -4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

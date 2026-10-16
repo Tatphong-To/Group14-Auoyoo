@@ -21,7 +21,7 @@
   position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
   border: 0; border-radius: 50%; background: #f3f4f6; color: #374151; cursor: pointer;
 }
-.remove:hover { background: #fdecec; color: #8b1d1d; }
+@media (hover: hover) { .remove:hover { background: #fdecec; color: #8b1d1d; } }
 .remove .material-symbols-outlined { font-size: 18px; }
 
 .thumb { display: grid; place-items: center; width: 100%; height: 150px; }
@@ -39,7 +39,7 @@
   display: inline-block; padding: 7px 18px; border-radius: 999px; background: #1c316f; color: #f5e6a8;
   font-size: 13px; font-weight: 700; text-decoration: none;
 }
-.detail:hover { background: #142553; }
+@media (hover: hover) { .detail:hover { background: #142553; } }
 .remove:focus-visible, .detail:focus-visible { outline: 2px solid #5b8fd6; outline-offset: 2px; }
 
 /* มือถือ: การ์ดเลื่อนแนวนอน (หน้าเว็บเองไม่เลื่อน) */
@@ -51,4 +51,11 @@
   .card { scroll-snap-align: start; }
   .thumb { height: 120px; }
   .thumb img { max-height: 120px; }
+}
+
+/* จอสัมผัส: ปุ่ม X วงกลม 36px + พื้นที่กดมองไม่เห็นรอบ ๆ = 44px, ปุ่มดูรายละเอียดสูง 44px */
+@media (max-width: 1023px) {
+  .remove { width: 36px; height: 36px; top: 6px; right: 6px; }
+  .remove::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
+  .detail { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
 }

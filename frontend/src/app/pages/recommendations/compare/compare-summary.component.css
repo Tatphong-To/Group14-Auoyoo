@@ -71,6 +71,13 @@
   .summary { padding: 16px 14px; border-radius: 16px; }
   .products { grid-template-columns: 1fr; }
 }
+
+/* จอสัมผัส: ปุ่มกดอย่างน้อย 44px */
+@media (max-width: 1023px) {
+  .again { min-height: 44px; padding: 6px 14px; font-size: 13.5px; }
+  .retry { min-height: 44px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sk, .sk-box { animation: none; }
 }
