@@ -182,3 +182,12 @@
   .link-btn { position: relative; }
   .link-btn::before { content: ''; position: absolute; inset: -13px -4px; }
 }
+
+/* มือถือ: แถบหัวกรมท่าเตี้ยลง หัวข้อเล็กลง; เนื้อหาเริ่มที่ระยะ --page-top เท่ากันทุกหน้า */
+@media (max-width: 767px) {
+  .hist-hero-inner { padding: 12px var(--page-gutter) 14px; }
+  .crumbs { font-size: 13px; }
+  .hist-title { margin-top: 4px; font-size: 20px; }
+  .hist-hero-icon { font-size: 32px; }
+  .hist-page { padding-top: var(--page-top); }
+}
