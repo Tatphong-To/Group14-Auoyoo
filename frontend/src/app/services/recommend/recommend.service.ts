@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, timeout } from 'rxjs';
 import { Product } from '../../models/product';
+import { CompareAnalysis } from '../../models/compare';
 import { environment } from '../../../environments/environment';
 
 /** เงื่อนไขที่ backend ใช้ค้นจริง — ส่งกลับไปเป็น context ของข้อความถัดไป (backend ตรวจซ้ำทุกครั้ง หน้าเว็บไม่ต้องแก้ค่า) */
@@ -40,6 +41,18 @@ export class RecommendService {
   /** โหมด 1 — ผู้ใช้พิมพ์ความต้องการเอง; context = criteria จากคำตอบก่อนหน้าในแชทเดียวกัน (ข้อความแรก = null) */
   query(message: string, context: RecommendationCriteria | null = null): Observable<RecommendationResponse> {
     return this.http.post<RecommendationResponse>(`${this.baseUrl}/query`, { message, context })
+      .pipe(timeout(AI_REQUEST_TIMEOUT_MS));
+  }
+
+  /** ผลวิเคราะห์หน้าเปรียบเทียบ — backend เก็บผลไว้ต่อชุดสินค้า, refresh = วิเคราะห์ใหม่ */
+  compareAnalysis(ids: number[], refresh = false): Observable<CompareAnalysis> {
+    return this.http.post<CompareAnalysis>(`${this.baseUrl}/compare-analysis`, { ids, refresh })
+      .pipe(timeout(AI_REQUEST_TIMEOUT_MS));
+  }
+
+  /** ถามเพิ่มเกี่ยวกับสินค้าชุดที่เปรียบเทียบ */
+  compareAsk(ids: number[], question: string): Observable<{ answer: string }> {
+    return this.http.post<{ answer: string }>(`${this.baseUrl}/compare-ask`, { ids, question })
       .pipe(timeout(AI_REQUEST_TIMEOUT_MS));
   }
 

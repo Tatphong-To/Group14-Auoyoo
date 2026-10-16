@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { PageResponse, Product } from '../../models/product';
+import { CompareTable } from '../../models/compare';
 import { environment } from '../../../environments/environment';
 
 export interface ProductFilter {
@@ -61,5 +62,11 @@ export class ProductService {
   compare(ids: number[]): Observable<Product[]> {
     const params = new HttpParams().set('ids', ids.join(','));
     return this.http.get<Product[]>(`${this.baseUrl}/compare`, { params });
+  }
+
+  /** ตารางเปรียบเทียบ (สเปกแยกเป็นหัวข้อ + ค่าที่ดีที่สุด) — GET /api/products/compare-table?ids=1,2,3 ไม่เรียก AI */
+  compareTable(ids: number[]): Observable<CompareTable> {
+    const params = new HttpParams().set('ids', ids.join(','));
+    return this.http.get<CompareTable>(`${this.baseUrl}/compare-table`, { params });
   }
 }

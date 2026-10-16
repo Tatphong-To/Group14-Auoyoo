@@ -1,12 +1,9 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ThaiDatePipe } from '../../pipes/thai-date.pipe';
-import { ProductImageDirective } from '../../components/product-image/product-image.directive';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription, TimeoutError } from 'rxjs';
-import { ProductService } from '../../services/product/product.service';
 import {
   AI_MAX_MESSAGE_LENGTH, RecommendService, RecommendationCriteria, RecommendationResponse
 } from '../../services/recommend/recommend.service';
@@ -16,6 +13,8 @@ import { Product } from '../../models/product';
 import { UserProfileService } from '../../services/user-profile/user-profile.service';
 import { DEFAULT_AVATAR } from '../../components/user-menu/user-menu.component';
 import { AiChatPanelComponent } from './ai-chat-panel.component';
+import { ComparePageComponent } from './compare/compare-page.component';
+import { GUEST_QUOTA_MAX, guestRemaining, recordGuestUse } from '../../services/recommend/ai-guest-quota';
 
 /** ข้อความหนึ่งรายการในแชท AI แนะนำสินค้า (โหมด default ของหน้านี้) */
 export interface ChatMessage {
@@ -24,36 +23,21 @@ export interface ChatMessage {
   products?: Product[];
 }
 
-/** หนึ่งแถวของตารางเปรียบเทียบ — values เรียงตรงกับ products[] แบบ index-by-index */
-export interface CompareAttribute {
-  key: string;
-  label: string;
-  values: (string | number | null)[];
-}
-
-/** โครงสร้างข้อมูลเปรียบเทียบแบบ structured (array of objects) — พร้อมส่งต่อให้ LLM วิเคราะห์ */
-export interface ComparisonData {
-  products: Product[];
-  attributes: CompareAttribute[];
-}
-
 @Component({
   selector: 'app-recommendations',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ProductImageDirective, ThaiDatePipe, AiChatPanelComponent],
+  imports: [CommonModule, FormsModule, RouterLink, AiChatPanelComponent, ComparePageComponent],
   templateUrl: './recommendations.component.html',
   styleUrl: './recommendations.component.css'
 })
 export class RecommendationsComponent implements OnInit, OnDestroy {
   mode: 'compare' | 'empty' = 'empty';
-  loading = false;
-  error = '';
-
-  comparison: ComparisonData | null = null;
+  /** ?ids= ของโหมดเปรียบเทียบ (หน้าเปรียบเทียบอ่านจาก URL อย่างเดียว ไม่ผูกกับแถบเปรียบเทียบ) */
+  compareIds: number[] = [];
 
   // ---- AI แนะนำสินค้า (mode default / 'empty') ----
-  private readonly GUEST_QUOTA_KEY = 'aiGuestQuotaUsed';
-  readonly guestQuotaMax = 5;
+  // โควตา guest ใช้ร่วมกับหน้าเปรียบเทียบ (ai-guest-quota.ts)
+  readonly guestQuotaMax = GUEST_QUOTA_MAX;
   readonly maxMessageLength = AI_MAX_MESSAGE_LENGTH;
 
   chatMessages: ChatMessage[] = [];
@@ -76,7 +60,6 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private productService: ProductService,
     private recommendService: RecommendService,
     private authService: AuthService,
     private authModal: AuthModalService,
@@ -87,7 +70,7 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
     this.isLoggedIn = this.authService.isLoggedIn();
     this.authSub = this.authService.loggedIn$.subscribe(loggedIn => this.isLoggedIn = loggedIn);
     this.profileSub = this.userProfile.currentUser$.subscribe(user => this.userAvatar = user?.avatarUrl || DEFAULT_AVATAR);
-    this.guestRemaining = this.computeGuestRemaining();
+    this.guestRemaining = guestRemaining();
 
     this.route.queryParams.subscribe(params => {
       const idsRaw = (params['ids'] ?? '').toString().trim();
@@ -95,8 +78,13 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
 
       if (idsRaw) {
         const ids = idsRaw.split(',').map((s: string) => Number(s.trim())).filter((n: number) => Number.isInteger(n) && n > 0);
-        this.mode = 'compare';
-        this.loadComparison(ids);
+        if (ids.length) {
+          this.mode = 'compare';
+          this.compareIds = ids;
+        } else {
+          this.mode = 'empty';
+          this.initChat();
+        }
       } else {
         this.mode = 'empty';
         this.initChat();
@@ -108,63 +96,6 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.authSub?.unsubscribe();
     this.profileSub?.unsubscribe();
-  }
-
-  private loadComparison(ids: number[]): void {
-    if (ids.length === 0) {
-      this.mode = 'empty';
-      return;
-    }
-    this.loading = true;
-    this.error = '';
-    this.productService.compare(ids).subscribe({
-      next: products => {
-        this.comparison = this.buildComparison(products);
-        this.loading = false;
-      },
-      error: () => {
-        this.error = 'โหลดข้อมูลเปรียบเทียบไม่สำเร็จ';
-        this.loading = false;
-      }
-    });
-  }
-
-  /** สร้าง structured comparison จาก products — ไม่ hardcode string, ดึงไปใช้ต่อได้ทันที */
-  private buildComparison(products: Product[]): ComparisonData {
-    const specParts = products.map(p => this.splitSpec(p.specification));
-    const maxSpecRows = Math.max(0, ...specParts.map(parts => parts.length));
-
-    const attributes: CompareAttribute[] = [
-      { key: 'brand', label: 'แบรนด์', values: products.map(p => p.brand ?? null) },
-      { key: 'category', label: 'หมวดหมู่', values: products.map(p => p.category ?? null) },
-      { key: 'priceMin', label: 'ราคาต่ำสุด (บาท)', values: products.map(p => p.priceMin ?? null) },
-      { key: 'priceMax', label: 'ราคาสูงสุด (บาท)', values: products.map(p => p.priceMax ?? null) },
-      { key: 'source', label: 'แหล่งข้อมูล', values: products.map(p => p.source ?? null) },
-      { key: 'specification', label: 'สเปกเต็ม', values: products.map(p => p.specification ?? null) }
-    ];
-
-    // แตกสเปกเป็นแถวย่อย เทียบ column-by-column ตามตำแหน่ง
-    for (let i = 0; i < maxSpecRows; i++) {
-      attributes.push({
-        key: `spec_${i + 1}`,
-        label: `สเปก #${i + 1}`,
-        values: specParts.map(parts => parts[i] ?? null)
-      });
-    }
-
-    return { products, attributes };
-  }
-
-  private splitSpec(spec?: string): string[] {
-    if (!spec) {
-      return [];
-    }
-    return spec.split('/').map(s => s.trim()).filter(Boolean);
-  }
-
-  priceLabel(p: Product): string {
-    const value = p.priceMin ?? p.priceMax ?? 0;
-    return `฿${value.toLocaleString('th-TH')}`;
   }
 
   // ---- AI แนะนำสินค้า ----
@@ -311,33 +242,8 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
   }
 
   private recordGuestUsage(): void {
-    if (this.isLoggedIn) {
-      return;
-    }
-    const used = this.readGuestUsed() + 1;
-    this.writeGuestUsed(used);
-    this.guestRemaining = Math.max(0, this.guestQuotaMax - used);
-  }
-
-  private computeGuestRemaining(): number {
-    return Math.max(0, this.guestQuotaMax - this.readGuestUsed());
-  }
-
-  private readGuestUsed(): number {
-    try {
-      const raw = localStorage.getItem(this.GUEST_QUOTA_KEY);
-      const n = raw ? parseInt(raw, 10) : 0;
-      return Number.isFinite(n) && n > 0 ? n : 0;
-    } catch {
-      return 0;
-    }
-  }
-
-  private writeGuestUsed(used: number): void {
-    try {
-      localStorage.setItem(this.GUEST_QUOTA_KEY, String(used));
-    } catch {
-      /* storage เต็ม/ปิดใช้งาน — ปล่อยผ่าน ยังทำงานใน memory ได้ */
+    if (!this.isLoggedIn) {
+      this.guestRemaining = recordGuestUse();
     }
   }
 }

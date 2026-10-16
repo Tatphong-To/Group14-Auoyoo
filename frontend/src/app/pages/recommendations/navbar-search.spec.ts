@@ -61,7 +61,9 @@ describe('Navbar search -> AI chat', () => {
   beforeEach(async () => {
     localStorage.removeItem('aiGuestQuotaUsed');
     answers = [];
-    recommend = jasmine.createSpyObj<RecommendService>('RecommendService', ['query', 'getAuto']);
+    // compareAnalysis: หน้าเปรียบเทียบ (?ids=) เรียกผลวิเคราะห์เอง — ไม่ตอบในเทสต์นี้
+    recommend = jasmine.createSpyObj<RecommendService>('RecommendService', ['query', 'getAuto', 'compareAnalysis']);
+    recommend.compareAnalysis.and.returnValue(new Subject<never>().asObservable());
     recommend.query.and.callFake(() => {
       const subject = new Subject<RecommendationResponse>();
       answers.push(subject);

@@ -1,0 +1,29 @@
+:host {
+  display: block;
+  font-family: 'Noto Sans Thai', 'Inter', sans-serif;
+  /* ไม่ให้ทั้งหน้าเลื่อนแนวนอน — การ์ด/ตารางเลื่อนในกรอบของตัวเอง */
+  overflow-x: clip;
+}
+
+/* แถบหัวสีกรมท่า (แบบเดียวกับหน้าประวัติ/รายการโปรด/แชท AI) */
+.cmp-hero { background: #1c316f; color: #fff; }
+.cmp-hero-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px var(--page-gutter) 22px; }
+.crumbs { display: flex; gap: 6px; font-size: 12.5px; font-weight: 600; }
+.crumbs a { color: #fff; text-decoration: none; }
+.crumbs a:hover { text-decoration: underline; }
+.crumbs a:focus-visible { outline: 2px solid #5b8fd6; outline-offset: 2px; }
+.cmp-title { margin: 8px 0 0; font-size: clamp(22px, 2.4vw, 30px); font-weight: 800; color: #f5e6a8; }
+.cmp-hero-icon {
+  flex: 0 0 auto; width: clamp(40px, 3.6vw, 52px); height: auto; fill: none; stroke: #f5e6a8; stroke-width: 2.2;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+
+.cmp-page { display: flex; flex-direction: column; gap: 24px; min-width: 0; padding: 24px var(--page-gutter) 96px; }
+.cmp-page > * { min-width: 0; }
+
+.state { margin: 0; padding: 14px 18px; border-radius: 12px; background: #f3f4f6; color: #374151; font-size: 14px; }
+.state.error { background: #fdecec; color: #8b1d1d; }
+.state.note { background: #fff8e1; color: #6b4e00; }
+.state a { color: #1c316f; font-weight: 700; }
+.link-btn { padding: 0 2px; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.link-btn:focus-visible { outline: 2px solid #5b8fd6; outline-offset: 2px; }
