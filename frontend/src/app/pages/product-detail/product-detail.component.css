@@ -1,22 +1,21 @@
+/* แถบหัวสีกรมท่าเต็มจอ (แบบเดียวกับหน้าประวัติ/รายการโปรด) */
+.pd-hero { background: #1c316f; color: #fff; }
+.pd-hero-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px var(--page-gutter) 22px; }
+.crumbs { display: flex; gap: 6px; font-size: 12.5px; font-weight: 600; }
+.crumbs a { color: #fff; text-decoration: none; }
+.crumbs a:hover { text-decoration: underline; }
+.crumbs a:focus-visible { outline: 2px solid #5b8fd6; outline-offset: 2px; }
+.pd-hero-title { margin: 8px 0 0; font-size: clamp(22px, 2.4vw, 30px); font-weight: 800; color: #f5e6a8; }
+/* ไอคอนเส้นชุดเดียวกับเมนูหน้าหมวดหมู่ สีเหลืองครีม */
+.pd-hero-icon {
+  flex: 0 0 auto; font-size: clamp(40px, 3.6vw, 56px); color: #f5e6a8;
+  font-variation-settings: 'FILL' 0, 'wght' 300;
+}
+
 .pd-page {
   max-width: 1000px;
   margin: 0 auto;
   padding: 32px 24px 96px;
-}
-
-.pd-back {
-  font-size: 13px;
-  color: #1e3a8a;
-  text-decoration: none;
-}
-
-.pd-stub-note {
-  margin: 12px 0 24px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: #fef9c3;
-  color: #854d0e;
-  font-size: 13px;
 }
 
 .pd-note {
@@ -111,4 +110,24 @@
 
 .pd-source-link .material-symbols-outlined {
   font-size: 18px;
+}
+
+/* รายการโปรด | เปรียบเทียบ — ตัวอักษร/ไอคอนสีกรมท่า ไม่มีพื้น คั่นด้วยเส้นตั้ง */
+.pd-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0 0 18px; }
+.pd-action {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 2px; border: 0; background: none;
+  color: #1c316f; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.pd-action .material-symbols-outlined { font-size: 22px; font-variation-settings: 'FILL' 0; }
+.pd-action .material-symbols-outlined.filled { font-variation-settings: 'FILL' 1; }
+.pd-action:hover:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+.pd-action:disabled { opacity: 0.45; cursor: not-allowed; }
+.pd-action:focus-visible { outline: 2px solid #5b8fd6; outline-offset: 2px; border-radius: 6px; }
+.pd-action-wrap { display: inline-flex; }
+.pd-divider { width: 2px; height: 24px; border-radius: 1px; background: #1c316f; }
+
+/* มือถือ: แถวเดียวถ้าพอ ไม่พอเรียงลงมาเป็น 2 แถว (flex-wrap) — จอแคบมากย่อตัวอักษรลงเล็กน้อยให้พอแถวเดียว */
+@media (max-width: 400px) {
+  .pd-actions { gap: 4px 12px; }
+  .pd-action { font-size: 13px; }
 }
