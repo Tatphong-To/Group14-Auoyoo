@@ -13,6 +13,8 @@ export interface RecommendationCriteria {
   brand: string | null;
   /** ชื่อ persona จาก backend (เช่น "PROGRAMMER") — ส่งคืนอย่างเดียว ไม่ตีความฝั่งหน้าเว็บ */
   persona?: string | null;
+  /** คุณสมบัติที่ใช้จัดอันดับ (เช่น ["GAMING"]) — ส่งคืนอย่างเดียว ข้อความถัดไปที่ไม่บอกคุณสมบัติ backend ใช้ชุดเดิมต่อ */
+  features?: string[] | null;
 }
 
 export interface RecommendationResponse {
