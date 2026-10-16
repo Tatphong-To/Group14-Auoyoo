@@ -18,7 +18,8 @@
 .best-swatch { background: #dff3e5; }
 .rec-swatch { background: #fff6d6; }
 
-.wrap { border: 1px solid #d7dbe7; border-radius: 16px; background: #fff; }
+/* position: relative -> ข้อความซ่อน (position: absolute) ในเซลล์อยู่ในกรอบที่เลื่อน ไม่ดันหน้าเว็บให้กว้างเกินจอ */
+.wrap { position: relative; border: 1px solid #d7dbe7; border-radius: 16px; background: #fff; }
 .tbl { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 13.5px; }
 .tbl th, .tbl td { padding: 10px 12px; border-bottom: 1px solid #eceef4; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .label { width: var(--label-w); background: #f7f8fb; color: #1c316f; font-weight: 700; }
