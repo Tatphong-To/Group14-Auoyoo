@@ -26,3 +26,10 @@ body {
   --error: #A61B1B;
   --error-line: #D88A8A;
 }
+
+/* หน้าแชท AI (/recommendations): แถบกรมท่า + ช่องพิมพ์ล็อกกับขอบล่างจอ — เผื่อที่ว่างท้ายหน้าให้ footer ไม่ถูกบัง
+   (ai-chat-panel ใส่/ถอด class นี้เอง) */
+body.ai-chat-docked { padding-bottom: 132px; }
+@media (max-width: 640px) {
+  body.ai-chat-docked { padding-bottom: 120px; }
+}

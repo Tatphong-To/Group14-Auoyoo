@@ -8,14 +8,15 @@
   </defs>
 </svg>
 
-<div class="panel">
+<!-- กล่องแชท: สูงตามข้อความ (ยังไม่เริ่ม = สูงพอดีจอ) เลื่อนทั้งหน้า -->
+<div class="panel" [class.started]="started">
   <div class="toolbar" *ngIf="started">
     <button type="button" class="new-chat" [disabled]="loading" (click)="newChat.emit()">
       <span class="material-symbols-outlined" aria-hidden="true">add_comment</span>เริ่มแชทใหม่
     </button>
   </div>
 
-  <div #log class="log" (scroll)="onScroll()">
+  <div class="log">
     <!-- ===== ยังไม่เริ่มแชท ===== -->
     <div class="welcome" *ngIf="!started">
       <div class="logo-frame"><img src="images/logo.png" alt="AuoYoo" width="72" height="72" /></div>
@@ -51,9 +52,18 @@
       </div>
     </div>
   </div>
+</div>
 
-  <!-- ===== ช่องพิมพ์ ===== -->
+<!-- ===== แถบกรมท่าท้ายจอ + ช่องพิมพ์ (ล็อกกับจอ) — ข้อความเลื่อนผ่านใต้ช่องพิมพ์ ===== -->
+<div class="dock">
+  <div class="band" aria-hidden="true"></div>
+
   <div class="composer-wrap">
+    <button *ngIf="showJumpToLatest" type="button" class="jump" (click)="jumpToLatest()"
+      aria-label="ไปข้อความล่าสุด" title="ไปข้อความล่าสุด">
+      <span class="material-symbols-outlined" aria-hidden="true">arrow_downward</span>
+    </button>
+
     <div class="composer" [class.disabled]="quotaOut">
       <label class="visually-hidden" for="ai-chat-input">พิมพ์บอกความต้องการ</label>
       <textarea #box id="ai-chat-input" rows="2" [value]="input" [attr.maxlength]="maxLength" [disabled]="loading || quotaOut"

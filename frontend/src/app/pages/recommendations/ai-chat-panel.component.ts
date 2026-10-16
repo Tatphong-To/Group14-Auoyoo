@@ -1,29 +1,37 @@
 import {
-  AfterViewChecked, Component, ElementRef, EventEmitter, Input, OnChanges, Output, SimpleChanges, ViewChild
+  AfterViewChecked, Component, ElementRef, EventEmitter, HostListener, Inject, Input, NgZone, OnChanges, OnDestroy, OnInit,
+  Output, SimpleChanges, ViewChild
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import { ProductCardComponent } from '../category/product-card/product-card.component';
 import { ChatMessage } from './recommendations.component';
 
 /** ช่องพิมพ์ขยายตามข้อความได้ไม่เกินนี้ */
 const MAX_INPUT_LINES = 5;
-/** อยู่ห่างก้นรายการไม่เกินนี้ (px) = ถือว่ากำลังดูข้อความล่าสุด -> เลื่อนตามข้อความใหม่ */
-const NEAR_BOTTOM_PX = 80;
+/** อยู่ห่างก้นหน้าไม่เกินนี้ (px) = ถือว่ากำลังดูข้อความล่าสุด -> เลื่อนตามข้อความใหม่ */
+export const NEAR_BOTTOM_PX = 120;
+/** class บน <body> ตอนหน้าแชทเปิด — เผื่อที่ว่างท้ายหน้าให้ footer ไม่ถูกแถบ/ช่องพิมพ์ที่ล็อกกับจอบัง (styles.css) */
+export const CHAT_DOCK_BODY_CLASS = 'ai-chat-docked';
 
 /**
  * หน้าตาของแชท AI แนะนำสินค้า (แสดงผลอย่างเดียว — ตรรกะทั้งหมดอยู่ที่ RecommendationsComponent)
- *  - ยังไม่เริ่มแชท: โลโก้ + หัวข้อ + คำอธิบาย + ปุ่มแนะนำอัตโนมัติ
+ *  - ยังไม่เริ่มแชท: โลโก้ + หัวข้อ + คำอธิบาย + ปุ่มแนะนำอัตโนมัติ (กล่องสูงพอดีจอ)
  *  - กำลังแชท: ฟองข้อความ AI (ซ้าย) / ผู้ใช้ (ขวา, รูปโปรไฟล์จริง) + การ์ดสินค้าแถวเลื่อนแนวนอน
- *  - ช่องพิมพ์ textarea: Enter = ส่ง, Shift+Enter = ขึ้นบรรทัดใหม่, ขยายได้ไม่เกิน 5 บรรทัด
+ *    กล่องสูงตามข้อความ เลื่อนด้วย scrollbar ของหน้าเว็บ (แบบหน้าแชททั่วไป) ไม่มี scrollbar ในกล่อง
+ *  - แถบกรมท่าท้ายจอ + ช่องพิมพ์ล็อกกับจอ (position: fixed) ข้อความเลื่อนผ่านใต้ช่องพิมพ์
+ *    ช่องพิมพ์ textarea: Enter = ส่ง, Shift+Enter = ขึ้นบรรทัดใหม่, ขยายขึ้นด้านบนได้ไม่เกิน 5 บรรทัด
+ *  - ข้อความใหม่ -> เลื่อนทั้งหน้าลงล่างสุด เว้นแต่ผู้ใช้เลื่อนขึ้นไปอ่านอยู่ (มีปุ่ม "ไปข้อความล่าสุด" แทน)
+ *  - มือถือ: แป้นพิมพ์เปิด -> ยกช่องพิมพ์ขึ้นเหนือแป้นพิมพ์ (visualViewport)
  */
 @Component({
   selector: 'app-ai-chat-panel',
   standalone: true,
   imports: [CommonModule, ProductCardComponent],
   templateUrl: './ai-chat-panel.component.html',
-  styleUrl: './ai-chat-panel.component.css'
+  styleUrl: './ai-chat-panel.component.css',
+  host: { '[style.--kb-offset]': "keyboardOffset + 'px'" }
 })
-export class AiChatPanelComponent implements OnChanges, AfterViewChecked {
+export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked, OnDestroy {
   @Input() messages: ChatMessage[] = [];
   @Input() loading = false;
   @Input() isLoggedIn = false;
@@ -39,12 +47,21 @@ export class AiChatPanelComponent implements OnChanges, AfterViewChecked {
   @Output() newChat = new EventEmitter<void>();
   @Output() login = new EventEmitter<void>();
 
-  @ViewChild('log') private log?: ElementRef<HTMLElement>;
   @ViewChild('box') private box?: ElementRef<HTMLTextAreaElement>;
 
   avatarFailed = false;
+  /** ผู้ใช้เลื่อนขึ้นไปอ่านข้อความเก่า -> แสดงปุ่ม "ไปข้อความล่าสุด" */
+  showJumpToLatest = false;
+  /** ความสูงที่แป้นพิมพ์มือถือบังจอด้านล่าง (px) — ยกแถบ + ช่องพิมพ์ขึ้นเท่านี้ */
+  keyboardOffset = 0;
   private stickToBottom = true;
   private pendingScroll = false;
+  /** กำลังเลื่อนแบบ smooth ไปล่างสุด (ปุ่ม) — ระหว่างทางยังไม่ถึงก้นหน้า ไม่ให้ปุ่มโผล่กลับมา */
+  private jumping = false;
+  private jumpTimer?: ReturnType<typeof setTimeout>;
+  private readonly onViewportChange = () => this.zone.run(() => this.updateKeyboardOffset());
+
+  constructor(@Inject(DOCUMENT) private document: Document, private zone: NgZone) {}
 
   /** ยังไม่เริ่มแชท = มีแค่ข้อความทักทายของบอท (ไม่แสดงฟองทักทายซ้ำกับหัวข้อ) */
   get started(): boolean {
@@ -59,23 +76,52 @@ export class AiChatPanelComponent implements OnChanges, AfterViewChecked {
     return !this.loading && !!this.input.trim() && !this.quotaOut;
   }
 
+  ngOnInit(): void {
+    this.document.body.classList.add(CHAT_DOCK_BODY_CLASS);
+    this.document.defaultView?.visualViewport?.addEventListener('resize', this.onViewportChange);
+    this.document.defaultView?.visualViewport?.addEventListener('scroll', this.onViewportChange);
+  }
+
+  ngOnDestroy(): void {
+    this.document.body.classList.remove(CHAT_DOCK_BODY_CLASS);
+    this.document.defaultView?.visualViewport?.removeEventListener('resize', this.onViewportChange);
+    this.document.defaultView?.visualViewport?.removeEventListener('scroll', this.onViewportChange);
+    clearTimeout(this.jumpTimer);
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['messages'] || changes['loading']) this.pendingScroll = true;
     if (changes['userAvatar']) this.avatarFailed = false;
     if (changes['input']) queueMicrotask(() => this.autoGrow());
   }
 
-  /** ข้อความใหม่ -> เลื่อนลงล่างสุด เว้นแต่ผู้ใช้เลื่อนขึ้นไปอ่านข้อความเก่าอยู่ */
+  /** ข้อความใหม่ -> เลื่อนทั้งหน้าลงล่างสุด เว้นแต่ผู้ใช้เลื่อนขึ้นไปอ่านข้อความเก่าอยู่ */
   ngAfterViewChecked(): void {
     if (!this.pendingScroll) return;
     this.pendingScroll = false;
-    const el = this.log?.nativeElement;
-    if (el && this.stickToBottom) el.scrollTop = el.scrollHeight;
+    if (!this.started) return;
+    if (this.stickToBottom) {
+      this.scrollToBottom('auto');
+    } else {
+      this.updateScrollState();
+    }
   }
 
-  onScroll(): void {
-    const el = this.log?.nativeElement;
-    if (el) this.stickToBottom = el.scrollHeight - el.scrollTop - el.clientHeight <= NEAR_BOTTOM_PX;
+  @HostListener('window:scroll')
+  @HostListener('window:resize')
+  onWindowScroll(): void {
+    this.updateScrollState();
+  }
+
+  /** ปุ่ม "ไปข้อความล่าสุด" */
+  jumpToLatest(): void {
+    this.stickToBottom = true;
+    this.showJumpToLatest = false;
+    this.jumping = true;
+    clearTimeout(this.jumpTimer);
+    this.jumpTimer = setTimeout(() => (this.jumping = false), 1200);
+    const reduced = this.document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    this.scrollToBottom(reduced ? 'auto' : 'smooth');
   }
 
   onInput(event: Event): void {
@@ -92,11 +138,39 @@ export class AiChatPanelComponent implements OnChanges, AfterViewChecked {
 
   submit(): void {
     if (!this.canSend) return;
+    // ส่งเอง = อยากเห็นคำตอบ -> ตามไปล่างสุดแม้เลื่อนขึ้นไปอ่านอยู่
     this.stickToBottom = true;
     this.send.emit();
   }
 
-  /** textarea สูงตามข้อความ ไม่เกิน 5 บรรทัด */
+  private scrollToBottom(behavior: ScrollBehavior): void {
+    const win = this.document.defaultView;
+    if (!win) return;
+    win.scrollTo({ top: this.document.documentElement.scrollHeight, behavior });
+  }
+
+  private updateScrollState(): void {
+    const win = this.document.defaultView;
+    if (!win) return;
+    const root = this.document.documentElement;
+    const distance = root.scrollHeight - (win.scrollY + win.innerHeight);
+    if (this.jumping) {
+      if (distance > NEAR_BOTTOM_PX) return; // ยังเลื่อนไม่ถึง
+      this.jumping = false;
+    }
+    this.stickToBottom = distance <= NEAR_BOTTOM_PX;
+    this.showJumpToLatest = this.started && !this.stickToBottom;
+  }
+
+  /** แป้นพิมพ์มือถือบังส่วนล่างของ layout viewport เท่าไร (visualViewport เล็กลง) */
+  private updateKeyboardOffset(): void {
+    const win = this.document.defaultView;
+    const vv = win?.visualViewport;
+    if (!win || !vv) return;
+    this.keyboardOffset = Math.max(0, Math.round(win.innerHeight - vv.height - vv.offsetTop));
+  }
+
+  /** textarea สูงตามข้อความ ไม่เกิน 5 บรรทัด (ช่องพิมพ์ยึดขอบล่าง จึงขยายขึ้นด้านบน) */
   private autoGrow(): void {
     const el = this.box?.nativeElement;
     if (!el) return;

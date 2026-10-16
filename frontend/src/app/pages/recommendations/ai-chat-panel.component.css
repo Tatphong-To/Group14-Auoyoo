@@ -3,19 +3,24 @@
   --c-cream: #f5e6a8;
   --c-bubble: #eef6fb;
   --c-border: #c7c3e0;
+  --page-bg: #fdfbf3;
+  /* แถบกรมท่าท้ายจอ / ระยะขอบล่างของช่องพิมพ์ (ช่องพิมพ์ครึ่งล่างทับแถบ) */
+  --band-h: 64px;
+  --composer-bottom: 30px;
+  /* แป้นพิมพ์มือถือเปิด -> ยกแถบ + ช่องพิมพ์ขึ้นเท่าที่ถูกบัง (ตั้งจาก visualViewport ใน component) */
+  --kb-offset: 0px;
   display: block;
   font-family: 'Noto Sans Thai', 'Inter', sans-serif;
 }
 .defs { position: absolute; width: 0; height: 0; }
 
-/* กล่องแชท: สูงพอดีจอ ข้อความเลื่อนในกล่อง ช่องพิมพ์อยู่ล่างตลอด
-   ไม่มี z-index/transform -> ช่องพิมพ์ลอยทับแถบกรมท่าท้ายหน้า (อยู่นอกกล่อง) ได้ */
+/* กล่องแชท: สูงตามข้อความ เลื่อนทั้งหน้า (ไม่มี scrollbar ในกล่อง) — ยังไม่เริ่มแชทสูงพอดีจอ */
 .panel {
   position: relative;
   display: flex;
   flex-direction: column;
-  /* จอ - navbar (~100) - แถบหัวหน้า (~113) - ระยะบน + ส่วนที่ช่องพิมพ์ล้นลงแถบกรมท่า */
-  height: clamp(420px, calc(100dvh - 300px), 900px);
+  /* จอ - navbar (~100) - แถบหัวหน้า (~113) - ระยะบน - ช่องพิมพ์/แถบท้ายจอ */
+  min-height: max(420px, calc(100dvh - 330px));
   border: 1px solid var(--c-border);
   border-radius: 28px;
   background: #fff;
@@ -28,10 +33,10 @@
 .new-chat .material-symbols-outlined { font-size: 17px; }
 .new-chat:disabled { opacity: 0.5; cursor: default; }
 
-.log { flex: 1; min-height: 0; overflow-y: auto; padding: 22px 26px 12px; overscroll-behavior: contain; }
+.log { flex: 1; display: flex; flex-direction: column; padding: 22px 26px 28px; }
 
 /* ===== ยังไม่เริ่มแชท ===== */
-.welcome { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100%; text-align: center; }
+.welcome { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .logo-frame { display: grid; place-items: center; width: 92px; height: 88px; border: 1px solid #b9bcc6; border-radius: 10px; background: #fff; }
 .logo-frame img { width: 78px; height: 78px; object-fit: contain; }
 .welcome-title { margin: 14px 0 6px; font-size: clamp(22px, 2.6vw, 30px); font-weight: 800; color: var(--c-navy); }
@@ -71,46 +76,80 @@
 .dot:nth-of-type(3) { animation-delay: 0.4s; }
 @keyframes blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
 
-/* ===== ช่องพิมพ์ (ลอยทับขอบบนของแถบกรมท่าท้ายหน้า) ===== */
-.composer-wrap { position: relative; z-index: 3; width: 85%; margin: 0 auto -34px; padding-top: 6px; }
+/* ===== แถบกรมท่าท้ายจอ + ช่องพิมพ์ (ล็อกกับจอ) ===== */
+.band {
+  position: fixed; left: 0; right: 0; bottom: var(--kb-offset); z-index: 150;
+  height: var(--band-h); background: var(--c-navy);
+}
+/* ไล่สีจากพื้นหลังเป็นโปร่งใสเหนือแถบ — ข้อความที่เลื่อนผ่านไม่ตัดกันแข็ง ๆ */
+.band::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 44px; pointer-events: none;
+  background: linear-gradient(to top, var(--page-bg), rgba(253, 251, 243, 0));
+}
+
+/* ยึดขอบล่าง -> textarea ขยายขึ้นด้านบน ไม่ล้นจอ */
+.composer-wrap {
+  position: fixed; left: 50%; bottom: calc(var(--composer-bottom) + var(--kb-offset)); z-index: 151;
+  width: calc((100% - 2 * var(--page-gutter)) * 0.85); transform: translateX(-50%);
+}
 .composer {
   position: relative; padding: 12px 56px 12px 18px; border: 1.5px solid #5f5aa2; border-radius: 12px; background: #fffdf8;
-  box-shadow: 0 6px 18px rgba(28, 49, 111, 0.16);
+  box-shadow: 0 6px 18px rgba(28, 49, 111, 0.18);
 }
-.composer:focus-within { box-shadow: 0 0 0 3px rgba(95, 90, 162, 0.2), 0 6px 18px rgba(28, 49, 111, 0.16); }
+.composer:focus-within { box-shadow: 0 0 0 3px rgba(95, 90, 162, 0.2), 0 6px 18px rgba(28, 49, 111, 0.18); }
 .composer.disabled { background: #f3f4f6; }
 textarea {
   display: block; width: 100%; min-height: 50px; padding: 0; border: 0; outline: none; background: transparent; resize: none;
   font: inherit; font-size: 14px; line-height: 22px; color: #1f2937;
 }
 textarea::placeholder { color: #8a8f9c; }
-.send {
-  position: absolute; right: 10px; bottom: 10px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
-  border: 0; border-radius: 6px; background: #c9ecec; color: var(--c-navy); cursor: pointer;
-}
-.send .material-symbols-outlined { font-size: 20px; font-variation-settings: 'FILL' 1; }
-.send:disabled { opacity: 0.45; cursor: not-allowed; }
 
-.quota { position: absolute; top: -18px; right: 6px; margin: 0; font-size: 11.5px; color: #6b7280; white-space: nowrap; }
+/* ปุ่มส่งตามดีไซน์: พื้นฟ้าอมเขียวอ่อน ลูกศรกรมท่าเข้ม — จางเฉพาะตอนช่องว่าง/AI กำลังตอบ */
+.send {
+  position: absolute; right: 10px; bottom: 10px; display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+  border: 0; border-radius: 7px; background: #c4ebe6; color: #0f1f4d; cursor: pointer;
+  transition: background-color 0.15s, opacity 0.15s;
+}
+.send:hover:not(:disabled) { background: #a9e0da; }
+.send .material-symbols-outlined { font-size: 21px; font-variation-settings: 'FILL' 1; }
+.send:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ปุ่มวงกลม "ไปข้อความล่าสุด" ลอยเหนือช่องพิมพ์ */
+.jump {
+  position: absolute; left: 50%; bottom: calc(100% + 14px); transform: translateX(-50%);
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--c-border); border-radius: 50%;
+  background: #fff; color: var(--c-navy); box-shadow: 0 4px 14px rgba(28, 49, 111, 0.22); cursor: pointer;
+}
+.jump .material-symbols-outlined { font-size: 22px; }
+.jump:hover { background: #f4f3fb; }
+
+/* ข้อความโควตา guest ติดช่องพิมพ์ (ล็อกไปด้วยกัน) — มีพื้นจาง ๆ อ่านออกเวลาข้อความแชทเลื่อนผ่านข้างใต้ */
+.quota {
+  position: absolute; top: -24px; right: 6px; margin: 0; padding: 1px 8px; border-radius: 6px; background: rgba(253, 251, 243, 0.92);
+  font-size: 11.5px; color: #6b7280; white-space: nowrap;
+}
 .quota strong { color: var(--c-navy); }
 .quota strong.low { color: #8b1d1d; }
 .quota.out { color: #8b1d1d; font-weight: 600; }
 .link { padding: 0 2px; border: 0; background: none; color: var(--c-navy); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 
-.new-chat:focus-visible, .auto-btn:focus-visible, .send:focus-visible, .link:focus-visible { outline: 2px solid #5b8fd6; outline-offset: 2px; }
+.new-chat:focus-visible, .auto-btn:focus-visible, .send:focus-visible, .link:focus-visible, .jump:focus-visible {
+  outline: 2px solid #5b8fd6; outline-offset: 2px;
+}
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (max-width: 640px) {
-  .panel { height: clamp(420px, calc(100dvh - 120px), 760px); border-radius: 18px; }
-  .log { padding: 16px 12px 8px; }
+  :host { --band-h: 56px; --composer-bottom: 18px; }
+  .panel { min-height: max(360px, calc(100dvh - 250px)); border-radius: 18px; }
+  .log { padding: 16px 12px 20px; }
   .content { max-width: 85%; }
   .products { grid-auto-columns: 168px; gap: 10px; padding: 10px; }
-  .composer-wrap { width: calc(100% - 16px); margin-bottom: -30px; }
-  /* มือถือ: ข้อความโควตาอยู่เหนือช่องพิมพ์ (ใต้ช่องพิมพ์เป็นแถบกรมท่า) */
-  .composer-wrap { display: flex; flex-direction: column; }
-  .quota { position: static; order: -1; margin: 0 0 4px; text-align: right; white-space: normal; }
+  /* มือถือ: ช่องพิมพ์กว้างเกือบเต็มจอ ข้อความโควตาอยู่เหนือช่องพิมพ์ */
+  .composer-wrap { width: calc(100% - 16px); display: flex; flex-direction: column; }
+  .quota { position: static; order: -1; margin: 0 0 4px; padding: 2px 6px; text-align: right; white-space: normal; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .dot { animation: none; opacity: 0.6; }
+  .send { transition: none; }
 }

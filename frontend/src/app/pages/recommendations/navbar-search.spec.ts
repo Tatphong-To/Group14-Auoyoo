@@ -105,6 +105,17 @@ describe('Navbar search -> AI chat', () => {
     expect(chat()!.chatMessages[chat()!.chatMessages.length - 1].text).toBe('คำอธิบายจาก AI');
   });
 
+  it('ค้นจาก navbar แล้วเข้าหน้าแชท -> เลื่อนทั้งหน้าไปข้อความล่าสุด (ทั้งตอนส่งและตอน AI ตอบ)', async () => {
+    const scrollTo: jasmine.Spy = spyOn(window, 'scrollTo');
+    await searchFromNavbar('หูฟังเกมมิ่ง');
+    expect(scrollTo).toHaveBeenCalledWith(jasmine.objectContaining({ behavior: 'auto' }));
+
+    scrollTo.calls.reset();
+    answerLast();
+    await settle();
+    expect(scrollTo).toHaveBeenCalledWith(jasmine.objectContaining({ behavior: 'auto' }));
+  });
+
   it('กดไอคอนแว่นขยายก็ส่งเหมือนกัน', async () => {
     await searchFromNavbar('เมาส์ไร้สาย', 'button');
     expect(userTexts()).toEqual(['เมาส์ไร้สาย']);

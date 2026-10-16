@@ -31,8 +31,6 @@
           [maxLength]="maxMessageLength" [input]="chatInput" (inputChange)="chatInput = $event"
           (send)="sendQuery()" (auto)="autoRecommend()" (newChat)="newChat()" (login)="requireLoginForAi()">
         </app-ai-chat-panel>
-        <!-- แถบกรมท่าท้ายหน้า: ช่องพิมพ์ในกล่องแชทลอยทับขอบบนของแถบนี้ -->
-        <div class="ai-band" aria-hidden="true"></div>
       </div>
     </ng-container>
 

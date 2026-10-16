@@ -13,6 +13,5 @@
   stroke-linecap: round; stroke-linejoin: round;
 }
 
-/* กล่องแชท + แถบกรมท่าท้ายหน้า (ช่องพิมพ์ในกล่องลอยทับขอบบนของแถบ) */
+/* กล่องแชทยาวตามข้อความ เลื่อนทั้งหน้า — แถบกรมท่า + ช่องพิมพ์ล็อกกับจอ (อยู่ใน ai-chat-panel) */
 .ai-page { position: relative; padding: 22px var(--page-gutter) 0; }
-.ai-band { position: relative; z-index: 2; height: 64px; margin: -36px calc(var(--page-gutter) * -1) 0; background: #1c316f; }

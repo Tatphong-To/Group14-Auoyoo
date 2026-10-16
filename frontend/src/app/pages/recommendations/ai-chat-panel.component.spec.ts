@@ -4,7 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { BehaviorSubject, of } from 'rxjs';
 
-import { AiChatPanelComponent } from './ai-chat-panel.component';
+import { AiChatPanelComponent, CHAT_DOCK_BODY_CLASS, NEAR_BOTTOM_PX } from './ai-chat-panel.component';
 import { RecommendationsComponent, ChatMessage } from './recommendations.component';
 import { CurrentUser, UserProfileService } from '../../services/user-profile/user-profile.service';
 import { RecommendService } from '../../services/recommend/recommend.service';
@@ -100,6 +100,105 @@ describe('AiChatPanelComponent', () => {
     expect((el.querySelector('.send') as HTMLButtonElement).disabled).toBeTrue();
     expect((el.querySelector('.auto-btn') as HTMLButtonElement).disabled).toBeTrue();
     expect(el.querySelector('.quota.out')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('ใช้ครบ 5 ครั้งแล้ว เข้าสู่ระบบเพื่อใช้งานต่อ');
+  });
+
+  it('ปุ่มส่ง: กดได้เมื่อมีข้อความ (ไม่จาง) จางเมื่อช่องว่างหรือ AI กำลังตอบ', () => {
+    render({ messages: [GREETING], isLoggedIn: true, input: '' });
+    const send = () => el.querySelector('.send') as HTMLButtonElement;
+    expect(send().disabled).toBeTrue();
+    render({ input: 'เมาส์ไร้สาย' });
+    expect(send().disabled).toBeFalse();
+    expect(getComputedStyle(send()).opacity).toBe('1');
+    render({ loading: true });
+    expect(send().disabled).toBeTrue();
+  });
+
+  it('เปิดหน้าแชท = ใส่ class เผื่อที่ว่างท้ายหน้าบน <body>; ปิดแล้วถอดออก', () => {
+    render({ messages: [GREETING] });
+    expect(document.body.classList).toContain(CHAT_DOCK_BODY_CLASS);
+    fixture.destroy();
+    expect(document.body.classList).not.toContain(CHAT_DOCK_BODY_CLASS);
+  });
+});
+
+/** แชทยาวกว่าจอ — เลื่อนทั้งหน้า (window) ไม่ใช่กล่องในหน้า */
+describe('AiChatPanelComponent: เลื่อนอัตโนมัติ + ปุ่มไปข้อความล่าสุด', () => {
+  let fixture: ComponentFixture<AiChatPanelComponent>;
+  let el: HTMLElement;
+  let scrollTo: jasmine.Spy;
+
+  const longChat = (n: number): ChatMessage[] => [GREETING,
+    ...Array.from({ length: n }, (_, i) => ({ role: (i % 2 ? 'bot' : 'user') as ChatMessage['role'], text: `ข้อความที่ ${i + 1}\nบรรทัดสอง\nบรรทัดสาม` }))];
+
+  function render(inputs: Partial<Record<keyof AiChatPanelComponent, unknown>>): void {
+    for (const [k, v] of Object.entries(inputs)) fixture.componentRef.setInput(k, v);
+    fixture.detectChanges();
+  }
+
+  /** ผู้ใช้เลื่อนหน้าขึ้นไปบนสุด (เลื่อนจริง แล้วแจ้ง scroll event) */
+  function userScrollsToTop(): void {
+    scrollTo.and.callThrough();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    window.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    scrollTo.calls.reset();
+  }
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [AiChatPanelComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
+    }).compileComponents();
+    fixture = TestBed.createComponent(AiChatPanelComponent);
+    el = fixture.nativeElement;
+    document.body.appendChild(el); // ให้เนื้อหาสูงจริงในหน้า
+    scrollTo = spyOn(window, 'scrollTo').and.callThrough();
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+    el.remove();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  });
+
+  it('ข้อความใหม่ตอนอยู่ล่างสุด -> เลื่อนทั้งหน้าลงล่างสุดเอง ไม่มีปุ่มไปข้อความล่าสุด', () => {
+    render({ messages: longChat(30), isLoggedIn: true });
+    expect(scrollTo).toHaveBeenCalledWith({ top: document.documentElement.scrollHeight, behavior: 'auto' });
+    expect(window.scrollY + window.innerHeight).toBeGreaterThanOrEqual(document.documentElement.scrollHeight - NEAR_BOTTOM_PX);
+    expect(el.querySelector('.jump')).toBeNull();
+  });
+
+  it('เลื่อนขึ้นไปอ่านข้อความเก่า -> ข้อความใหม่ไม่ดึงลง แต่แสดงปุ่ม; กดปุ่มแล้วเลื่อนลงล่างสุดและปุ่มหาย', () => {
+    render({ messages: longChat(30), isLoggedIn: true });
+    userScrollsToTop();
+    expect(el.querySelector('.jump')?.getAttribute('aria-label')).toBe('ไปข้อความล่าสุด');
+
+    render({ messages: longChat(31) });
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(window.scrollY).toBe(0);
+
+    (el.querySelector('.jump') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(scrollTo).toHaveBeenCalledWith(jasmine.objectContaining({ top: document.documentElement.scrollHeight }));
+    expect(el.querySelector('.jump')).toBeNull();
+  });
+
+  it('ส่งข้อความเองระหว่างเลื่อนขึ้นไปอ่าน -> ตามลงไปล่างสุดเมื่อข้อความใหม่เข้ามา', () => {
+    let sent = 0;
+    fixture.componentInstance.send.subscribe(() => sent++);
+    render({ messages: longChat(30), isLoggedIn: true, input: 'ขอหูฟังเกมมิ่ง' });
+    userScrollsToTop();
+
+    (el.querySelector('.send') as HTMLButtonElement).click();
+    render({ messages: [...longChat(30), { role: 'user', text: 'ขอหูฟังเกมมิ่ง' }], loading: true, input: '' });
+
+    expect(sent).toBe(1);
+    expect(scrollTo).toHaveBeenCalledWith({ top: document.documentElement.scrollHeight, behavior: 'auto' });
+  });
+
+  it('ยังไม่เริ่มแชท -> ไม่เลื่อนหน้า', () => {
+    render({ messages: [GREETING], isLoggedIn: true });
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 });
 
