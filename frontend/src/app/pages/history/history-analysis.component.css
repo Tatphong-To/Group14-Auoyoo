@@ -34,3 +34,12 @@
 @media (max-width: 860px) {
   :host { padding: 18px 16px 20px; }
 }
+
+/* จอสัมผัส: ปุ่มช่วงเวลาสูง 44px */
+@media (max-width: 1023px) {
+  .range-toggle button { height: 40px; min-width: 72px; font-size: 14px; }
+  .range-toggle button { position: relative; }
+  .range-toggle button::before { content: ''; position: absolute; inset: -4px 0; }
+  .link-btn { position: relative; }
+  .link-btn::before { content: ''; position: absolute; inset: -13px -4px; }
+}

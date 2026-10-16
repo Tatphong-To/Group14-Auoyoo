@@ -17,7 +17,7 @@
   display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
   border: 0; border-radius: 50%; background: transparent; color: #1c316f; cursor: pointer;
 }
-.cal-nav:hover:not(:disabled) { background: #eef1f8; }
+@media (hover: hover) { .cal-nav:hover:not(:disabled) { background: #eef1f8; } }
 .cal-nav:disabled { color: #c3c8d6; cursor: default; }
 .cal-nav .material-symbols-outlined { font-size: 22px; }
 
@@ -30,7 +30,7 @@
   width: 30px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent;
   font-family: inherit; font-size: 13px; color: #1f2937; cursor: pointer;
 }
-.cal-day:hover:not(:disabled) { background: #eef1f8; }
+@media (hover: hover) { .cal-day:hover:not(:disabled) { background: #eef1f8; } }
 .cal-day.today { color: #c0392b; font-weight: 700; }
 .cal-day.selected { background: #1c316f; color: #f5e6a8; }
 .cal-day.selected.today { color: #f5e6a8; }
@@ -41,3 +41,13 @@
 .cal-day.selected.has-history .dot { background: #f5e6a8; }
 
 .cal-nav:focus-visible, .cal-day:focus-visible { outline: 2px solid #5b8fd6; outline-offset: 1px; }
+
+/* จอสัมผัส: วันที่และลูกศรเปลี่ยนเดือนกดได้ 44px (ปฏิทินกว้างขึ้นตาม แต่ไม่เกินจอ) */
+@media (max-width: 1023px) {
+  .cal { width: min(340px, calc(100vw - 24px)); }
+  .cal-title { font-size: 15px; }
+  .cal-nav { width: 44px; height: 44px; }
+  .cal-grid th { font-size: 12.5px; }
+  .cal-grid td { padding: 0; }
+  .cal-day { width: 100%; max-width: 44px; height: 44px; font-size: 14px; }
+}

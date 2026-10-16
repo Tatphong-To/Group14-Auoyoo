@@ -19,7 +19,7 @@
 }
 .crumbs { display: flex; gap: 6px; font-size: 12.5px; font-weight: 600; color: #fff; }
 .crumbs a { color: #fff; text-decoration: none; }
-.crumbs a:hover { text-decoration: underline; }
+@media (hover: hover) { .crumbs a:hover { text-decoration: underline; } }
 .hist-title { margin: 8px 0 0; font-size: clamp(22px, 2.4vw, 30px); font-weight: 800; color: var(--h-cream); line-height: 1.3; }
 .hist-hero-icon { font-size: clamp(36px, 3.4vw, 48px); color: var(--h-cream); }
 
@@ -36,7 +36,7 @@
   display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
   border: 0; border-radius: 50%; background: transparent; color: var(--h-navy); cursor: pointer;
 }
-.icon-btn:hover:not(:disabled) { background: rgba(28, 49, 111, 0.08); }
+@media (hover: hover) { .icon-btn:hover:not(:disabled) { background: rgba(28, 49, 111, 0.08); } }
 .icon-btn:disabled { color: #b5bccb; cursor: default; }
 .icon-btn .material-symbols-outlined { font-size: 24px; }
 
@@ -51,7 +51,7 @@
 }
 .cal-btn { display: grid; place-items: center; padding: 0 3px 0 6px; }
 .cal-btn .material-symbols-outlined { font-size: 18px; }
-.cal-btn:hover, .today-btn:hover { background: #eef1f8; }
+@media (hover: hover) { .cal-btn:hover, .today-btn:hover { background: #eef1f8; } }
 .cal-pop { position: absolute; top: calc(100% + 8px); right: -44px; z-index: 20; }
 
 /* ===== กระดาน 2 คอลัมน์ ===== */
@@ -87,7 +87,8 @@
   font-family: inherit; font-size: 13.5px; color: var(--h-navy); text-align: left; cursor: pointer;
 }
 .filter-item .material-symbols-outlined { font-size: 18px; color: var(--h-maroon); }
-.filter-item:hover, .filter-item:focus { background: #f4f6fb; outline: none; }
+.filter-item:focus { background: #f4f6fb; outline: none; }
+@media (hover: hover) { .filter-item:hover { background: #f4f6fb; } }
 .filter-item.active { font-weight: 700; color: var(--h-maroon); }
 
 .list-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 -6px; padding: 0 6px 4px; }
@@ -97,7 +98,7 @@
   flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto 76px; align-items: center; gap: 12px;
   min-height: 46px; padding: 6px 4px 6px 22px; border-radius: 12px; color: var(--h-text); text-decoration: none;
 }
-a.item-main:hover { background: #f8e8c9; }
+@media (hover: hover) { a.item-main:hover { background: #f8e8c9; } }
 .item-disabled { cursor: default; }
 .item-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; }
 .badge {
@@ -114,7 +115,7 @@ a.item-main:hover { background: #f8e8c9; }
 }
 .item-delete .material-symbols-outlined { font-size: 19px; }
 .item:hover .item-delete, .item:focus-within .item-delete, .item-delete:disabled { opacity: 1; }
-.item-delete:hover { background: rgba(154, 63, 30, 0.1); }
+@media (hover: hover) { .item-delete:hover { background: rgba(154, 63, 30, 0.1); } }
 @media (hover: none) { .item-delete { opacity: 1; } }
 
 .empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 56px 12px; color: var(--h-muted); }
@@ -129,7 +130,7 @@ a.item-main:hover { background: #f8e8c9; }
   display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border: 0; border-radius: 6px; background: transparent;
   color: #9a3f1e; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
 }
-.delete-all:hover { background: rgba(154, 63, 30, 0.08); }
+@media (hover: hover) { .delete-all:hover { background: rgba(154, 63, 30, 0.08); } }
 .delete-all .material-symbols-outlined { font-size: 18px; }
 
 .icon-btn:focus-visible, .cal-btn:focus-visible, .today-btn:focus-visible, .filter-btn:focus-visible, .item-main:focus-visible,
@@ -160,4 +161,24 @@ a.item-main:hover { background: #f8e8c9; }
 
 @media (prefers-reduced-motion: reduce) {
   .item-delete { transition: none; }
+}
+
+/* จอสัมผัส: ลิงก์ breadcrumb มีพื้นที่กดสูง 44px (ขยายแบบมองไม่เห็น ไม่เปลี่ยนหน้าตา) */
+@media (max-width: 1023px) {
+  .crumbs a { position: relative; }
+  .crumbs a::before { content: ''; position: absolute; inset: -13px -4px; }
+}
+
+/* จอสัมผัส: ปุ่มกดอย่างน้อย 44px */
+@media (max-width: 1023px) {
+  .icon-btn { flex: none; width: 44px; height: 44px; }
+  .today-group { height: 44px; }
+  .cal-btn { min-width: 44px; padding: 0 6px 0 10px; }
+  .today-btn { min-width: 48px; padding: 0 12px 0 8px; font-size: 14px; }
+  .filter-btn { height: 44px; padding: 0 12px; font-size: 13.5px; }
+  .filter-item { min-height: 44px; font-size: 14px; }
+  .item-delete { width: 44px; flex-basis: 44px; margin-right: 0; }
+  .delete-all { min-height: 44px; padding: 4px 12px; font-size: 13.5px; }
+  .link-btn { position: relative; }
+  .link-btn::before { content: ''; position: absolute; inset: -13px -4px; }
 }

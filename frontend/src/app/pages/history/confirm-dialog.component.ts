@@ -40,9 +40,10 @@ import { CommonModule } from '@angular/common';
       border-radius: 8px; font-family: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
     .btn-ghost { border: 1px solid #c9d6ea; background: #fff; color: #1c316f; }
     .btn-danger { border: 0; background: #d32f2f; color: #fff; }
-    .btn-danger:hover:not(:disabled) { background: #b71c1c; }
+    @media (hover: hover) { .btn-danger:hover:not(:disabled) { background: #b71c1c; } }
     .btn:disabled { opacity: .7; cursor: progress; }
     .btn:focus-visible { outline: 2px solid #5b8fd6; outline-offset: 2px; }
+    @media (max-width: 1023px) { .btn { height: 44px; } }
     .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff;
       animation: spin .7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
