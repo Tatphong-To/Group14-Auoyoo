@@ -140,3 +140,12 @@
   .pd-action { min-height: 44px; }
   .pd-source-link { min-height: 44px; box-sizing: border-box; }
 }
+
+/* มือถือ: แถบหัวกรมท่าเตี้ยลง หัวข้อเล็กลง; เนื้อหาเริ่มที่ระยะ --page-top เท่ากันทุกหน้า */
+@media (max-width: 767px) {
+  .pd-hero-inner { padding: 12px var(--page-gutter) 14px; }
+  .crumbs { font-size: 13px; }
+  .pd-hero-title { margin-top: 4px; font-size: 20px; }
+  .pd-hero-icon { font-size: 32px; }
+  .pd-page { padding: var(--page-top) var(--page-gutter) 64px; }
+}
