@@ -1,9 +1,11 @@
 <ng-container *ngIf="items$ | async as items">
 <ng-container *ngIf="items.length > 0">
 <!-- ที่ว่างในหน้า (สูงเท่าแถบลอย) -> เลื่อนเนื้อหาท้ายหน้าพ้นแถบได้เสมอ ไม่โดนบังจนกดไม่ได้ -->
-<div class="cb-spacer" aria-hidden="true" [style.height.px]="barHeight"></div>
+<!-- หน้าแชท AI (docked): หน้าแชทเผื่อที่ว่างท้ายหน้าให้เอง -->
+<div class="cb-spacer" *ngIf="!docked" aria-hidden="true" [style.height.px]="barHeight"></div>
 
-<section #bar class="compare-bar" [class.collapsed]="collapsed" aria-label="แถบเปรียบเทียบสินค้า">
+<section #bar class="compare-bar" [class.collapsed]="collapsed" [class.docked]="docked"
+  [style.bottom.px]="docked ? dockBottom : null" aria-label="แถบเปรียบเทียบสินค้า">
   <div class="cb-header">
     <button class="cb-toggle" type="button" (click)="toggleCollapsed()"
       [attr.aria-expanded]="!collapsed" aria-label="ย่อ/ขยายแถบเปรียบเทียบ">
@@ -13,8 +15,9 @@
       <span class="cb-count">{{ items.length }}/{{ max }}</span>
     </button>
 
-    <div class="cb-header-actions" *ngIf="!collapsed">
-      <button class="cb-clear" type="button" (click)="clearAll()">ล้างทั้งหมด</button>
+    <!-- หน้าแชท AI แบบย่อ: เหลือปุ่มเปรียบเทียบ (ไม่มีล้างทั้งหมด/การ์ด) -->
+    <div class="cb-header-actions" *ngIf="!collapsed || docked">
+      <button class="cb-clear" type="button" *ngIf="!collapsed" (click)="clearAll()">ล้างทั้งหมด</button>
       <button class="cb-compare" type="button" (click)="compareNow()" [disabled]="items.length < 2">
         เปรียบเทียบ <span aria-hidden="true">→</span>
       </button>

@@ -5,6 +5,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { BehaviorSubject, of } from 'rxjs';
 
 import { AiChatPanelComponent, CHAT_DOCK_BODY_CLASS, NEAR_BOTTOM_PX } from './ai-chat-panel.component';
+import { ChatDockService } from '../../services/chat-dock/chat-dock.service';
 import { RecommendationsComponent, ChatMessage } from './recommendations.component';
 import { CurrentUser, UserProfileService } from '../../services/user-profile/user-profile.service';
 import { RecommendService } from '../../services/recommend/recommend.service';
@@ -199,6 +200,32 @@ describe('AiChatPanelComponent: เลื่อนอัตโนมัติ + 
   it('ยังไม่เริ่มแชท -> ไม่เลื่อนหน้า', () => {
     render({ messages: [GREETING], isLoggedIn: true });
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('แถบเปรียบเทียบซ้อนเหนือช่องพิมพ์: แจ้งความสูงช่องพิมพ์ให้แถบ, ยกปุ่มไปข้อความล่าสุด + ที่ว่างท้ายหน้าตามความสูงแถบ', async () => {
+    const dock = TestBed.inject(ChatDockService);
+    render({ messages: longChat(30), isLoggedIn: true });
+    expect(dock.active$.value).toBeTrue();
+    await new Promise(r => setTimeout(r, 50)); // ResizeObserver ของช่องพิมพ์
+    expect(dock.dockTop$.value).toBeGreaterThan(60);
+
+    dock.compareBarHeight$.next(52);
+    fixture.detectChanges();
+    expect(el.style.getPropertyValue('--compare-stack')).toBe('62px');
+    expect(document.body.style.getPropertyValue('--chat-dock-extra')).toBe('62px');
+    userScrollsToTop();
+    const jump = el.querySelector('.jump') as HTMLElement;
+    const composer = el.querySelector('.composer') as HTMLElement;
+    // ปุ่มอยู่เหนือแถบเปรียบเทียบ (สูงกว่าขอบบนช่องพิมพ์อย่างน้อยเท่าความสูงแถบ)
+    expect(composer.getBoundingClientRect().top - jump.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(62);
+
+    dock.compareBarHeight$.next(0);
+    fixture.detectChanges();
+    expect(document.body.style.getPropertyValue('--chat-dock-extra')).toBe('0px');
+
+    fixture.destroy();
+    expect(dock.active$.value).toBeFalse();
+    expect(document.body.style.getPropertyValue('--chat-dock-extra')).toBe('');
   });
 });
 

@@ -66,6 +66,13 @@
   outline: 2px solid #5b8fd6; outline-offset: 2px;
 }
 
+/* หน้าแชท AI: เหนือช่องพิมพ์ (bottom ตั้งจาก component) กว้างเท่าช่องพิมพ์; แบบย่อเป็นแถบเตี้ยบรรทัดเดียว */
+.compare-bar.docked { width: calc((100vw - 2 * var(--page-gutter)) * 0.85); }
+.compare-bar.docked.collapsed { width: auto; max-width: calc(100vw - 32px); padding: 6px 8px 6px 14px; }
+.compare-bar.docked.collapsed .cb-header { flex-wrap: nowrap; }
+.compare-bar.docked.collapsed .cb-header-actions { flex: none; }
+.compare-bar.docked.collapsed .cb-compare { min-height: 34px; padding: 0 16px; white-space: nowrap; }
+
 /* ที่ว่างท้ายหน้าเท่ากับความสูงแถบ + ระยะลอย */
 .cb-spacer { margin-bottom: 16px; }
 
@@ -78,6 +85,7 @@
   .cb-icon { display: inline; }
   .cb-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .cb-header-actions { gap: 6px; }
+  .compare-bar.docked { width: calc(100vw - 16px); }
   .cb-clear, .cb-compare { min-height: 36px; padding: 0 12px; font-size: 13px; }
   .cb-items { gap: 8px; margin-top: 8px; }
   .cb-card { width: 210px; padding: 8px 32px 8px 8px; gap: 8px; }

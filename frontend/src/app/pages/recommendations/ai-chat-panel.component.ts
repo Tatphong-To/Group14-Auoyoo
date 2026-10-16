@@ -5,6 +5,9 @@ import {
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { ProductCardComponent } from '../category/product-card/product-card.component';
 import { ChatMessage } from './recommendations.component';
+import { ChatDockService } from '../../services/chat-dock/chat-dock.service';
+import { DOCK_GAP_PX } from '../../components/compare-bar/compare-bar.component';
+import { Subscription } from 'rxjs';
 
 /** ช่องพิมพ์ขยายตามข้อความได้ไม่เกินนี้ */
 const MAX_INPUT_LINES = 5;
@@ -22,6 +25,8 @@ export const CHAT_DOCK_BODY_CLASS = 'ai-chat-docked';
  *    ช่องพิมพ์ textarea: Enter = ส่ง, Shift+Enter = ขึ้นบรรทัดใหม่, ขยายขึ้นด้านบนได้ไม่เกิน 5 บรรทัด
  *  - ข้อความใหม่ -> เลื่อนทั้งหน้าลงล่างสุด เว้นแต่ผู้ใช้เลื่อนขึ้นไปอ่านอยู่ (มีปุ่ม "ไปข้อความล่าสุด" แทน)
  *  - มือถือ: แป้นพิมพ์เปิด -> ยกช่องพิมพ์ขึ้นเหนือแป้นพิมพ์ (visualViewport)
+ *  - มีสินค้าในแถบเปรียบเทียบ: แถบย้ายมาอยู่เหนือช่องพิมพ์ (ChatDockService) — ปุ่ม "ไปข้อความล่าสุด"
+ *    และที่ว่างท้ายหน้ายกขึ้นตามความสูงแถบ
  */
 @Component({
   selector: 'app-ai-chat-panel',
@@ -29,7 +34,7 @@ export const CHAT_DOCK_BODY_CLASS = 'ai-chat-docked';
   imports: [CommonModule, ProductCardComponent],
   templateUrl: './ai-chat-panel.component.html',
   styleUrl: './ai-chat-panel.component.css',
-  host: { '[style.--kb-offset]': "keyboardOffset + 'px'" }
+  host: { '[style.--kb-offset]': "keyboardOffset + 'px'", '[style.--compare-stack]': "compareStack + 'px'" }
 })
 export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked, OnDestroy {
   @Input() messages: ChatMessage[] = [];
@@ -48,12 +53,28 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
   @Output() login = new EventEmitter<void>();
 
   @ViewChild('box') private box?: ElementRef<HTMLTextAreaElement>;
+  @ViewChild('wrap') private set wrapRef(ref: ElementRef<HTMLElement> | undefined) {
+    this.wrapObserver?.disconnect();
+    this.wrapEl = ref?.nativeElement;
+    if (this.wrapEl && typeof ResizeObserver !== 'undefined') {
+      this.wrapObserver = new ResizeObserver(() => this.zone.run(() => this.publishDockTop()));
+      this.wrapObserver.observe(this.wrapEl);
+    }
+  }
 
   avatarFailed = false;
   /** ผู้ใช้เลื่อนขึ้นไปอ่านข้อความเก่า -> แสดงปุ่ม "ไปข้อความล่าสุด" */
   showJumpToLatest = false;
   /** ความสูงที่แป้นพิมพ์มือถือบังจอด้านล่าง (px) — ยกแถบ + ช่องพิมพ์ขึ้นเท่านี้ */
   keyboardOffset = 0;
+  /** ความสูงแถบเปรียบเทียบที่ซ้อนอยู่เหนือช่องพิมพ์ + ระยะห่าง (0 = ไม่มีแถบ) */
+  compareStack = 0;
+  private wrapEl?: HTMLElement;
+  private compareBarHeight = 0;
+  /** ข้อความโควตาที่ลอยเหนือกรอบช่องพิมพ์ (จอใหญ่) สูงเกินขอบบนกรอบเท่าไร — แถบเปรียบเทียบอยู่เหนือส่วนนี้ด้วย */
+  private quotaAbove = 0;
+  private wrapObserver?: ResizeObserver;
+  private dockSub?: Subscription;
   private stickToBottom = true;
   private pendingScroll = false;
   /** กำลังเลื่อนแบบ smooth ไปล่างสุด (ปุ่ม) — ระหว่างทางยังไม่ถึงก้นหน้า ไม่ให้ปุ่มโผล่กลับมา */
@@ -61,7 +82,7 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
   private jumpTimer?: ReturnType<typeof setTimeout>;
   private readonly onViewportChange = () => this.zone.run(() => this.updateKeyboardOffset());
 
-  constructor(@Inject(DOCUMENT) private document: Document, private zone: NgZone) {}
+  constructor(@Inject(DOCUMENT) private document: Document, private zone: NgZone, private chatDock: ChatDockService) {}
 
   /** ยังไม่เริ่มแชท = มีแค่ข้อความทักทายของบอท (ไม่แสดงฟองทักทายซ้ำกับหัวข้อ) */
   get started(): boolean {
@@ -78,12 +99,22 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
 
   ngOnInit(): void {
     this.document.body.classList.add(CHAT_DOCK_BODY_CLASS);
+    this.chatDock.active$.next(true);
+    this.dockSub = this.chatDock.compareBarHeight$.subscribe(h => {
+      this.compareBarHeight = h;
+      this.updateCompareStack();
+    });
     this.document.defaultView?.visualViewport?.addEventListener('resize', this.onViewportChange);
     this.document.defaultView?.visualViewport?.addEventListener('scroll', this.onViewportChange);
   }
 
   ngOnDestroy(): void {
     this.document.body.classList.remove(CHAT_DOCK_BODY_CLASS);
+    this.document.body.style.removeProperty('--chat-dock-extra');
+    this.dockSub?.unsubscribe();
+    this.wrapObserver?.disconnect();
+    this.chatDock.dockTop$.next(0);
+    this.chatDock.active$.next(false);
     this.document.defaultView?.visualViewport?.removeEventListener('resize', this.onViewportChange);
     this.document.defaultView?.visualViewport?.removeEventListener('scroll', this.onViewportChange);
     clearTimeout(this.jumpTimer);
@@ -111,6 +142,7 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
   @HostListener('window:resize')
   onWindowScroll(): void {
     this.updateScrollState();
+    this.publishDockTop();
   }
 
   /** ปุ่ม "ไปข้อความล่าสุด" */
@@ -168,6 +200,28 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
     const vv = win?.visualViewport;
     if (!win || !vv) return;
     this.keyboardOffset = Math.max(0, Math.round(win.innerHeight - vv.height - vv.offsetTop));
+    // ช่องพิมพ์ขยับตามแป้นพิมพ์หลังรอบ render นี้ -> วัดใหม่รอบถัดไป
+    queueMicrotask(() => this.publishDockTop());
+  }
+
+  /** ปุ่ม "ไปข้อความล่าสุด" + ที่ว่างท้ายหน้า ยกขึ้นเท่าแถบเปรียบเทียบ (และข้อความโควตาที่แถบหลบ) */
+  private updateCompareStack(): void {
+    this.compareStack = this.compareBarHeight > 0 ? this.compareBarHeight + DOCK_GAP_PX + this.quotaAbove : 0;
+    // styles.css: body.ai-chat-docked เผื่อที่ว่างท้ายหน้าเพิ่มเท่านี้
+    this.document.body.style.setProperty('--chat-dock-extra', `${this.compareStack}px`);
+  }
+
+  /** ระยะจากขอบล่างจอถึงขอบบนของช่องพิมพ์ -> แถบเปรียบเทียบวางเหนือระยะนี้ */
+  private publishDockTop(): void {
+    const win = this.document.defaultView;
+    if (!win || !this.wrapEl) return;
+    // จอใหญ่ข้อความโควตาลอยอยู่เหนือกรอบช่องพิมพ์ (absolute) — นับรวมด้วย แถบเปรียบเทียบจะได้ไม่บัง
+    const tops = [this.wrapEl, ...Array.from(this.wrapEl.querySelectorAll<HTMLElement>('.quota'))]
+      .map(e => e.getBoundingClientRect().top);
+    const top = Math.max(0, Math.round(win.innerHeight - Math.min(...tops)));
+    this.quotaAbove = Math.max(0, Math.round(this.wrapEl.getBoundingClientRect().top - Math.min(...tops)));
+    this.updateCompareStack();
+    if (top !== this.chatDock.dockTop$.value) this.chatDock.dockTop$.next(top);
   }
 
   /** textarea สูงตามข้อความ ไม่เกิน 5 บรรทัด (ช่องพิมพ์ยึดขอบล่าง จึงขยายขึ้นด้านบน) */

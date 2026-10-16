@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
-import { CompareBarComponent } from './compare-bar.component';
+import { CompareBarComponent, DOCK_GAP_PX } from './compare-bar.component';
+import { ChatDockService } from '../../services/chat-dock/chat-dock.service';
 import { CompareService } from '../../services/compare/compare.service';
 import { Product } from '../../models/product';
 
@@ -98,5 +99,77 @@ describe('CompareBarComponent', () => {
     fixture.detectChanges();
     expect(el.querySelector('.cb-items')).toBeNull();
     expect(el.querySelector('.cb-toggle')?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  // ===================== หน้าแชท AI (ช่องพิมพ์ล็อกกับจอ) =====================
+
+  describe('หน้าแชท AI (ChatDockService.active$)', () => {
+    let dock: ChatDockService;
+    const bar = () => el.querySelector('.compare-bar') as HTMLElement | null;
+
+    beforeEach(() => {
+      dock = TestBed.inject(ChatDockService);
+      compare.toggle(product(1));
+      compare.toggle(product(2));
+      fixture.detectChanges();
+    });
+
+    afterEach(() => {
+      dock.active$.next(false);
+      dock.dockTop$.next(0);
+    });
+
+    it('หุบเป็นแบบย่อ: "เปรียบเทียบ 2/4" + ปุ่มเปรียบเทียบ ไม่มีการ์ด/ล้างทั้งหมด และวางเหนือช่องพิมพ์ ไม่มีที่ว่างท้ายหน้าซ้ำ', () => {
+      dock.dockTop$.next(120);
+      dock.active$.next(true);
+      fixture.detectChanges();
+
+      expect(bar()!.classList).toContain('docked');
+      expect(bar()!.classList).toContain('collapsed');
+      expect(el.querySelector('.cb-count')?.textContent?.trim()).toBe('2/4');
+      expect(el.querySelector('.cb-title')?.textContent?.trim()).toBe('เปรียบเทียบ');
+      expect(el.querySelector('.cb-compare')).not.toBeNull();
+      expect(el.querySelector('.cb-clear')).toBeNull();
+      expect(el.querySelector('.cb-items')).toBeNull();
+      expect(bar()!.style.bottom).toBe(`${120 + DOCK_GAP_PX}px`);
+      expect(el.querySelector('.cb-spacer')).toBeNull();
+    });
+
+    it('แบบย่อกดเปรียบเทียบได้เลย; กดหัวแถบแล้วกางเต็ม (การ์ด + ล้างทั้งหมด)', () => {
+      const router = TestBed.inject(Router);
+      spyOn(router, 'navigate');
+      dock.active$.next(true);
+      fixture.detectChanges();
+
+      (el.querySelector('.cb-compare') as HTMLButtonElement).click();
+      expect(router.navigate).toHaveBeenCalledWith(['/recommendations'], { queryParams: { ids: '1,2' } });
+
+      (el.querySelector('.cb-toggle') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(el.querySelectorAll('.cb-card').length).toBe(2);
+      expect(el.querySelector('.cb-clear')).not.toBeNull();
+    });
+
+    it('เพิ่มสินค้าระหว่างอยู่หน้าแชท -> ไม่กางเอง (ไม่บังแชท) แต่จำนวนเปลี่ยน', () => {
+      dock.active$.next(true);
+      fixture.detectChanges();
+      compare.toggle(product(3));
+      fixture.detectChanges();
+      expect(bar()!.classList).toContain('collapsed');
+      expect(el.querySelector('.cb-count')?.textContent?.trim()).toBe('3/4');
+    });
+
+    it('ออกจากหน้าแชท -> กลับเป็นแบบเดิมทุกอย่าง (กาง, ล่างจอ, มีที่ว่างท้ายหน้า)', () => {
+      dock.active$.next(true);
+      fixture.detectChanges();
+      dock.active$.next(false);
+      fixture.detectChanges();
+
+      expect(bar()!.classList).not.toContain('docked');
+      expect(bar()!.classList).not.toContain('collapsed');
+      expect(bar()!.style.bottom).toBe('');
+      expect(el.querySelector('.cb-spacer')).not.toBeNull();
+      expect(el.querySelectorAll('.cb-card').length).toBe(2);
+    });
   });
 });

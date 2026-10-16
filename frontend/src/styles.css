@@ -29,7 +29,8 @@ body {
 
 /* หน้าแชท AI (/recommendations): แถบกรมท่า + ช่องพิมพ์ล็อกกับขอบล่างจอ — เผื่อที่ว่างท้ายหน้าให้ footer ไม่ถูกบัง
    (ai-chat-panel ใส่/ถอด class นี้เอง) */
-body.ai-chat-docked { padding-bottom: 132px; }
+/* --chat-dock-extra = ความสูงแถบเปรียบเทียบที่ซ้อนเหนือช่องพิมพ์ (0 ถ้าไม่มี) */
+body.ai-chat-docked { padding-bottom: calc(132px + var(--chat-dock-extra, 0px)); }
 @media (max-width: 640px) {
-  body.ai-chat-docked { padding-bottom: 120px; }
+  body.ai-chat-docked { padding-bottom: calc(120px + var(--chat-dock-extra, 0px)); }
 }

@@ -115,8 +115,9 @@ textarea::placeholder { color: #8a8f9c; }
 .send:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ปุ่มวงกลม "ไปข้อความล่าสุด" ลอยเหนือช่องพิมพ์ */
+/* มีแถบเปรียบเทียบซ้อนเหนือช่องพิมพ์ -> ยกปุ่มขึ้นเหนือแถบ (--compare-stack ตั้งจาก component) */
 .jump {
-  position: absolute; left: 50%; bottom: calc(100% + 14px); transform: translateX(-50%);
+  position: absolute; left: 50%; bottom: calc(100% + 14px + var(--compare-stack, 0px)); transform: translateX(-50%);
   display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--c-border); border-radius: 50%;
   background: #fff; color: var(--c-navy); box-shadow: 0 4px 14px rgba(28, 49, 111, 0.22); cursor: pointer;
 }
