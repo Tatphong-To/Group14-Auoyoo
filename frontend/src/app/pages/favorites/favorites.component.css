@@ -11,7 +11,7 @@
 .fav-hero-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px var(--page-gutter) 22px; }
 .crumbs { display: flex; gap: 6px; font-size: 12.5px; font-weight: 600; }
 .crumbs a { color: #fff; text-decoration: none; }
-.crumbs a:hover { text-decoration: underline; }
+@media (hover: hover) { .crumbs a:hover { text-decoration: underline; } }
 .fav-title { margin: 8px 0 0; font-size: clamp(22px, 2.4vw, 30px); font-weight: 800; color: var(--f-cream); }
 .fav-hero-icon, .state-icon { fill: none; stroke: var(--f-cream); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .fav-hero-icon { width: clamp(40px, 3.6vw, 56px); height: auto; }
@@ -28,7 +28,7 @@
   flex: 0 0 auto; padding: 7px 18px; border: 0; border-radius: 999px; background: #e3e7f2; color: var(--f-navy);
   font: inherit; font-size: 13.5px; white-space: nowrap; cursor: pointer;
 }
-.fav-tab:hover { background: #d6dcec; }
+@media (hover: hover) { .fav-tab:hover { background: #d6dcec; } }
 .fav-tab.active { background: var(--f-navy); color: var(--f-cream); font-weight: 600; }
 
 .sort { position: relative; flex: 0 0 auto; }
@@ -47,7 +47,8 @@
   display: block; width: 100%; padding: 11px 18px; border: 0; background: transparent; color: #1f2a44;
   font: inherit; font-size: 14px; text-align: left; white-space: nowrap; cursor: pointer;
 }
-.sort-item:hover, .sort-item:focus { background: #f5f6fa; outline: none; }
+.sort-item:focus { background: #f5f6fa; outline: none; }
+@media (hover: hover) { .sort-item:hover { background: #f5f6fa; } }
 .sort-item.active { color: var(--f-maroon); font-weight: 600; }
 
 /* ===== การ์ด ===== */
@@ -75,7 +76,7 @@
   padding: 9px 22px; border: 1.5px solid var(--f-navy); border-radius: 999px; background: #fff; color: var(--f-navy);
   font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer;
 }
-.state-btn:hover { background: var(--f-navy); color: var(--f-cream); }
+@media (hover: hover) { .state-btn:hover { background: var(--f-navy); color: var(--f-cream); } }
 
 /* ===== แถบเลิกทำ ===== */
 .snackbar {
@@ -84,7 +85,7 @@
   box-shadow: 0 10px 26px rgba(15, 23, 42, 0.3); font-size: 14px; white-space: nowrap;
 }
 .undo-btn { padding: 6px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--f-cream); font: inherit; font-weight: 700; cursor: pointer; }
-.undo-btn:hover { background: rgba(255, 255, 255, 0.1); }
+@media (hover: hover) { .undo-btn:hover { background: rgba(255, 255, 255, 0.1); } }
 
 .fav-tab:focus-visible, .sort-btn:focus-visible, .state-btn:focus-visible, .undo-btn:focus-visible, .crumbs a:focus-visible {
   outline: 2px solid #5b8fd6; outline-offset: 2px;
@@ -105,4 +106,22 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sk-frame, .sk-line, .sk-chips span, .sk-bottom { animation: none; }
+}
+
+/* จอสัมผัส: ลิงก์ breadcrumb มีพื้นที่กดสูง 44px (ขยายแบบมองไม่เห็น ไม่เปลี่ยนหน้าตา) */
+@media (max-width: 1023px) {
+  .crumbs a { position: relative; }
+  .crumbs a::before { content: ''; position: absolute; inset: -13px -4px; }
+}
+
+/* จอสัมผัส: แท็บ ปุ่มเรียงลำดับ เมนูเรียง และปุ่มอื่น ๆ สูงอย่างน้อย 44px */
+@media (max-width: 1023px) {
+  .fav-tab { min-height: 44px; font-size: 14px; }
+  .sort-btn { height: 44px; }
+  .sort-item { min-height: 44px; }
+  .state-btn { min-height: 44px; }
+  .undo-btn { min-height: 44px; }
+}
+@media (max-width: 640px) {
+  .sort-btn { width: 44px; }
 }

@@ -12,7 +12,7 @@
   font-family: 'Inter', 'Noto Sans Thai', sans-serif;
   transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.25s ease;
 }
-.card:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(31, 47, 77, 0.12); }
+@media (hover: hover) { .card:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(31, 47, 77, 0.12); } }
 .card.leaving { opacity: 0; transform: scale(0.96); pointer-events: none; }
 
 /* ปุ่มลบ: หัวใจทึบในวงกลมเล็ก มุมขวาบน */
@@ -34,7 +34,7 @@
   transition: transform 0.15s;
 }
 .remove .material-symbols-outlined { font-size: 20px; font-variation-settings: 'FILL' 1; }
-.remove:hover { transform: scale(1.08); }
+@media (hover: hover) { .remove:hover { transform: scale(1.08); } }
 
 .frame {
   display: grid;
@@ -103,11 +103,17 @@
   text-decoration: none;
   white-space: nowrap;
 }
-.detail:hover { background: #f3f5fb; }
+@media (hover: hover) { .detail:hover { background: #f3f5fb; } }
 
 .remove:focus-visible, .detail:focus-visible { outline: 2px solid #5b8fd6; outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   .card { transition: opacity 0.25s; }
   .card:hover, .card.leaving { transform: none; }
+}
+
+/* จอสัมผัส: หัวใจยังเป็นวงกลม 34px แต่พื้นที่กดรอบ ๆ 44px; ปุ่มดูรายละเอียดสูง 44px */
+@media (max-width: 1023px) {
+  .remove::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; }
+  .detail { min-height: 44px; box-sizing: border-box; padding: 5px 12px; font-size: 13.5px; }
 }
