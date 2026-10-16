@@ -231,3 +231,9 @@
     font-size: 32px;
   }
 }
+
+/* มือถือ/แท็บเล็ต: ช่องพิมพ์ 16px ขึ้นไป — iPhone ไม่ซูมหน้าเว็บตอนแตะช่องพิมพ์ */
+@media (max-width: 1023px) {
+  .login-form input[type="text"],
+  .login-form input[type="password"] { font-size: 16px; }
+}

@@ -150,6 +150,11 @@ textarea::placeholder { color: #8a8f9c; }
   .quota { position: static; order: -1; margin: 0 0 4px; padding: 2px 6px; text-align: right; white-space: normal; }
 }
 
+/* มือถือ/แท็บเล็ต: ช่องพิมพ์ 16px ขึ้นไป — iPhone ไม่ซูมหน้าเว็บตอนแตะช่องพิมพ์ */
+@media (max-width: 1023px) {
+  textarea { font-size: 16px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dot { animation: none; opacity: 0.6; }
   .send { transition: none; }
