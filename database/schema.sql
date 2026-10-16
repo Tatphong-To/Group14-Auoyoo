@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS user_activity (
     price         NUMERIC(12, 2),
     budget_min    NUMERIC(12, 2),
     budget_max    NUMERIC(12, 2),
+    compare_ids   VARCHAR(100),                -- รหัสสินค้าที่เปรียบเทียบ "12,5,40" (source COMPARE — migration 013)
     created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
