@@ -115,10 +115,7 @@
   transition: filter 0.15s ease, transform 0.15s ease;
 }
 
-.auth-modal-close:hover {
-  filter: brightness(1.15);
-  transform: scale(1.06);
-}
+@media (hover: hover) { .auth-modal-close:hover { filter: brightness(1.15); transform: scale(1.06); } }
 
 .auth-modal-close:focus-visible {
   outline: 2px solid var(--title);
@@ -195,6 +192,12 @@
     padding-bottom: 28px;
     border-radius: 16px;
   }
+}
+
+/* จอสัมผัส: ปุ่ม X วงกลม 36px + พื้นที่กดมองไม่เห็นรอบ ๆ = 44px */
+@media (max-width: 1023px) {
+  .auth-modal-close { width: 36px; height: 36px; }
+  .auth-modal-close::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

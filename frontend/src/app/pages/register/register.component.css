@@ -75,9 +75,7 @@
   cursor: pointer;
 }
 
-.toggle-password:hover {
-  background: rgba(154, 63, 30, 0.08);
-}
+@media (hover: hover) { .toggle-password:hover { background: rgba(154, 63, 30, 0.08); } }
 
 .toggle-password:focus-visible {
   outline: 2px solid var(--label);
@@ -219,9 +217,7 @@
   transition: filter 0.15s ease;
 }
 
-.register-submit:hover:not(:disabled) {
-  filter: brightness(0.9);
-}
+@media (hover: hover) { .register-submit:hover:not(:disabled) { filter: brightness(0.9); } }
 
 .register-submit:focus-visible {
   outline: 2px solid var(--title);
@@ -277,6 +273,17 @@
   .register-form input[type="text"],
   .register-form input[type="email"],
   .register-form input[type="password"] { font-size: 16px; }
+}
+
+/* จอสัมผัส: ช่องกรอก/ตัวเลือก/ลิงก์ สูง 44px; ปุ่มดูรหัสผ่านมีพื้นที่กดรอบ ๆ 44px */
+@media (max-width: 1023px) {
+  .register-form input[type="text"],
+  .register-form input[type="email"],
+  .register-form input[type="password"] { min-height: 44px; }
+  .toggle-password { bottom: 6px; }
+  .toggle-password::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
+  .register-form .remember { min-height: 44px; }
+  .back-link { min-height: 44px; margin-top: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

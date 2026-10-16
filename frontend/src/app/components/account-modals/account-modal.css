@@ -103,7 +103,7 @@
   flex: 0 0 auto; margin: 5px 0 0; padding: 0; border: 0; background: transparent;
   color: var(--acc-red); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
 }
-.acc-forgot:hover { text-decoration: underline; }
+@media (hover: hover) { .acc-forgot:hover { text-decoration: underline; } }
 
 .acc-submit {
   display: flex;
@@ -123,7 +123,7 @@
   cursor: pointer;
   transition: filter 0.15s;
 }
-.acc-submit:hover:not(:disabled) { filter: brightness(1.15); }
+@media (hover: hover) { .acc-submit:hover:not(:disabled) { filter: brightness(1.15); } }
 .acc-submit:disabled { opacity: 0.75; cursor: progress; }
 .acc-submit-narrow { max-width: 300px; margin: 0 auto; }
 
@@ -144,7 +144,7 @@
   padding: 0 2px; border: 0; background: transparent; color: var(--acc-red);
   font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
 }
-.acc-resend-link:hover:not(:disabled) { text-decoration: underline; }
+@media (hover: hover) { .acc-resend-link:hover:not(:disabled) { text-decoration: underline; } }
 .acc-resend-wait { font-weight: 600; color: #6b7a90; font-variant-numeric: tabular-nums; }
 
 .acc-back:focus-visible, .acc-forgot:focus-visible, .acc-cancel:focus-visible,
@@ -159,6 +159,15 @@
   .acc-question { font-size: 18px; }
   .acc-illus { width: 150px; }
   .acc-back { top: 12px; left: 12px; }
+}
+
+/* จอสัมผัส: ลิงก์/ปุ่มข้อความมีพื้นที่กดสูง 44px (ขยายแบบมองไม่เห็น) */
+@media (max-width: 1023px) {
+  .acc-forgot { position: relative; }
+  .acc-forgot::before { content: ''; position: absolute; inset: -12px -4px; }
+  .acc-resend-link { position: relative; }
+  .acc-resend-link::before { content: ''; position: absolute; inset: -13px -4px; }
+  .acc-cancel { min-height: 44px; padding: 2px 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

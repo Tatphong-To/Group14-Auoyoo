@@ -33,9 +33,11 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
     input::placeholder { color: #8a96a8; }
     .pw-eye { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%;
       background: transparent; color: #3d4a5f; cursor: pointer; }
-    .pw-eye:hover { background: rgba(31, 47, 77, .06); }
+    @media (hover: hover) { .pw-eye:hover { background: rgba(31, 47, 77, .06); } }
     .pw-eye:focus-visible { outline: 2px solid #5b8fd6; }
     .pw-eye .material-symbols-outlined { font-size: 21px; }
+    /* จอสัมผัส: พื้นที่กดรอบปุ่ม 44px */
+    @media (max-width: 1023px) { .pw-eye { position: relative; } .pw-eye::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; } }
   `]
 })
 export class PasswordInputComponent implements ControlValueAccessor, AfterViewInit {

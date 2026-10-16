@@ -73,9 +73,7 @@
   cursor: pointer;
 }
 
-.toggle-password:hover {
-  background: rgba(154, 63, 30, 0.08);
-}
+@media (hover: hover) { .toggle-password:hover { background: rgba(154, 63, 30, 0.08); } }
 
 .toggle-password:focus-visible {
   outline: 2px solid var(--label);
@@ -183,9 +181,7 @@
   transition: filter 0.15s ease;
 }
 
-.login-submit:hover:not(:disabled) {
-  filter: brightness(0.9);
-}
+@media (hover: hover) { .login-submit:hover:not(:disabled) { filter: brightness(0.9); } }
 
 .login-submit:focus-visible {
   outline: 2px solid var(--title);
@@ -236,4 +232,17 @@
 @media (max-width: 1023px) {
   .login-form input[type="text"],
   .login-form input[type="password"] { font-size: 16px; }
+}
+
+/* จอสัมผัส: ช่องกรอก/ตัวเลือก/ลิงก์ สูง 44px; ปุ่มดูรหัสผ่านมีพื้นที่กดรอบ ๆ 44px */
+@media (max-width: 1023px) {
+  .login-form input[type="text"],
+  .login-form input[type="email"],
+  .login-form input[type="password"] { min-height: 44px; }
+  .toggle-password { bottom: 6px; }
+  .toggle-password::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
+  .login-form .remember { min-height: 44px; }
+  .login-form .row { margin-top: 18px; }
+  .login-form .forget { min-height: 44px; }
+  .signup-link { min-height: 44px; margin-top: 4px; }
 }
