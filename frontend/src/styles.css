@@ -1,6 +1,15 @@
 /* You can add global styles to this file, and also import other style files */
+
+/* ===== Breakpoint กลางของทั้งเว็บ (ใช้แค่ชุดนี้ทุกไฟล์) =====
+   CSS ใส่ตัวแปรใน @media ไม่ได้ จึงกำหนดเป็นค่าตายตัวชุดเดียวกันทุกไฟล์:
+     มือถือเล็ก  (max-width: 479px)
+     มือถือ      (max-width: 767px)
+     แท็บเล็ต    (max-width: 1023px)   — navbar แบบมือถือ (☰ + ช่องค้นหาแถว 2) อยู่ช่วงนี้
+     จอคอม       1024px ขึ้นไป (ออกแบบที่ 1366px) — ห้ามเปลี่ยนหน้าตาช่วงนี้
+   hover effect ให้อยู่ใน @media (hover: hover) — จอสัมผัสจะไม่ค้างสถานะ hover */
 body {
   margin: 0; /* ตัด margin 8px ค่าเริ่มต้นของ browser — ขอบเนื้อหาคุมด้วย --page-gutter อย่างเดียว */
+  overflow-x: clip; /* ไม่มีการเลื่อนแนวนอนของทั้งหน้า (ส่วนที่กว้างเลื่อนในกรอบของตัวเอง) */
   background: #fdfbf3;
 }
 
@@ -31,6 +40,12 @@ body {
    (ai-chat-panel ใส่/ถอด class นี้เอง) */
 /* --chat-dock-extra = ความสูงแถบเปรียบเทียบที่ซ้อนเหนือช่องพิมพ์ (0 ถ้าไม่มี) */
 body.ai-chat-docked { padding-bottom: calc(132px + var(--chat-dock-extra, 0px)); }
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   body.ai-chat-docked { padding-bottom: calc(120px + var(--chat-dock-extra, 0px)); }
 }
+
+/* แผงเมนูด้านข้างเปิด (AppComponent) -> หน้าข้างหลังไม่เลื่อน */
+body.drawer-open { overflow: hidden; }
+
+/* รูปทุกรูปไม่ล้นกรอบ (รูปที่กำหนดขนาด/object-fit เองใน component ยังเป็นแบบเดิม) */
+img { max-width: 100%; }

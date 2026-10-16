@@ -4,33 +4,59 @@
   <header class="header">
 
     <div class="logo">
-      <img src="/images/logo.png" />
+      <img src="/images/logo.png" alt="AuoYoo" width="70" height="70" />
     </div>
 
-    <nav class="nav">
+    <nav class="nav" aria-label="เมนูหลัก">
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-link">หน้าหลัก</a>
       <a routerLink="/category" routerLinkActive="active" class="nav-link">หมวดหมู่</a>
       <a routerLink="/recommendations" routerLinkActive="active" class="nav-link">แนะนำ</a>
     </nav>
 
     <div class="header-actions">
-      <div class="search-box">
-        <input type="text" placeholder="ค้นหาเพื่อคำแนะนำที่ดีที่สุด" #searchInput
+      <div class="search-box" role="search">
+        <input type="text" placeholder="ค้นหาเพื่อคำแนะนำที่ดีที่สุด" #searchInput aria-label="ค้นหาเพื่อคำแนะนำที่ดีที่สุด"
           (keyup.enter)="onSearch(searchInput)" />
-        <button class="search-btn" (click)="onSearch(searchInput)">
+        <button class="search-btn" type="button" aria-label="ค้นหา" (click)="onSearch(searchInput)">
           <span class="material-symbols-outlined">search</span>
         </button>
       </div>
 
-      <button class="icon-btn" aria-label="รายการโปรด" routerLink="/favorites">
-        <span class="material-symbols-outlined">favorite</span>
-        <span>รายการโปรด</span>
+      <button class="icon-btn fav-btn" aria-label="รายการโปรด" routerLink="/favorites">
+        <span class="material-symbols-outlined" aria-hidden="true">favorite</span>
+        <span class="fav-label">รายการโปรด</span>
         <span class="fav-badge" *ngIf="(favoriteCount$ | async) as favCount">{{ favCount }}</span>
       </button>
 
       <app-user-menu></app-user-menu>
+
+      <!-- จอเล็กกว่า 1024px: ปุ่มเมนู ☰ เปิดแผงเมนูด้านข้าง (จอใหญ่ซ่อน — ใช้ .nav ด้านบน) -->
+      <button #menuButton type="button" class="menu-btn" (click)="openMenu()" aria-label="เปิดเมนู"
+        aria-controls="site-drawer" [attr.aria-expanded]="menuOpen">
+        <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+      </button>
     </div>
   </header>
+
+  <!-- แผงเมนูด้านข้าง (มือถือ/แท็บเล็ต): ปิดด้วยปุ่ม X, คลิกนอกแผง, Esc และเมื่อเลือกเมนู -->
+  <div class="drawer-backdrop" *ngIf="menuOpen" (click)="closeMenu()" aria-hidden="true"></div>
+  <aside id="site-drawer" class="drawer" [class.open]="menuOpen" role="dialog" aria-modal="true" aria-label="เมนู"
+    [attr.aria-hidden]="!menuOpen" [attr.inert]="menuOpen ? null : ''">
+    <div class="drawer-head">
+      <img src="/images/logo.png" alt="" width="48" height="48" />
+      <button #drawerClose type="button" class="drawer-close" (click)="closeMenu()" aria-label="ปิดเมนู">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
+    <nav class="drawer-nav" aria-label="เมนูหลัก">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">
+        <span class="material-symbols-outlined" aria-hidden="true">home</span>หน้าหลัก</a>
+      <a routerLink="/category" routerLinkActive="active" (click)="closeMenu()">
+        <span class="material-symbols-outlined" aria-hidden="true">category</span>หมวดหมู่</a>
+      <a routerLink="/recommendations" routerLinkActive="active" (click)="closeMenu()">
+        <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>แนะนำ</a>
+    </nav>
+  </aside>
 
   <!-- Routed pages render here -->
   <router-outlet></router-outlet>

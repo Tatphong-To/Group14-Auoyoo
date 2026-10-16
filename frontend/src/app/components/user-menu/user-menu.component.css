@@ -7,7 +7,7 @@
     font: inherit; font-size: 14px; font-weight: 800; }
 /* login แล้ว: รูปโปรไฟล์ชิดขอบขวาของแคปซูล */
 .user-trigger.has-avatar { padding-right: 4px; }
-.user-trigger:hover { background: #16305c; }
+@media (hover: hover) { .user-trigger:hover { background: #16305c; } }
 .user-trigger:focus-visible { outline: 3px solid #fbd9a4; outline-offset: 2px; }
 .user-label, .dropdown-name {
      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
@@ -33,4 +33,14 @@
   to { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) { .dropdown { animation: none; } }
-@media (max-width: 640px) { .user-trigger { padding-left: 14px; } .dropdown { right: 0; } }
+/* จอเล็กกว่า 1024px: แคปซูลย่อเหลือแค่รูปโปรไฟล์ (ชื่อยังอยู่สำหรับ screen reader); ยังไม่ล็อกอินเป็นปุ่ม "เข้าสู่ระบบ" ขนาดเล็กลง */
+@media (max-width: 1023px) {
+  .user-trigger { min-height: 44px; padding: 2px 14px; font-size: 14px; }
+  .user-trigger.has-avatar { padding: 2px; gap: 0; background: transparent; }
+  .user-trigger.has-avatar .user-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .user-trigger.has-avatar .avatar { flex-basis: 40px; border-color: #1c316f; }
+  .dropdown { right: 0; }
+}
+@media (hover: hover) and (max-width: 1023px) {
+  .user-trigger.has-avatar:hover { background: transparent; }
+}
