@@ -47,7 +47,7 @@ describe('history-dates', () => {
     expect(weeks[0].map(c => c.day)).toEqual([null, null, null, null, null, 1, 2]);
     expect(weeks.flat().filter(c => c.date).length).toBe(31);
     expect(weeks.every(w => w.length === 7)).toBeTrue();
-    expect(formatMonthTitle('2026-08')).toBe('สิงหาคม 2026');
+    expect(formatMonthTitle('2026-08')).toBe('สิงหาคม 2569');
   });
 });
 

@@ -22,7 +22,7 @@ describe('HistoryCalendarComponent', () => {
 
   it('แสดงเดือนของวันที่เลือก เริ่มวันจันทร์ วันนี้สีแดง และมีจุดใต้วันที่มีประวัติ', () => {
     render('2026-08-11', '2026-08-16', ['2026-08-03']);
-    expect(el.querySelector('.cal-title')?.textContent).toBe('สิงหาคม 2026');
+    expect(el.querySelector('.cal-title')?.textContent).toBe('สิงหาคม 2569');
     expect(Array.from(el.querySelectorAll('th')).map(th => th.textContent)).toEqual(['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา']);
     expect(day('2026-08-16').classList).toContain('today');
     expect(day('2026-08-16').getAttribute('aria-current')).toBe('date');
@@ -49,7 +49,7 @@ describe('HistoryCalendarComponent', () => {
     (el.querySelectorAll('.cal-nav')[0] as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(month).toHaveBeenCalledWith('2026-07');
-    expect(el.querySelector('.cal-title')?.textContent).toBe('กรกฎาคม 2026');
+    expect(el.querySelector('.cal-title')?.textContent).toBe('กรกฎาคม 2569');
   });
 
   it('คีย์บอร์ด: ลูกศรเลื่อนวัน/สัปดาห์ (ไม่เกินวันนี้), Enter เลือก, Esc ปิด', () => {
@@ -63,7 +63,7 @@ describe('HistoryCalendarComponent', () => {
     key('ArrowUp');
     fixture.detectChanges();
     expect(component.focusDate).toBe('2026-07-27');
-    expect(el.querySelector('.cal-title')?.textContent).toBe('กรกฎาคม 2026');
+    expect(el.querySelector('.cal-title')?.textContent).toBe('กรกฎาคม 2569');
     key('PageDown');
     key('ArrowDown');
     key('ArrowDown');

@@ -83,10 +83,10 @@ export function calendarWeeks(month: string): CalendarCell[][] {
   return weeks;
 }
 
-/** "สิงหาคม 2026" (หัวปฏิทินใช้ปี ค.ศ. ตามดีไซน์) */
+/** "สิงหาคม 2569" — ปี พ.ศ. เหมือนวันที่อื่นในหน้า */
 export function formatMonthTitle(month: string): string {
   const [y, m] = month.split('-').map(Number);
-  return `${THAI_MONTHS[m - 1]} ${y}`;
+  return `${THAI_MONTHS[m - 1]} ${y + 543}`;
 }
 
 function toUtc(iso: string): Date {
