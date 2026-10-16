@@ -20,6 +20,11 @@ import psycopg2
 from psycopg2.extras import execute_values
 from dotenv import load_dotenv
 
+try:  # รันแบบ py setup_db.py ในโฟลเดอร์ processing
+    from brand_resolver import display_brand
+except ImportError:  # รันแบบ module (python -m processing.setup_db)
+    from processing.brand_resolver import display_brand
+
 
 # =========================================================
 # PATHS
@@ -94,6 +99,8 @@ CREATE TABLE IF NOT EXISTS products (
     id                SERIAL PRIMARY KEY,
     category          TEXT NOT NULL,
     brand             TEXT,
+    -- แบรนด์ที่ใช้แสดง/กรอง (migration 014) — คำนวณจาก brand + ชื่อสินค้าตอน import (brand_resolver.py)
+    display_brand     TEXT,
     product_name      TEXT NOT NULL,
     specification     TEXT,
     price_min         NUMERIC,
@@ -110,6 +117,9 @@ CREATE TABLE IF NOT EXISTS products (
 
 CREATE INDEX IF NOT EXISTS idx_products_category ON products(category);
 CREATE INDEX IF NOT EXISTS idx_products_brand    ON products(brand);
+-- ตารางเดิมที่สร้างก่อน migration 014 (CREATE TABLE IF NOT EXISTS ไม่เพิ่มคอลัมน์ให้)
+ALTER TABLE products ADD COLUMN IF NOT EXISTS display_brand TEXT;
+CREATE INDEX IF NOT EXISTS idx_products_display_brand ON products(display_brand);
 CREATE INDEX IF NOT EXISTS idx_products_source   ON products(source);
 """
 
@@ -155,6 +165,9 @@ def load_dataframe():
         raise ValueError(f"ไฟล์ Excel ขาดคอลัมน์: {missing}")
 
     df = df[list(columns_map.keys())].rename(columns=columns_map)
+    # แบรนด์ที่ใช้แสดง/กรอง: ร้านไม่ระบุ ("Unknown") -> หาจากชื่อสินค้า
+    df["display_brand"] = [display_brand(None if pd.isna(b) else b, None if pd.isna(n) else n)
+                           for b, n in zip(df["brand"], df["product_name"])]
 
     before = len(df)
     df = df[df["url"].notna() & (df["url"].astype(str).str.strip() != "")]
@@ -186,7 +199,7 @@ def upsert_products(host, port, user, password, dbname, df):
     cur = conn.cursor()
 
     columns = [
-        "category", "brand", "product_name", "specification",
+        "category", "brand", "display_brand", "product_name", "specification",
         "price_min", "price_max", "url", "image",
         "scrape_datetime", "source",
     ]
@@ -203,6 +216,7 @@ def upsert_products(host, port, user, password, dbname, df):
         ON CONFLICT (url) DO UPDATE SET
             category        = EXCLUDED.category,
             brand           = EXCLUDED.brand,
+            display_brand   = EXCLUDED.display_brand,
             product_name    = EXCLUDED.product_name,
             specification   = EXCLUDED.specification,
             price_min       = EXCLUDED.price_min,

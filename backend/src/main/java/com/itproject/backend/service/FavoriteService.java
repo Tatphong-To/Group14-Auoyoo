@@ -108,7 +108,7 @@ public class FavoriteService {
             if (p != null) { // สินค้าอาจถูกลบไปแล้วระหว่างทาง — ข้ามไป
                 Instant savedAt = fav.getCreatedAt() == null ? null : fav.getCreatedAt().atZone(ZoneId.systemDefault()).toInstant();
                 result.add(FavoriteProductResponse.from(p, savedAt,
-                        SpecHighlights.of(p.getCategory(), p.getProductName(), p.getSpecification(), p.getBrand())));
+                        SpecHighlights.of(p.getCategory(), p.getProductName(), p.getSpecification(), p.shownBrand())));
             }
         }
         return result;

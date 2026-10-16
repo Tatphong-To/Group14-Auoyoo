@@ -2,6 +2,8 @@ CREATE TABLE IF NOT EXISTS products (
     id              SERIAL PRIMARY KEY,
     category        TEXT NOT NULL,
     brand           TEXT,
+    -- แบรนด์ที่ใช้แสดง/กรอง: ร้านระบุ > หาจากชื่อสินค้า > Unknown (migration 014, scraper/processing/brand_resolver.py)
+    display_brand   TEXT,
     product_name    TEXT NOT NULL,
     specification   TEXT,
     price_min       NUMERIC,
@@ -18,6 +20,7 @@ CREATE TABLE IF NOT EXISTS products (
 
 CREATE INDEX IF NOT EXISTS idx_products_category ON products(category);
 CREATE INDEX IF NOT EXISTS idx_products_brand ON products(brand);
+CREATE INDEX IF NOT EXISTS idx_products_display_brand ON products(display_brand);
 CREATE INDEX IF NOT EXISTS idx_products_source ON products(source);
 
 CREATE TABLE IF NOT EXISTS users (

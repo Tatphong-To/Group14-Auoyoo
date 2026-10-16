@@ -8,7 +8,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -37,6 +36,7 @@ class CompareEndpointsTest {
 
     @Autowired private WebApplicationContext context;
     @Autowired private ProductRepository productRepository;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
     @MockitoBean private OllamaClient ollamaClient;
 
     private MockMvc mvc;
@@ -45,10 +45,9 @@ class CompareEndpointsTest {
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
-        mice = productRepository.findAll(PageRequest.of(0, 500)).stream()
-                .filter(p -> "Mouse".equals(p.getCategory()))
-                .limit(2)
-                .toList();
+        // เลือกตามหมวดตรง ๆ — ไม่พึ่งลำดับแถวในตาราง (UPDATE ทั้งตารางทำให้ลำดับจริงเปลี่ยน)
+        List<Integer> ids = jdbc.queryForList("SELECT id FROM products WHERE category = 'Mouse' ORDER BY id LIMIT 2", Integer.class);
+        mice = productRepository.findByIdIn(ids);
         if (mice.size() < 2) {
             throw new IllegalStateException("ต้องมีเมาส์อย่างน้อย 2 ชิ้นใน DB");
         }

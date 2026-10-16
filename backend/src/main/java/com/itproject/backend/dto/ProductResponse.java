@@ -1,7 +1,6 @@
 package com.itproject.backend.dto;
 
 import com.itproject.backend.entity.Product;
-import com.itproject.backend.service.BrandResolver;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -34,11 +33,11 @@ public class ProductResponse {
 
     /**
      * แปลง entity เป็น response — ใช้ที่เดียวทั้ง ProductService / FavoriteService / RecommendationService
-     * แบรนด์ "Unknown" (ร้านไม่ระบุ) -> หาจากชื่อสินค้า (BrandResolver) ทุกหน้าที่แสดงแบรนด์จึงได้ค่าเดียวกัน
+     * แบรนด์ = display_brand (ร้านไม่ระบุ -> หาจากชื่อสินค้าไว้แล้วตอน import) ทุกหน้าที่แสดงแบรนด์จึงได้ค่าเดียวกัน
      */
     public static ProductResponse from(Product p) {
         return new ProductResponse(
-                p.getId(), p.getCategory(), BrandResolver.resolve(p.getBrand(), p.getProductName()), p.getProductName(),
+                p.getId(), p.getCategory(), p.shownBrand(), p.getProductName(),
                 p.getSpecification(), p.getPriceMin(), p.getPriceMax(),
                 p.getUrl(), p.getImage(), p.getSource(),
                 p.getScrapeDatetime() == null ? null : p.getScrapeDatetime().toLocalDate()

@@ -20,16 +20,19 @@ public interface ProductRepository extends JpaRepository<Product, Integer>,
     @Query("SELECT p.category AS category, COUNT(p) AS count FROM Product p GROUP BY p.category ORDER BY p.category")
     List<CategoryCount> countByCategory();
 
-    @Query("SELECT DISTINCT p.brand FROM Product p WHERE p.category = :category AND p.brand IS NOT NULL ORDER BY p.brand")
+    // แบรนด์ = display_brand (ร้านระบุ > หาจากชื่อสินค้า, migration 014); ยังไม่ backfill (NULL) ใช้ brand เดิม
+    @Query("SELECT DISTINCT COALESCE(p.displayBrand, p.brand) FROM Product p WHERE p.category = :category "
+           + "AND COALESCE(p.displayBrand, p.brand) IS NOT NULL ORDER BY COALESCE(p.displayBrand, p.brand)")
     List<String> findDistinctBrandsByCategory(@Param("category") String category);
 
     // ใช้สำหรับ AI recommend query parser — จับแบรนด์จากข้อความได้แม้ไม่ match หมวดหมู่ (ไม่ scope ตาม category)
-    @Query("SELECT DISTINCT p.brand FROM Product p WHERE p.brand IS NOT NULL ORDER BY p.brand")
+    @Query("SELECT DISTINCT COALESCE(p.displayBrand, p.brand) FROM Product p "
+           + "WHERE COALESCE(p.displayBrand, p.brand) IS NOT NULL ORDER BY COALESCE(p.displayBrand, p.brand)")
     List<String> findAllDistinctBrands();
 
-    @Query("SELECT p.brand AS brand, COUNT(p) AS count FROM Product p " +
-           "WHERE p.category IN :categories AND p.brand IS NOT NULL " +
-           "GROUP BY p.brand ORDER BY p.brand")
+    @Query("SELECT COALESCE(p.displayBrand, p.brand) AS brand, COUNT(p) AS count FROM Product p " +
+           "WHERE p.category IN :categories AND COALESCE(p.displayBrand, p.brand) IS NOT NULL " +
+           "GROUP BY COALESCE(p.displayBrand, p.brand) ORDER BY COALESCE(p.displayBrand, p.brand)")
     List<BrandCount> countBrandsByCategories(@Param("categories") List<String> categories);
 
     List<Product> findByIdIn(List<Integer> ids);
@@ -66,7 +69,7 @@ public interface ProductRepository extends JpaRepository<Product, Integer>,
                                                    Pageable pageable);
 
     // ใช้สำหรับ AI recommend: แบรนด์ที่ผู้ใช้ขอไม่มีสินค้าในหมวดนั้นเลย -> บอกว่ามีในหมวดไหนแทน (เฉพาะสินค้าที่แนะนำได้)
-    @Query("SELECT DISTINCT p.category FROM Product p WHERE p.brand = :brand "
+    @Query("SELECT DISTINCT p.category FROM Product p WHERE COALESCE(p.displayBrand, p.brand) = :brand "
            + "AND p.priceMin IS NOT NULL AND p.priceMax IS NOT NULL AND p.excludeFromRecommend = false ORDER BY p.category")
     List<String> findRecommendableCategoriesByBrand(@Param("brand") String brand);
 

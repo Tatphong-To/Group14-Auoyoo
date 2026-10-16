@@ -81,8 +81,9 @@ public class ProductService {
         }
         if (brands != null && !brands.isEmpty()) {
             // ไม่สนตัวพิมพ์เล็ก/ใหญ่ — URL หน้าหมวดหมู่ใช้ ?brand=hp แต่ใน DB เก็บ "HP"
+            // กรองด้วย display_brand (ร้านไม่ระบุ -> หาจากชื่อ เช่น ?brand=galax เจอ GALAX ของ JIB); NULL ใช้ brand เดิม
             List<String> lowered = brands.stream().map(b -> b.trim().toLowerCase(Locale.ROOT)).toList();
-            specs.add((root, query, cb) -> cb.lower(root.get("brand")).in(lowered));
+            specs.add((root, query, cb) -> cb.lower(cb.coalesce(root.<String>get("displayBrand"), root.<String>get("brand"))).in(lowered));
         }
         if (minPrice != null) {
             specs.add((root, query, cb) -> cb.greaterThanOrEqualTo(root.get("priceMin"), minPrice));

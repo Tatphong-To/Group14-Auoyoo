@@ -22,7 +22,15 @@ public class Product {
     @Column(nullable = false)
     private String category;
 
+    /** แบรนด์ตามที่ร้านให้มา (ร้านไม่ระบุ = "Unknown") — ไม่แก้ค่านี้ */
     private String brand;
+
+    /**
+     * แบรนด์ที่ใช้แสดง/กรอง: ร้านระบุ > หาจากชื่อสินค้า > "Unknown" (migration 014)
+     * คำนวณที่ scraper (processing/brand_resolver.py) ตอน import / backfill — backend อ่านอย่างเดียว
+     */
+    @Column(name = "display_brand", insertable = false, updatable = false)
+    private String displayBrand;
 
     @Column(name = "product_name", nullable = false)
     private String productName;
@@ -54,4 +62,9 @@ public class Product {
     // ของที่อยู่ในหมวดได้แต่ไม่ควรถูก AI แนะนำ (เช่น LED Wall ในหมวด Monitor) — ตั้งค่าด้วย database/migrations/006
     @Column(name = "exclude_from_recommend", nullable = false)
     private boolean excludeFromRecommend;
+
+    /** แบรนด์ที่ใช้แสดง — ยังไม่ได้ backfill display_brand (NULL) ใช้ brand เดิม */
+    public String shownBrand() {
+        return displayBrand != null && !displayBrand.isBlank() ? displayBrand : brand;
+    }
 }

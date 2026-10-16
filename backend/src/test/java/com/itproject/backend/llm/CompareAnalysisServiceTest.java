@@ -4,7 +4,6 @@ import com.itproject.backend.dto.CompareAnalysisDtos;
 import com.itproject.backend.dto.ProductResponse;
 import com.itproject.backend.exception.CompareAnalysisFailedException;
 import com.itproject.backend.exception.LlmUnavailableException;
-import com.itproject.backend.service.BrandResolver;
 import com.itproject.backend.service.CategoryService;
 import com.itproject.backend.service.CompareService;
 import com.itproject.backend.service.ProductService;
@@ -51,8 +50,8 @@ class CompareAnalysisServiceTest {
             """;
 
     private static ProductResponse product(int id, String category, String name, String spec, int price) {
-        // แบรนด์ผ่าน BrandResolver เหมือน ProductResponse.from (ร้านไม่ระบุ -> หาจากชื่อ)
-        ProductResponse p = new ProductResponse(id, category, BrandResolver.resolve("Unknown", name), name, spec, BigDecimal.valueOf(price), BigDecimal.valueOf(price),
+        // แบรนด์ = display_brand: GALAX หาเจอจากชื่อ, ที่เหลือไม่ระบุ
+        ProductResponse p = new ProductResponse(id, category, name.contains("GALAX") ? "GALAX" : "Unknown", name, spec, BigDecimal.valueOf(price), BigDecimal.valueOf(price),
                 "https://shop.example.invalid/" + id, null, "JIB");
         p.setPriceAsOf(LocalDate.of(2026, 10, 1 + id));
         return p;
