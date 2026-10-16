@@ -1,5 +1,6 @@
 package com.itproject.backend.llm;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.List;
@@ -12,6 +13,8 @@ public record OllamaChatRequest(
         boolean stream,
         Map<String, Object> options,
         @JsonProperty("keep_alive") String keepAlive,
-        boolean think
+        boolean think,
+        /** "json" = บังคับให้โมเดลตอบเป็น JSON (ใช้กับผลวิเคราะห์หน้าเปรียบเทียบ); null = ข้อความปกติ ไม่ส่งฟิลด์นี้ */
+        @JsonInclude(JsonInclude.Include.NON_NULL) String format
 ) {
 }

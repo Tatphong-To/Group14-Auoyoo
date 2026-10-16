@@ -49,6 +49,12 @@ public class RecommendationExceptionHandler {
         return GlobalExceptionHandler.llmUnavailableResponse(ex);
     }
 
+    /** มี cause เป็น LlmUnavailableException ได้ — รับเองตรงนี้ ไม่งั้น handler ข้างบนจับจาก cause แล้วตอบ 503 แทน 502 */
+    @ExceptionHandler(CompareAnalysisFailedException.class)
+    public ResponseEntity<Object> handleCompareAnalysisFailed(CompareAnalysisFailedException ex) {
+        return GlobalExceptionHandler.compareAnalysisFailedResponse(ex);
+    }
+
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<Object> handleMissingParam(MissingServletRequestParameterException ex) {
         return buildResponse(HttpStatus.BAD_REQUEST, "Bad Request", "กรุณาระบุรหัสสินค้าที่ต้องการเปรียบเทียบ");

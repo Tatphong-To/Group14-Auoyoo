@@ -70,7 +70,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/site-config", "/robots.txt", "/sitemap.xml").permitAll()
                         // AI แนะนำสินค้า — guest ใช้ได้ (ถ้ามี JWT แนบมา JwtAuthFilter ยังตั้ง user ให้ auto() ใช้ favorite ได้)
                         .requestMatchers(HttpMethod.GET, "/api/recommend/auto", "/api/recommend/compare-explain").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/recommend/query").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/recommend/query", "/api/recommend/compare-analysis", "/api/recommend/compare-ask").permitAll()
                         .anyRequest().authenticated())
                 // ไม่มี/หมดอายุ access token -> 401 (ค่าเริ่มต้นของ Spring คือ 403) ให้ interceptor ฝั่ง Angular รู้ว่าต้องเรียก /refresh
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

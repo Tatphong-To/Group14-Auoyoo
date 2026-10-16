@@ -104,6 +104,18 @@ public class GlobalExceptionHandler {
                 .body(response.getBody());
     }
 
+    // 502 - AI หน้าเปรียบเทียบตอบใช้ไม่ได้ (ลองซ้ำแล้ว) — หน้าเว็บแสดง "วิเคราะห์ไม่สำเร็จ" + ปุ่มลองใหม่
+    @ExceptionHandler(CompareAnalysisFailedException.class)
+    public ResponseEntity<Object> handleCompareAnalysisFailed(CompareAnalysisFailedException ex) {
+        return compareAnalysisFailedResponse(ex);
+    }
+
+    // package-private static: RecommendationExceptionHandler ต้องตอบแบบเดียวกัน
+    static ResponseEntity<Object> compareAnalysisFailedResponse(CompareAnalysisFailedException ex) {
+        log.warn("compare analysis failed: {}", ex.getCause() == null ? ex.getMessage() : ex.getCause().getMessage());
+        return buildResponse(HttpStatus.BAD_GATEWAY, "Bad Gateway", ex.getMessage());
+    }
+
     // 400 - input ของ /api/recommend/* เกินขนาด
     @ExceptionHandler(InvalidRecommendationRequestException.class)
     public ResponseEntity<Object> handleInvalidRecommendationRequest(InvalidRecommendationRequestException ex) {

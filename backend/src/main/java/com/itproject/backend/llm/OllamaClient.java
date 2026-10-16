@@ -66,6 +66,15 @@ public class OllamaClient {
 
     /** เรียก Ollama /api/chat แล้วคืนเฉพาะข้อความที่โมเดลตอบกลับ */
     public String generate(String systemPrompt, String userPayloadJson) {
+        return generate(systemPrompt, userPayloadJson, null);
+    }
+
+    /** เหมือน generate แต่บังคับให้โมเดลตอบเป็น JSON (Ollama format=json) — ผู้เรียกยังต้องตรวจโครงสร้างเอง */
+    public String generateJson(String systemPrompt, String userPayloadJson) {
+        return generate(systemPrompt, userPayloadJson, "json");
+    }
+
+    private String generate(String systemPrompt, String userPayloadJson, String format) {
         try {
             if (!inFlight.tryAcquire(queueWaitMs, TimeUnit.MILLISECONDS)) {
                 throw new LlmBusyException("All Ollama slots are in use (waited " + queueWaitMs + " ms)");
@@ -75,13 +84,13 @@ public class OllamaClient {
             throw new LlmBusyException("Interrupted while waiting for an Ollama slot");
         }
         try {
-            return callOllama(systemPrompt, userPayloadJson);
+            return callOllama(systemPrompt, userPayloadJson, format);
         } finally {
             inFlight.release();
         }
     }
 
-    private String callOllama(String systemPrompt, String userPayloadJson) {
+    private String callOllama(String systemPrompt, String userPayloadJson, String format) {
         OllamaChatRequest request = new OllamaChatRequest(
                 model,
                 List.of(
@@ -91,7 +100,8 @@ public class OllamaClient {
                 false,
                 Map.of("temperature", 0, "num_predict", numPredict),
                 keepAlive,
-                think
+                think,
+                format
         );
 
         OllamaChatResponse response;

@@ -1,9 +1,12 @@
 package com.itproject.backend.controller;
 
+import com.itproject.backend.dto.CompareAnalysisDtos;
 import com.itproject.backend.dto.CompareExplanationResponse;
 import com.itproject.backend.dto.RecommendationQueryRequest;
 import com.itproject.backend.dto.RecommendationResponse;
 import com.itproject.backend.exception.InvalidRecommendationRequestException;
+import com.itproject.backend.llm.CompareAnalysisService;
+import com.itproject.backend.service.CompareService;
 import com.itproject.backend.service.RecommendationService;
 import com.itproject.backend.service.UserActivityService;
 import jakarta.validation.Valid;
@@ -27,15 +30,18 @@ public class RecommendationController {
 
     private final RecommendationService recommendationService;
     private final UserActivityService activityService;
+    private final CompareAnalysisService compareAnalysisService;
     private final int maxMessageLength;
     private final int maxCompareIds;
 
     public RecommendationController(RecommendationService recommendationService,
                                     UserActivityService activityService,
+                                    CompareAnalysisService compareAnalysisService,
                                     @Value("${app.recommend.max-message-length}") int maxMessageLength,
                                     @Value("${app.recommend.max-compare-ids}") int maxCompareIds) {
         this.recommendationService = recommendationService;
         this.activityService = activityService;
+        this.compareAnalysisService = compareAnalysisService;
         this.maxMessageLength = maxMessageLength;
         this.maxCompareIds = maxCompareIds;
     }
@@ -72,5 +78,21 @@ public class RecommendationController {
             throw new InvalidRecommendationRequestException("เปรียบเทียบได้สูงสุด " + maxCompareIds + " ชิ้น");
         }
         return recommendationService.compareExplain(ids);
+    }
+
+    /** ผลวิเคราะห์ของ AI หน้าเปรียบเทียบ (JSON ตามโครง ดู CompareAnalysisService) — เก็บผลไว้ต่อชุดสินค้า, refresh = วิเคราะห์ใหม่ */
+    @PostMapping("/compare-analysis")
+    public CompareAnalysisDtos.Analysis compareAnalysis(@Valid @RequestBody CompareAnalysisDtos.AnalysisRequest request) {
+        return compareAnalysisService.analyze(CompareService.normalizeIds(request.ids(), maxCompareIds), request.isRefresh());
+    }
+
+    /** ถามเพิ่มเกี่ยวกับสินค้าชุดที่เปรียบเทียบ — ตอบจากข้อมูลสินค้าชุดนั้นเท่านั้น */
+    @PostMapping("/compare-ask")
+    public CompareAnalysisDtos.AskResponse compareAsk(@Valid @RequestBody CompareAnalysisDtos.AskRequest request) {
+        String question = request.question();
+        if (question.codePointCount(0, question.length()) > maxMessageLength) {
+            throw new InvalidRecommendationRequestException("ข้อความยาวเกินไป พิมพ์ได้ไม่เกิน " + maxMessageLength + " ตัวอักษร");
+        }
+        return compareAnalysisService.ask(CompareService.normalizeIds(request.ids(), maxCompareIds), question);
     }
 }
