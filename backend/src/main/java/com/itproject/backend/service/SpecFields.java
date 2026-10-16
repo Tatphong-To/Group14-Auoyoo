@@ -237,6 +237,39 @@ public final class SpecFields {
         return new Result(kind, fields, extras);
     }
 
+    /** ส่วนย่อยที่ยาวเกินนี้ถือเป็นย่อหน้าโฆษณา ไม่ใช่หัวข้อสเปก */
+    private static final int MAX_STRUCTURED_SEGMENT = 80;
+
+    /**
+     * ส่วนที่เป็น "หัวข้อสเปก" ของข้อความสเปก: คู่ "ชื่อ : ค่า" + ส่วนสั้น ๆ ที่คั่นด้วย / | •
+     * (ตัดย่อหน้าโฆษณายาว ๆ ของ JIB ออก) — ใช้ให้คะแนนคุณสมบัติ: เจอในหัวข้อสเปก = เชื่อได้มากกว่าเจอในคำโฆษณา
+     */
+    public static String structuredText(String specification) {
+        Ctx ctx = new Ctx("", nz(specification));
+        StringBuilder sb = new StringBuilder();
+        for (String s : ctx.segments) {
+            if (s.length() <= MAX_STRUCTURED_SEGMENT || PAIR.matcher(s).matches()) {
+                sb.append(s).append(" | ");
+            }
+        }
+        return sb.toString();
+    }
+
+    /** การเชื่อมต่อแบบรวม ("Bluetooth / Wireless 2.4GHz / มีสาย") จากสเปก + ชื่อ; ไม่มีข้อมูล = null */
+    public static String connectionOf(String productName, String specification) {
+        Val v = connection(new Ctx(nz(productName), nz(specification)));
+        return v == null ? null : v.text();
+    }
+
+    /** ค่าตัวเลขของหัวข้อ (เช่น "refresh", "weight") ตามประเภทสินค้า; ไม่มี = null */
+    public static Double numberOf(String category, String productName, String specification, String key) {
+        return of(category, productName, specification).fields().stream()
+                .filter(f -> f.key().equals(key))
+                .map(Field::number)
+                .filter(java.util.Objects::nonNull)
+                .findFirst().orElse(null);
+    }
+
     // ===================== ข้อความของสินค้า =====================
 
     /** แบ่งหัวข้อ: "|" (Banana/JIB) และ "•" (JIB) — " / " อยู่ในค่าได้ ("Wired USB / 2.4 GHz / Bluetooth") จึงยังไม่แบ่ง */
