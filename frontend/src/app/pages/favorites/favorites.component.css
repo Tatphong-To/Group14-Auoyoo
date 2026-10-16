@@ -126,3 +126,12 @@
 @media (max-width: 767px) {
   .sort-btn { width: 44px; }
 }
+
+/* มือถือ: แถบหัวกรมท่าเตี้ยลง หัวข้อเล็กลง; เนื้อหาเริ่มที่ระยะ --page-top เท่ากันทุกหน้า */
+@media (max-width: 767px) {
+  .fav-hero-inner { padding: 12px var(--page-gutter) 14px; }
+  .crumbs { font-size: 13px; }
+  .fav-title { margin-top: 4px; font-size: 20px; }
+  .fav-hero-icon { width: 32px; }
+  .fav-page { padding-top: var(--page-top); }
+}
