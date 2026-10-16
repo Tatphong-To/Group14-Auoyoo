@@ -42,7 +42,7 @@
   border: 3px solid #fff; border-radius: 50%; background: var(--pf-navy); color: var(--pf-cream);
   cursor: pointer; transition: filter 0.15s, transform 0.15s;
 }
-.avatar-edit:hover:not(:disabled) { filter: brightness(1.2); transform: scale(1.05); }
+@media (hover: hover) { .avatar-edit:hover:not(:disabled) { filter: brightness(1.2); transform: scale(1.05); } }
 .avatar-edit:disabled { opacity: 0.6; cursor: progress; }
 .avatar-edit .material-symbols-outlined { font-size: 20px; }
 
@@ -59,7 +59,7 @@
   border: 0; border-radius: 6px; background: transparent; color: var(--pf-navy);
   font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
 }
-.edit-btn:hover { background: rgba(31, 47, 77, 0.07); }
+@media (hover: hover) { .edit-btn:hover { background: rgba(31, 47, 77, 0.07); } }
 .edit-btn .material-symbols-outlined { font-size: 20px; }
 
 .field-box {
@@ -98,9 +98,9 @@
 }
 .btn-sm { min-width: 80px; height: 36px; font-size: 14px; }
 .btn-primary { border: 0; background: var(--pf-navy); color: var(--pf-cream); }
-.btn-primary:hover:not(:disabled) { filter: brightness(1.15); }
+@media (hover: hover) { .btn-primary:hover:not(:disabled) { filter: brightness(1.15); } }
 .btn-ghost { border: 1px solid var(--pf-box-border); background: #fff; color: var(--pf-navy); }
-.btn-ghost:hover:not(:disabled) { background: #f4f7fc; }
+@media (hover: hover) { .btn-ghost:hover:not(:disabled) { background: #f4f7fc; } }
 .btn:disabled { opacity: 0.7; cursor: progress; }
 
 .spinner {
@@ -128,6 +128,14 @@
   .field-label { font-size: 16px; }
   .inline-actions { flex-wrap: wrap; }
   .inline-actions .field-error { flex-basis: 100%; }
+}
+
+/* จอสัมผัส: ปุ่มกดอย่างน้อย 44px (ปุ่มดินสอบนรูป: ขยายพื้นที่กดที่มองไม่เห็น) */
+@media (max-width: 1023px) {
+  .avatar-edit::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
+  .edit-btn { min-height: 44px; padding: 4px 10px; }
+  .change-password { min-height: 44px; padding: 2px 8px; }
+  .btn, .btn-sm { height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
