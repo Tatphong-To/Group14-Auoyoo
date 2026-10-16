@@ -602,6 +602,30 @@ COMPUTER_KEYWORDS = [
     "คอมพิวเตอร์",
 ]
 
+# ประเภทสินค้าที่ขึ้นต้นชื่อ ("HEADSET (หูฟัง) ...", "Monitor (จอมอนิเตอร์) ...", "NOTEBOOK 2 IN 1 ...")
+# ชนะคำอื่นในชื่อ/สเปก — เดิมหูฟังที่สเปกมีคำว่า speaker ไปอยู่หมวดลำโพง, จอที่มีลำโพงในตัวไปอยู่ลำโพง,
+# Surface 2-in-1 ("แยกคีย์บอร์ด") ไปอยู่คีย์บอร์ด (database/migrations/015 แก้ข้อมูลเดิม)
+# เรียงคำยาวก่อน; ไม่ใส่ mouse/keyboard เพราะชื่อสินค้าชุด ("MOUSE WIRELESS + MOUSE PAD") ต้องใช้กฎเดิม
+LEADING_TYPE_RULES = [
+    ("Headphone", [
+        "true wireless", "gaming headset", "gaming headphone", "wireless headset", "wireless headphones",
+        "wireless headphone", "bluetooth headset", "bluetooth headphone", "headset", "headphones", "headphone",
+        "earphones", "earphone", "earbuds", "หูฟัง",
+    ]),
+    ("Monitor", ["gaming monitor", "monitor", "จอมอนิเตอร์", "จอคอม"]),
+    ("Notebook", ["notebook", "laptop", "โน๊ตบุ๊ค", "โน้ตบุ๊ค", "โน้ตบุ๊ก", "โนตบุ๊ค"]),
+]
+
+
+def leading_type(name):
+    """หมวดจากคำที่ขึ้นต้นชื่อสินค้า (name ผ่าน normalize_text แล้ว) ไม่ตรงกฎ = None"""
+    for category, prefixes in LEADING_TYPE_RULES:
+        for prefix in prefixes:
+            if name == prefix or name.startswith(prefix + " ") or (not prefix.isascii() and name.startswith(prefix)):
+                return category
+    return None
+
+
 PC_CASE_INDICATOR_KEYWORDS = [
     "atx", "micro-atx", "micro atx", "m-atx", "e-atx", "eatx",
     "itx", "mini-itx", "mini itx", "mid tower", "full tower", "cabinet",
@@ -667,6 +691,15 @@ def classify_category(
 
     if contains_keyword(text, COMPUTER_SET_KEYWORDS):
         return "Computer Set"
+
+    # อะแดปเตอร์/ที่ชาร์จโน้ตบุ๊ก ("NOTEBOOK ADAPTER (...)") ขึ้นต้นด้วย notebook แต่เป็นอุปกรณ์เสริม
+    if contains_keyword(name, NOTEBOOK_ACCESSORY_OVERRIDE_KEYWORDS):
+        return "Accessories"
+
+    # ประเภทที่ขึ้นต้นชื่อชนะคำอื่น (ดู LEADING_TYPE_RULES)
+    lead = leading_type(name)
+    if lead:
+        return lead
 
     if contains_keyword(text, MOUSE_PAD_KEYWORDS):
         return "Mouse Pad"
