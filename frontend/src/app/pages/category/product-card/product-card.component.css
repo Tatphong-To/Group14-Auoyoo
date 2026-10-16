@@ -124,7 +124,7 @@
 }
 
 /* การ์ดกะทัดรัด (มือถือ 2 คอลัมน์) */
-@media (max-width: 600px) {
+@media (max-width: 479px) {
   .media { border-radius: 16px; }
   .badge { top: 8px; right: 8px; padding: 2px 8px; font-size: 11px; }
   .name { margin-top: 8px; font-size: 13px; }

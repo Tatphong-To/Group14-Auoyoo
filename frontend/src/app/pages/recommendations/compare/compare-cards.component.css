@@ -43,7 +43,7 @@
 .remove:focus-visible, .detail:focus-visible { outline: 2px solid #5b8fd6; outline-offset: 2px; }
 
 /* มือถือ: การ์ดเลื่อนแนวนอน (หน้าเว็บเองไม่เลื่อน) */
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .cards {
     grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 72%; gap: 12px;
     overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding-bottom: 8px;

@@ -146,7 +146,7 @@ export class CategoryPageComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     if (typeof window !== 'undefined' && window.matchMedia) {
-      this.compactQuery = window.matchMedia('(max-width: 600px)');
+      this.compactQuery = window.matchMedia('(max-width: 767px)');
       this.compactPager = this.compactQuery.matches;
       this.compactQuery.addEventListener?.('change', this.onCompactChange);
     }

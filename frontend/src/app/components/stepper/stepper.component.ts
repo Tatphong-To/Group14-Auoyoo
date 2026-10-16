@@ -43,7 +43,7 @@ import { CommonModule } from '@angular/common';
     .circle .material-symbols-outlined { font-size: 22px; color: #f5e6a8; }
     .name { font-size: 14px; font-weight: 600; color: #1f2f4d; text-align: center; white-space: nowrap; }
     .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-    @media (max-width: 480px) { .circle { width: 34px; height: 34px; font-size: 15px; }
+    @media (max-width: 479px) { .circle { width: 34px; height: 34px; font-size: 15px; }
       .step:not(:last-child)::after { top: 16px; left: calc(50% + 17px); right: calc(-50% + 17px); }
       .name { font-size: 12px; } }
   `]

@@ -77,7 +77,7 @@
 .cb-spacer { margin-bottom: 16px; }
 
 /* มือถือ: แถบเตี้ยลง การ์ดเลื่อนแนวนอน ปุ่มยังกดง่าย */
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .compare-bar { bottom: 8px; width: calc(100vw - 16px); padding: 10px 12px 12px; border-radius: 14px; }
   .cb-header { flex-wrap: nowrap; }
   .cb-toggle { flex: 0 0 auto; font-size: 15px; }

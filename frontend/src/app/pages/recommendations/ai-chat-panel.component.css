@@ -139,7 +139,7 @@ textarea::placeholder { color: #8a8f9c; }
 }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   :host { --band-h: 56px; --composer-bottom: 18px; }
   .panel { min-height: max(360px, calc(100dvh - 250px)); border-radius: 18px; }
   .log { padding: 16px 12px 20px; }

@@ -127,7 +127,7 @@
 .pd-divider { width: 2px; height: 24px; border-radius: 1px; background: #1c316f; }
 
 /* มือถือ: แถวเดียวถ้าพอ ไม่พอเรียงลงมาเป็น 2 แถว (flex-wrap) — จอแคบมากย่อตัวอักษรลงเล็กน้อยให้พอแถวเดียว */
-@media (max-width: 400px) {
+@media (max-width: 479px) {
   .pd-actions { gap: 4px 12px; }
   .pd-action { font-size: 13px; }
 }

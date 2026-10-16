@@ -140,12 +140,12 @@
 }
 
 /* ===== มือถือ: วิเคราะห์ย้ายไปใต้รายการ ===== */
-@media (max-width: 860px) {
+@media (max-width: 767px) {
   .board { grid-template-columns: minmax(0, 1fr); }
   .col-list { max-height: 560px; border-right: 0; border-bottom: 1px solid #c3ccd6; }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 479px) {
   .hist-hero-inner { padding-top: 14px; padding-bottom: 16px; }
   .date-bar { padding: 4px 4px 4px 10px; }
   .date-label { font-size: 13px; }

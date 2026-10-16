@@ -55,7 +55,7 @@ textarea::placeholder { color: #8a8f9c; }
 .chip:focus-visible, .send:focus-visible, .link:focus-visible { outline: 2px solid #5b8fd6; outline-offset: 2px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .ask { padding: 16px 14px; border-radius: 16px; }
   .bubble { max-width: 85%; }
 }

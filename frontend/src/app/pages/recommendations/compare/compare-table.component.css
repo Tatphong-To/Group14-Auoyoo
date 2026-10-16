@@ -55,9 +55,9 @@ tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* จอแคบ: ตารางเลื่อนในกรอบ (แนวนอน+แนวตั้ง) หัวตารางติดบน คอลัมน์แรกติดซ้าย — หน้าเว็บเองไม่เลื่อนแนวนอน */
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   :host { --label-w: 112px; }
-  .wrap { max-height: 72vh; overflow: auto; overscroll-behavior: contain; }
+  .wrap { max-height: 72vh; max-height: 72dvh; overflow: auto; overscroll-behavior: contain; }
   .tbl { width: auto; min-width: calc(var(--label-w) + var(--cols, 2) * 150px); }
   .tbl th, .tbl td { padding: 9px 10px; font-size: 13px; }
   .label { position: sticky; left: 0; z-index: 1; box-shadow: inset -1px 0 0 #e2e5ee; }

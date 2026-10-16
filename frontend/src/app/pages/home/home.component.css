@@ -163,6 +163,7 @@
   margin: 20px 0 0;
   overflow: hidden;
   height: clamp(420px, 65vh, 640px);
+  height: clamp(420px, 65dvh, 640px);
 }
 
 .promo-slides {
@@ -245,7 +246,7 @@
 }
 
 /* Responsive */
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   /* การ์ดหมวดหมู่ 3 คอลัมน์ ชื่อขึ้นบรรทัดใหม่ได้ (เดิมเรียงแถวเดียว ชื่อทับกันและดันหน้าล้นจอ) */
   .categories-row {
     display: grid;

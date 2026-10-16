@@ -153,12 +153,12 @@ app-category-tree + .side-title { margin-top: 22px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
 
 /* ===== จอกลาง: การ์ด 2 คอลัมน์ ===== */
-@media (max-width: 1100px) {
+@media (max-width: 1023px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 18px; }
 }
 
 /* ===== มือถือ: sidebar เป็นแผงเลื่อนจากซ้าย ===== */
-@media (max-width: 700px) {
+@media (max-width: 767px) {
   /* จอแคบ: คำ Category เล็กลงเล็กน้อย ไม่ชิด "See what's new." ในรูป */
   .hero-wrap { --cat-size: 13.5cqw; }
   .hero-search-section { flex-direction: column; align-items: stretch; gap: 12px; padding: max(18px, calc(var(--cat-size) * 0.3)) 16px 12px; border-radius: 18px 18px 0 0; }

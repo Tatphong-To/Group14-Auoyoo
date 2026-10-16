@@ -34,6 +34,7 @@
      dvh ไม่นับแถบ address bar บนมือถือ */
   max-height: 90vh;
   max-height: 90dvh;
+  max-height: 90dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -168,7 +169,7 @@
   to { opacity: 1; }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 479px) {
   .auth-modal-box--soft {
     --modal-pad-y: 52px;
     --modal-pad-x: 18px;

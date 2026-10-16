@@ -20,6 +20,7 @@
   /* เต็มความกว้างจอ — ขอบซ้ายขวาของแต่ละส่วนใช้ --page-gutter (src/styles.css) */
   background: var(--cream);
   min-height: 100vh;
+  min-height: 100dvh; /* มือถือ: ความสูงจอจริงเมื่อแถบเบราว์เซอร์ยืด/หด */
 }
 
 /* Header */
