@@ -33,3 +33,12 @@
   .crumbs a { position: relative; }
   .crumbs a::before { content: ''; position: absolute; inset: -13px -4px; }
 }
+
+/* มือถือ: แถบหัวกรมท่าเตี้ยลง หัวข้อเล็กลง; เนื้อหาเริ่มที่ระยะ --page-top เท่ากันทุกหน้า */
+@media (max-width: 767px) {
+  .cmp-hero-inner { padding: 12px var(--page-gutter) 14px; }
+  .crumbs { font-size: 13px; }
+  .cmp-title { margin-top: 4px; font-size: 20px; }
+  .cmp-hero-icon { width: 32px; }
+  .cmp-page { padding-top: var(--page-top); }
+}
