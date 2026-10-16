@@ -123,15 +123,26 @@ public class RecommendationQueryParser {
     private static final List<String> NON_PERSONA_PHRASES = List.of("งานบ้าน");
 
     /**
-     * คุณสมบัติที่ผู้ใช้ขอได้ แต่ระบบยังไม่มีข้อมูล/กฎให้กรอง (key = ป้ายที่แสดงให้ผู้ใช้เห็น) — ใช้แจ้งผู้ใช้ตรง ๆ ว่ายังกรองไม่ได้
-     * ไม่ mask ชื่อหมวดก่อนหา: "หูฟังไร้สาย" เป็นคำพ้องของหูฟัง แต่ก็ยังกรองเฉพาะรุ่นไร้สายไม่ได้ จึงต้องแจ้งเหมือนกัน
+     * คุณสมบัติที่ผู้ใช้ขอได้ แต่ระบบยังไม่มีข้อมูล/กฎให้จัดอันดับ (key = ป้ายที่แสดงให้ผู้ใช้เห็น) — ใช้แจ้งผู้ใช้ตรง ๆ
      * "สเปคดี" ไม่มีเกณฑ์นิยามไว้ (persona จัดลำดับได้แค่ RAM/GPU ในบางหมวด) จึงห้ามตีความเป็นการจัดอันดับ
+     * (ไร้สาย/บลูทูธ/ตัดเสียงรบกวน ย้ายไปเป็นคุณสมบัติที่จัดอันดับได้แล้ว — ดู ProductFeature)
      */
     private static final List<Map.Entry<String, List<String>>> UNSUPPORTED_FEATURE_TERMS = List.of(
-            Map.entry("ไร้สาย/บลูทูธ", List.of("ไร้สาย", "บลูทูธ", "wireless", "bluetooth")),
             Map.entry("สเปคดี", List.of("สเปคดี", "สเปกดี", "สเปคแรง", "สเปกแรง", "สเปคสูง", "สเปกสูง",
-                    "สเปคเทพ", "สเปกเทพ", "high spec", "good spec")),
-            Map.entry("ตัดเสียงรบกวน", List.of("ตัดเสียงรบกวน", "noise cancelling", "noise canceling", "anc")));
+                    "สเปคเทพ", "สเปกเทพ", "high spec", "good spec")));
+
+    /**
+     * คำทั่วไปในคำถามที่ไม่ได้บอกเงื่อนไข — ตัดทิ้งก่อนดูว่าเหลือคำที่ไม่รู้จักไหม (ถ้าเหลือ = ถาม AI สำรองเรื่องคุณสมบัติ)
+     * เรียงยาวก่อนตอนตัด; คำภาษาอังกฤษตัดแบบทั้งคำ
+     */
+    private static final List<String> FILLER_TERMS = List.of(
+            "แนะนำ", "ช่วย", "หน่อย", "ขอ", "อยากได้", "อยาก", "ต้องการ", "หา", "ซื้อ", "ใช้", "สำหรับ", "เอาไว้", "ไว้",
+            "แบบ", "รุ่น", "ตัว", "อัน", "ชิ้น", "เครื่อง", "ไหน", "อะไร", "ดี", "ที่", "ให้", "มี", "เป็น", "และ", "กับ",
+            "หรือ", "ด้วย", "ของ", "ครับ", "ค่ะ", "คะ", "คับ", "จ้า", "จ้ะ", "นะ", "บ้าง", "ไหม", "มั้ย", "ได้",
+            "งบประมาณ", "งบ", "ราคา", "บาท", "ไม่เกิน", "ต่ำกว่า", "น้อยกว่า", "มากกว่า", "ประมาณ", "ช่วง", "ถึง", "แถว",
+            "พัน", "หมื่น", "แสน", "ละ", "ๆ", "สัก", "คุ้ม", "เบา", "ทั่วไป", "หลัก", "นิดหน่อย",
+            "thb", "baht", "k", "budget", "under", "below", "for", "a", "an", "the", "with", "and", "or", "best", "good",
+            "recommend", "need", "want", "please", "some", "any");
 
     // ขอราคาเทียบกับผลก่อนหน้า ("ถูกกว่านี้") — ยังไม่มีกฎว่าลดจากราคาไหนเท่าไร จึงถามตัวเลขกลับ ไม่เดางบให้
     private static final List<String> RELATIVE_PRICE_TERMS =
@@ -194,17 +205,38 @@ public class RecommendationQueryParser {
      * @param relativePrice       ผู้ใช้ขอราคาเทียบกับผลก่อนหน้า ("ถูกกว่านี้") โดยไม่ได้พิมพ์ตัวเลข — ยังไม่รองรับ ต้องถามตัวเลขกลับ
      * @param conflictingPersonas เจอ persona มากกว่าหนึ่งแบบในข้อความเดียว (เรียงตาม enum) — ไม่เดาว่าแบบไหนหลัก ต้องถามผู้ใช้
      * @param conflictingBrands   เจอแบรนด์ในร้านมากกว่าหนึ่งแบรนด์ ("asus กับ acer") — brand เป็น null ไม่เลือกแทนผู้ใช้ ต้องถาม
+     * @param features            คุณสมบัติที่ผู้ใช้ขอ (ProductFeature — "เกมมิ่ง", "ไร้สาย") ใช้จัดอันดับ ไม่ใช่ตัวกรอง
+     * @param hasUnknownWords     ข้อความมีคำที่กฎไม่รู้จัก (ไม่ใช่หมวด/แบรนด์/ราคา/คุณสมบัติ/คำทั่วไป) — ใช้ตัดสินว่าจะถาม AI สำรองไหม
      */
     public record ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
                               boolean unsupportedCategory, String unknownBrand,
                               Integer requestedQuantity, PriceTier priceTier, String priceTierTerm,
                               Persona persona, List<String> unsupportedFeatures, boolean relativePrice,
-                              List<Persona> conflictingPersonas, List<String> conflictingBrands) {
+                              List<Persona> conflictingPersonas, List<String> conflictingBrands,
+                              List<ProductFeature> features, boolean hasUnknownWords) {
 
         public ParsedQuery {
             unsupportedFeatures = unsupportedFeatures == null ? List.of() : List.copyOf(unsupportedFeatures);
             conflictingPersonas = conflictingPersonas == null ? List.of() : List.copyOf(conflictingPersonas);
             conflictingBrands = conflictingBrands == null ? List.of() : List.copyOf(conflictingBrands);
+            features = features == null ? List.of() : List.copyOf(features);
+        }
+
+        public ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
+                           boolean unsupportedCategory, String unknownBrand,
+                           Integer requestedQuantity, PriceTier priceTier, String priceTierTerm,
+                           Persona persona, List<String> unsupportedFeatures, boolean relativePrice,
+                           List<Persona> conflictingPersonas, List<String> conflictingBrands) {
+            this(category, minPrice, maxPrice, brand, unsupportedCategory, unknownBrand, requestedQuantity, priceTier,
+                    priceTierTerm, persona, unsupportedFeatures, relativePrice, conflictingPersonas, conflictingBrands,
+                    List.of(), false);
+        }
+
+        /** สำเนาที่เปลี่ยนแค่คุณสมบัติ (จาก AI สำรอง หรือสืบทอดจากข้อความก่อนหน้า) */
+        public ParsedQuery withFeatures(List<ProductFeature> newFeatures) {
+            return new ParsedQuery(category, minPrice, maxPrice, brand, unsupportedCategory, unknownBrand, requestedQuantity,
+                    priceTier, priceTierTerm, persona, unsupportedFeatures, relativePrice, conflictingPersonas,
+                    conflictingBrands, newFeatures, hasUnknownWords);
         }
 
         public ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
@@ -316,9 +348,66 @@ public class RecommendationQueryParser {
         Persona persona = personas.size() == 1 ? personas.get(0) : Persona.NONE;
         List<Persona> conflictingPersonas = personas.size() > 1 ? personas : List.of();
 
+        List<ProductFeature> features = extractFeatures(normalized);
+        boolean unknownWords = hasUnknownWords(normalized, categoryMatches, brands);
+
         return new ParsedQuery(category.categoryKey(), priceRange.min(), priceRange.max(), brand,
                 category.unsupported(), unknownBrand, quantity.value(), tier.tier(), tier.term(),
-                persona, extractUnsupportedFeatures(normalized), relativePrice, conflictingPersonas, conflictingBrands);
+                persona, extractUnsupportedFeatures(normalized), relativePrice, conflictingPersonas, conflictingBrands,
+                features, unknownWords);
+    }
+
+    /** คุณสมบัติที่ผู้ใช้ขอ (เรียงตาม enum) — "หูฟังเกมมิ่ง" ได้ทั้งหมวดหูฟังและคุณสมบัติเกมมิ่ง */
+    static List<ProductFeature> extractFeatures(String normalizedMessage) {
+        List<ProductFeature> out = new ArrayList<>();
+        for (ProductFeature f : ProductFeature.values()) {
+            if (containsAnyTerm(normalizedMessage, f.queryTerms())) {
+                out.add(f);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * ตัดทุกคำที่รู้จักออก (หมวด, แบรนด์, คุณสมบัติ, persona, ระดับราคา, ตัวเลข/หน่วย, คำทั่วไป) แล้วดูว่าเหลืออะไรไหม
+     * เหลือ = มีคำที่กฎไม่รู้จัก (เช่น "ฟังเพลงคลาสสิก") — ให้ AI สำรองช่วยเลือกคุณสมบัติจากพจนานุกรม
+     */
+    private static boolean hasUnknownWords(String normalizedMessage, List<TermMatch> categoryMatches, List<String> brands) {
+        StringBuilder masked = new StringBuilder(normalizedMessage);
+        for (TermMatch m : categoryMatches) {
+            for (int i = m.start(); i < m.end() && i < masked.length(); i++) {
+                masked.setCharAt(i, ' ');
+            }
+        }
+        String s = masked.toString();
+        List<String> known = new ArrayList<>(FILLER_TERMS);
+        brands.forEach(b -> known.add(b.toLowerCase(Locale.ROOT)));
+        for (ProductFeature f : ProductFeature.values()) {
+            known.addAll(f.queryTerms());
+        }
+        PERSONA_TERMS.forEach(e -> known.addAll(e.getValue()));
+        UNSUPPORTED_FEATURE_TERMS.forEach(e -> known.addAll(e.getValue()));
+        known.addAll(BUDGET_TERMS);
+        known.addAll(PREMIUM_TERMS);
+        known.addAll(RELATIVE_PRICE_TERMS);
+        known.sort(Comparator.comparingInt(String::length).reversed());
+        for (String term : known) {
+            String t = normalize(term.toLowerCase(Locale.ROOT));
+            if (t.isBlank()) {
+                continue;
+            }
+            s = ASCII_TERM.matcher(t).matches()
+                    ? s.replaceAll("(?<![a-z0-9])" + Pattern.quote(t) + "(?![a-z0-9])", " ")
+                    : s.replace(t, " ");
+        }
+        // ตัวเลข/ราคา/เครื่องหมาย และอักษรเดี่ยว ๆ ไม่นับ
+        String rest = s.replaceAll("[0-9.,/\\\\\\-+*()\\[\\]{}!?:;'\"฿%~]", " ").trim();
+        for (String word : rest.split("\\s+")) {
+            if (word.codePointCount(0, word.length()) >= 2) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static List<String> extractUnsupportedFeatures(String normalizedMessage) {

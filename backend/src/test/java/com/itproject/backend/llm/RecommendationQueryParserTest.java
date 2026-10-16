@@ -759,23 +759,59 @@ class RecommendationQueryParserTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
-            ขอแบบไร้สาย งบไม่เกิน 2000   | ไร้สาย/บลูทูธ
-            หูฟังไร้สาย                   | ไร้สาย/บลูทูธ
-            ลำโพงบลูทูธ                   | ไร้สาย/บลูทูธ
-            wireless mouse               | ไร้สาย/บลูทูธ
             ขอสเปกแรงๆ                    | สเปคดี
             high spec notebook           | สเปคดี
-            หูฟังตัดเสียงรบกวน             | ตัดเสียงรบกวน
-            headphone anc                | ตัดเสียงรบกวน
             """)
     void unsupportedFeatures_areDetected(String message, String feature) {
         assertThat(parser.parse(message).unsupportedFeatures()).containsExactly(feature);
     }
 
-    // "หูฟังไร้สาย" เป็นคำพ้องของหมวด — ยังได้หมวดหูฟังเหมือนเดิม แค่มีป้ายแจ้งว่ากรองรุ่นไร้สายไม่ได้
+    // คุณสมบัติที่จัดอันดับได้ (ProductFeature) — ไม่ใช่ "ยังกรองไม่ได้" อีกแล้ว
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            หูฟังเกมมิ่งงบ 1,500            | GAMING
+            คีย์บอร์ดเกมมิ่ง                 | GAMING
+            ขอแบบไร้สาย งบไม่เกิน 2000     | WIRELESS
+            หูฟังไร้สาย                     | WIRELESS
+            wireless mouse                 | WIRELESS
+            ลำโพงบลูทูธ                     | BLUETOOTH
+            หูฟังตัดเสียงรบกวน               | NOISE_CANCELLING
+            headphone anc                  | NOISE_CANCELLING
+            เมาส์ไร้สายเงียบ                  | WIRELESS,SILENT
+            โน้ตบุ๊กทำงานเบา ๆ งบ 20,000     | OFFICE
+            คีย์บอร์ดแมคคานิคอลไฟ rgb         | MECHANICAL,RGB
+            เมาส์น้ำหนักเบา                   | LIGHTWEIGHT
+            """)
+    void rankableFeatures_areDetected(String message, String features) {
+        RecommendationQueryParser.ParsedQuery result = parser.parse(message);
+        assertThat(result.features()).extracting(Enum::name).containsExactly(features.split(","));
+        assertThat(result.unsupportedFeatures()).isEmpty();
+    }
+
+    // "ทำงานเบา ๆ" = งานเบา ไม่ใช่น้ำหนักเบา — "เบา" เดี่ยว ๆ ไม่นับเป็นคุณสมบัติน้ำหนักเบา
+    @Test
+    void lightWork_isNotLightweight() {
+        assertThat(parser.parse("โน้ตบุ๊กทำงานเบา ๆ").features()).doesNotContain(ProductFeature.LIGHTWEIGHT);
+    }
+
+    // "หูฟังไร้สาย" เป็นคำพ้องของหมวด — ได้หมวดหูฟังเหมือนเดิม และได้คุณสมบัติไร้สายด้วย
     @Test
     void wirelessSynonym_stillMapsToHeadphone() {
         assertThat(parser.parse("หูฟังไร้สาย").category()).isEqualTo("Headphone");
+    }
+
+    // ทุกคำรู้จัก = ไม่ถาม AI สำรอง; มีคำที่กฎไม่รู้จัก = ถาม
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            หูฟังเกมมิ่งงบ 1,500                         | false
+            แนะนำเมาส์ไร้สายเงียบ ๆ หน่อยครับ              | false
+            โน้ตบุ๊ค asus งบไม่เกิน 20000 บาท              | false
+            คีย์บอร์ดราคาถูก                              | false
+            หูฟังไว้ฟังเพลงคลาสสิกตอนนั่งรถไฟ               | true
+            เมาส์สำหรับมือเล็ก                            | true
+            """)
+    void unknownWords_detection(String message, boolean unknown) {
+        assertThat(parser.parse(message).hasUnknownWords()).isEqualTo(unknown);
     }
 
     @Test
@@ -783,7 +819,7 @@ class RecommendationQueryParserTest {
         assertThat(parser.parse("ช่วยแนะนำหูฟังที่น่าใช้หน่อย").unsupportedFeatures()).isEmpty();
         assertThat(parser.parse("โน้ตบุ๊ค งบ 20000").unsupportedFeatures()).isEmpty();
         // "anc" ต้องเป็นทั้งคำ
-        assertThat(parser.parse("หูฟัง ancestor").unsupportedFeatures()).isEmpty();
+        assertThat(parser.parse("หูฟัง ancestor").features()).isEmpty();
     }
 
     @Test

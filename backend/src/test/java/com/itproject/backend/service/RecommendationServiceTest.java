@@ -7,6 +7,8 @@ import com.itproject.backend.entity.CategoryGroup;
 import com.itproject.backend.entity.Favorite;
 import com.itproject.backend.entity.Product;
 import com.itproject.backend.entity.User;
+import com.itproject.backend.llm.FeatureFallback;
+import com.itproject.backend.llm.ProductFeature;
 import com.itproject.backend.llm.LlmNarrationService;
 import com.itproject.backend.llm.LlmProductFact;
 import com.itproject.backend.llm.RecommendationContextResolver;
@@ -55,6 +57,7 @@ class RecommendationServiceTest {
     @Mock private LlmNarrationService narrationService;
     @Mock private CategoryGroupRepository categoryGroupRepository;
     @Mock private CategoryPriceRangeCache priceRangeCache;
+    @Mock private FeatureFallback featureFallback;
 
     private RecommendationService service;
 
@@ -64,7 +67,7 @@ class RecommendationServiceTest {
         RecommendationContextResolver contextResolver =
                 new RecommendationContextResolver(categoryGroupRepository, productRepository, priceRangeCache);
         service = new RecommendationService(productService, productRepository, favoriteRepository,
-                userRepository, queryParser, narrationService, contextResolver);
+                userRepository, queryParser, narrationService, contextResolver, featureFallback);
         lenient().when(narrationService.explainRecommendation(any())).thenReturn("คำอธิบาย");
         lenient().when(categoryGroupRepository.findAllByOrderBySortOrderAsc()).thenReturn(List.of(
                 new CategoryGroup(5L, "หูฟัง", null, 1L, "Headphone", 3),
@@ -430,17 +433,30 @@ class RecommendationServiceTest {
     }
 
     @Test
-    void followUp_wirelessWithBudget_filtersCategoryAndBudget_andSaysWirelessIsNotFiltered() {
+    void followUp_wirelessWithBudget_keepsCategory_andRanksWirelessFirst() {
         when(queryParser.parse("ขอแบบไร้สาย งบไม่เกิน 2000"))
-                .thenReturn(parsed(null, new BigDecimal("2000"), List.of("ไร้สาย/บลูทูธ"), false));
+                .thenReturn(parsed(null, new BigDecimal("2000"), List.of(), false)
+                        .withFeatures(List.of(ProductFeature.WIRELESS)));
+        ProductResponse wired = priced(1, "Headphone", "1990");
+        wired.setProductName("HEADSET (หูฟัง) A WIRED");
+        ProductResponse wireless = priced(2, "Headphone", "1490");
+        wireless.setProductName("WIRELESS HEADSET (หูฟังไร้สาย) B");
         when(productService.getRecommendableProducts(eq("Headphone"), isNull(), isNull(), eq(new BigDecimal("2000")),
-                any(Pageable.class))).thenReturn(new PageImpl<>(List.of(priced(1, "Headphone", "1990"))));
+                any(Pageable.class))).thenReturn(new PageImpl<>(List.of(wired, wireless)));
 
         RecommendationResponse res = service.query("ขอแบบไร้สาย งบไม่เกิน 2000", HEADPHONE_CONTEXT);
 
+        assertThat(res.getProducts()).extracting("id").containsExactly(2, 1);
         assertThat(res.getMessage())
                 .contains("ค้นต่อจากเงื่อนไขก่อนหน้า: หมวด Headphone")
-                .contains("ยังกรองตาม \"ไร้สาย/บลูทูธ\" ไม่ได้");
+                .contains("จัดอันดับตามคุณสมบัติที่ขอ: \"ไร้สาย\" ตรง 1 จาก 2 ชิ้น")
+                .doesNotContain("ยังกรองตาม");
+        assertThat(res.getCriteria().features()).containsExactly("WIRELESS");
+        // บอก AI ว่าชิ้นไหนตรงคุณสมบัติ (โค้ดคำนวณ) — AI ไม่ได้ตัดสินเอง
+        RecommendationLlmPayload payload = capturedPayload();
+        assertThat(payload.requestedFeatures()).containsExactly("ไร้สาย");
+        assertThat(payload.products().get(0).matchedFeatures()).containsExactly("ไร้สาย");
+        assertThat(payload.products().get(1).matchedFeatures()).isEmpty();
     }
 
     // ระบุหมวดใหม่เอง = หัวข้อใหม่: ใช้หมวด/งบของข้อความใหม่ ไม่พกแบรนด์หรืองบของหูฟังติดไป
@@ -455,7 +471,8 @@ class RecommendationServiceTest {
                 new RecommendationCriteria("Headphone", null, new BigDecimal("2000"), "Logitech"));
 
         assertThat(res.getProducts()).extracting("id").containsExactly(2);
-        assertThat(res.getMessage()).isNull(); // ไม่ได้ค้นต่อจากเงื่อนไขเดิม
+        // ไม่ได้ค้นต่อจากเงื่อนไขเดิม — มีแค่ข้อความว่าเรียงตามราคาใกล้งบ
+        assertThat(res.getMessage()).isEqualTo("เรียงสินค้าที่ราคาใกล้งบ (60–100% ของงบ) ขึ้นก่อน");
         assertThat(res.getCriteria()).isEqualTo(new RecommendationCriteria("Mouse", null, new BigDecimal("1000"), null));
     }
 
@@ -594,7 +611,7 @@ class RecommendationServiceTest {
 
     // ปัญหาเดิม: "แนะนำโน้ตบุ๊ก" -> "แล้วแบบสำหรับคนทำงานละ" ได้ "ไม่เข้าใจคำขอ"
     @Test
-    void followUp_officeWorker_keepsNotebook_notRanked_andSaysSo() {
+    void followUp_officeWorker_keepsNotebook_rankedByOfficeFeature() {
         when(queryParser.parse("แล้วแบบสำหรับคนทำงานละ"))
                 .thenReturn(personaQuery(null, null, RecommendationQueryParser.Persona.OFFICE_WORKER));
         when(productService.getRecommendableProducts(eq("Notebook"), isNull(), isNull(), isNull(), any(Pageable.class)))
@@ -603,11 +620,13 @@ class RecommendationServiceTest {
         RecommendationResponse res = service.query("แล้วแบบสำหรับคนทำงานละ", context("Notebook", null, null));
 
         assertThat(res.isUnderstood()).isTrue();
-        assertThat(capturedPageable().getPageSize()).isEqualTo(5); // ไม่ดึง pool ใหญ่มาจัดลำดับ
+        // "คนทำงาน" = คุณสมบัติ "ใช้ทำงาน" -> ดึงทุกชิ้นที่ผ่านตัวกรองมาให้คะแนน
+        assertThat(capturedPageable().getPageSize()).isGreaterThan(5);
         assertThat(res.getMessage())
                 .contains("ค้นต่อจากเงื่อนไขก่อนหน้า: หมวด Notebook")
-                .contains("ตอนนี้ยังไม่มีเกณฑ์จัดอันดับสำหรับคนทำงานในหมวด Notebook จึงเรียงตามลำดับปกติ");
-        assertThat(res.getReason()).isEqualTo("หมวด Notebook");
+                .contains("ไม่มีข้อมูล \"ใช้ทำงาน\"") // สินค้าทดสอบไม่มีสเปก (ไม่มี Office) -> บอกตรง ๆ
+                .doesNotContain("ยังไม่มีเกณฑ์จัดอันดับสำหรับคนทำงาน");
+        assertThat(res.getReason()).isEqualTo("หมวด Notebook เน้นคุณสมบัติ: ใช้ทำงาน");
         assertThat(res.getCriteria()).isEqualTo(new RecommendationCriteria("Notebook", null, null, null, "OFFICE_WORKER"));
         // persona ที่ไม่ได้ใช้จัดลำดับต้องไม่ไปถึง LLM — กันไม่ให้ LLM เขียนว่า "เหมาะกับคนทำงาน"
         assertThat(capturedPayload().reason()).doesNotContain("คนทำงาน");
@@ -658,14 +677,16 @@ class RecommendationServiceTest {
     }
 
     @Test
-    void followUp_officeWorkerOnHeadphone_notRanked_andSaysSo() {
+    void followUp_officeWorkerOnHeadphone_rankedByMicrophone_noDataSaysSo() {
         when(queryParser.parse("แล้วแบบสำหรับคนทำงานล่ะ"))
                 .thenReturn(personaQuery(null, null, RecommendationQueryParser.Persona.OFFICE_WORKER));
         stubPool(List.of(priced(1, "Headphone", "990")));
 
         RecommendationResponse res = service.query("แล้วแบบสำหรับคนทำงานล่ะ", HEADPHONE_CONTEXT);
 
-        assertThat(res.getMessage()).contains("ตอนนี้ยังไม่มีเกณฑ์จัดอันดับสำหรับคนทำงานในหมวด Headphone จึงเรียงตามลำดับปกติ");
+        // หูฟังสำหรับทำงาน = มีไมค์ — สินค้าทดสอบไม่มีข้อมูลไมค์ จึงบอกว่าไม่มีข้อมูล
+        assertThat(res.getMessage()).contains("ไม่มีข้อมูล \"ใช้ทำงาน\"")
+                .doesNotContain("ยังไม่มีเกณฑ์จัดอันดับสำหรับคนทำงาน");
         assertThat(res.getCriteria().persona()).isEqualTo("OFFICE_WORKER");
     }
 
@@ -852,5 +873,77 @@ class RecommendationServiceTest {
         p.setBrand("HP");
         p.setProductName("P" + id);
         return p;
+    }
+
+    // ===================== คุณสมบัติ + AI สำรอง =====================
+
+    /** หมวดหูฟัง ไม่มีคุณสมบัติจากกฎ; unknown = มีคำที่กฎไม่รู้จัก */
+    private static RecommendationQueryParser.ParsedQuery headphoneQuery(boolean unknown, List<ProductFeature> features) {
+        return new RecommendationQueryParser.ParsedQuery("Headphone", null, null, null, false, null, null,
+                RecommendationQueryParser.PriceTier.NONE, null, RecommendationQueryParser.Persona.NONE,
+                List.of(), false, List.of(), List.of(), features, unknown);
+    }
+
+    private void stubHeadphones() {
+        ProductResponse plain = priced(1, "Headphone", "990");
+        plain.setProductName("Headset OKER (SM-350)");
+        ProductResponse anc = priced(2, "Headphone", "1990");
+        anc.setProductName("หูฟังไร้สาย Blue Box Sphere Max ANC");
+        when(productService.getRecommendableProducts(eq("Headphone"), isNull(), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(plain, anc)));
+    }
+
+    @Test
+    void unknownWords_noRuleFeatures_asksAiFallback_andSaysItWasInterpreted() {
+        when(queryParser.parse("หูฟังไว้ฟังเพลงตอนนั่งรถไฟ")).thenReturn(headphoneQuery(true, List.of()));
+        when(featureFallback.infer("หูฟังไว้ฟังเพลงตอนนั่งรถไฟ")).thenReturn(List.of(ProductFeature.NOISE_CANCELLING));
+        stubHeadphones();
+
+        RecommendationResponse res = service.query("หูฟังไว้ฟังเพลงตอนนั่งรถไฟ");
+
+        assertThat(res.getProducts()).extracting("id").containsExactly(2, 1);
+        assertThat(res.getMessage()).contains("ตีความจากคำถามว่าต้องการ \"ตัดเสียงรบกวน\" (AI ช่วยตีความ)")
+                .contains("\"ตัดเสียงรบกวน\" ตรง 1 จาก 2 ชิ้น");
+        assertThat(res.getCriteria().features()).containsExactly("NOISE_CANCELLING");
+    }
+
+    @Test
+    void aiFallbackFindsNothing_orFails_chatStillAnswers() {
+        when(queryParser.parse("หูฟังไว้ฟังเพลงตอนนั่งรถไฟ")).thenReturn(headphoneQuery(true, List.of()));
+        when(featureFallback.infer("หูฟังไว้ฟังเพลงตอนนั่งรถไฟ")).thenReturn(List.of()); // FeatureFallback คืนว่างเมื่อ AI ล้ม
+        when(productService.getRecommendableProducts(eq("Headphone"), isNull(), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(priced(1, "Headphone", "990"))));
+
+        RecommendationResponse res = service.query("หูฟังไว้ฟังเพลงตอนนั่งรถไฟ");
+
+        assertThat(res.isUnderstood()).isTrue();
+        assertThat(res.getProducts()).extracting("id").containsExactly(1);
+        assertThat(res.getMessage()).isNull();
+        assertThat(res.getCriteria().features()).isNull();
+    }
+
+    @Test
+    void ruleFeaturesFound_orNoUnknownWords_doesNotAskAi() {
+        when(queryParser.parse("หูฟังตัดเสียงรบกวน")).thenReturn(headphoneQuery(true, List.of(ProductFeature.NOISE_CANCELLING)));
+        stubHeadphones();
+        service.query("หูฟังตัดเสียงรบกวน");
+
+        when(queryParser.parse("หูฟัง")).thenReturn(headphoneQuery(false, List.of()));
+        service.query("หูฟัง");
+
+        verifyNoInteractions(featureFallback);
+    }
+
+    @Test
+    void followUp_withoutFeatures_keepsFeaturesFromContext() {
+        when(queryParser.parse("งบไม่เกิน 3000")).thenReturn(parsed(null, new BigDecimal("3000"), List.of(), false));
+        when(productService.getRecommendableProducts(eq("Headphone"), isNull(), isNull(), eq(new BigDecimal("3000")),
+                any(Pageable.class))).thenReturn(new PageImpl<>(List.of(priced(1, "Headphone", "2990"))));
+
+        RecommendationResponse res = service.query("งบไม่เกิน 3000",
+                new RecommendationCriteria("Headphone", null, null, null, null, List.of("GAMING", "NOT_A_FEATURE")));
+
+        assertThat(res.getCriteria().features()).containsExactly("GAMING");
+        assertThat(res.getReason()).contains("เน้นคุณสมบัติ: เกมมิ่ง");
     }
 }

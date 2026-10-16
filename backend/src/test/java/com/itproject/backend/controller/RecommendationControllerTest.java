@@ -199,7 +199,8 @@ class RecommendationControllerTest {
         List<String> categories = com.jayway.jsonpath.JsonPath.read(body, "$.products[*].category");
         String message = com.jayway.jsonpath.JsonPath.read(body, "$.message");
         assertThat(categories).isNotEmpty().allMatch("Notebook"::equals);
-        assertThat(message).contains("ตอนนี้ยังไม่มีเกณฑ์จัดอันดับสำหรับคนทำงานในหมวด Notebook จึงเรียงตามลำดับปกติ");
+        // "คนทำงาน" = คุณสมบัติ "ใช้ทำงาน" (เช่น โน้ตบุ๊กที่มี Office) — จัดอันดับให้แล้ว ไม่ใช่ "ยังไม่มีเกณฑ์" แบบเดิม
+        assertThat(message).contains("\"ใช้ทำงาน\"").doesNotContain("ยังไม่มีเกณฑ์จัดอันดับสำหรับคนทำงาน");
     }
 
     // รอบเทียบโมเดล Q29: เดิมกรองแค่ ACER เงียบ ๆ

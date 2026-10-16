@@ -9,8 +9,10 @@ import com.itproject.backend.entity.Product;
 import com.itproject.backend.entity.User;
 import com.itproject.backend.exception.ProductNotFoundException;
 import com.itproject.backend.llm.ComparisonLlmPayload;
+import com.itproject.backend.llm.FeatureFallback;
 import com.itproject.backend.llm.LlmNarrationService;
 import com.itproject.backend.llm.LlmProductFact;
+import com.itproject.backend.llm.ProductFeature;
 import com.itproject.backend.llm.RecommendationContextResolver;
 import com.itproject.backend.llm.RecommendationLlmPayload;
 import com.itproject.backend.llm.RecommendationQueryParser;
@@ -28,10 +30,13 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -48,6 +53,8 @@ public class RecommendationService {
     private static final int CANDIDATE_LIMIT = 5;
     // จำนวนสินค้าที่ดึงมาจัดลำดับตามอาชีพ — หมวดใหญ่สุด (Computer Hardware) มี ~1,800 ชิ้น ดึงตามลำดับราคา/id ของเดิม
     private static final int PERSONA_POOL_SIZE = 1000;
+    // จำนวนสินค้าที่ดึงมาให้คะแนนตามคุณสมบัติ/ราคาใกล้งบ — มากกว่าหมวดใหญ่สุด จึงได้ทุกชิ้นที่ผ่านตัวกรอง
+    private static final int RANK_POOL_SIZE = 3000;
     // หมวด (categoryKey) ที่มีสเปก RAM/การ์ดจอให้จัดลำดับตามอาชีพได้
     private static final Set<String> SPEC_CATEGORIES = Set.of("Notebook", "Computer Set,Computer / PC", "Computer Hardware");
     // persona ที่มีเกณฑ์จัดลำดับจากข้อมูลจริง (RAM/การ์ดจอ) — คนทำงาน/influencer ยังไม่มีข้อมูลสเปคที่ใช้ได้ (น้ำหนัก/แบต/กล้อง ไม่มีใน DB)
@@ -66,6 +73,7 @@ public class RecommendationService {
     private final RecommendationQueryParser queryParser;
     private final LlmNarrationService narrationService;
     private final RecommendationContextResolver contextResolver;
+    private final FeatureFallback featureFallback;
 
     public RecommendationService(ProductService productService,
                                   ProductRepository productRepository,
@@ -73,7 +81,8 @@ public class RecommendationService {
                                   UserRepository userRepository,
                                   RecommendationQueryParser queryParser,
                                   LlmNarrationService narrationService,
-                                  RecommendationContextResolver contextResolver) {
+                                  RecommendationContextResolver contextResolver,
+                                  FeatureFallback featureFallback) {
         this.productService = productService;
         this.productRepository = productRepository;
         this.favoriteRepository = favoriteRepository;
@@ -81,6 +90,7 @@ public class RecommendationService {
         this.queryParser = queryParser;
         this.narrationService = narrationService;
         this.contextResolver = contextResolver;
+        this.featureFallback = featureFallback;
     }
 
     /** Mode 1 — ผู้ใช้พิมพ์ความต้องการเอง (ข้อความแรกของแชท ไม่มี context) */
@@ -116,7 +126,8 @@ public class RecommendationService {
         // ข้อความต้องมีอะไรให้ทำเอง — ขอคุณสมบัติที่ยังกรองไม่ได้ หรือบอก persona ("แล้วสำหรับคนทำงานล่ะ") ก็นับ
         // (ค้นต่อจาก context เดิม หรือถามประเภทสินค้าข้างล่างถ้าไม่มี context) แต่ "สวัสดี" ไม่นับ
         // ไม่งั้นทุกข้อความที่ไม่เข้าใจจะได้ผลค้นชุดเดิมซ้ำแทนที่จะบอกว่าไม่เข้าใจ
-        if (!parsed.isUnderstood() && parsed.unsupportedFeatures().isEmpty() && parsed.persona() == Persona.NONE) {
+        if (!parsed.isUnderstood() && parsed.unsupportedFeatures().isEmpty() && parsed.persona() == Persona.NONE
+                && parsed.features().isEmpty()) {
             return new RecommendationResponse(false, null,
                     "ไม่เข้าใจคำขอ กรุณาระบุประเภทสินค้า", null, List.of());
         }
@@ -128,18 +139,56 @@ public class RecommendationService {
             return new RecommendationResponse(false, null, ASK_CATEGORY_MESSAGE, null, List.of());
         }
 
+        // กฎหาคุณสมบัติไม่เจอเลย แต่มีคำที่กฎไม่รู้จัก -> ให้ AI เลือกจากพจนานุกรม (ล้ม/นอกรายการ = ไม่มีคุณสมบัติ แชทไม่พัง)
+        boolean aiInferred = false;
+        if (parsed.features().isEmpty() && parsed.hasUnknownWords()) {
+            List<ProductFeature> inferred = featureFallback.infer(message);
+            if (!inferred.isEmpty()) {
+                parsed = parsed.withFeatures(inferred);
+                aiInferred = true;
+            }
+        }
+        List<ProductFeature> features = rankingFeatures(parsed);
+
         List<String> brandFilter = parsed.brand() == null ? null : List.of(parsed.brand());
         int limit = parsed.requestedQuantity() != null ? parsed.requestedQuantity() : CANDIDATE_LIMIT;
         Persona persona = personaFor(parsed);
-        // มีอาชีพ -> ดึงสินค้าตามเงื่อนไขเดิมมาเยอะ ๆ แล้วจัดลำดับตามสเปก ไม่งั้นแค่สลับลำดับกันใน 5 ชิ้นแรก
-        Page<ProductResponse> page = productService.getRecommendableProducts(
-                parsed.category(), brandFilter, parsed.minPrice(), parsed.maxPrice(),
-                PageRequest.of(0, persona == Persona.NONE ? limit : PERSONA_POOL_SIZE, sortFor(parsed.priceTier())));
-        List<ProductResponse> candidates = keepMatchingCriteria(persona == Persona.NONE
-                ? page.getContent()
-                : rankForPersona(page.getContent(), persona).stream().limit(limit).toList(), parsed);
+        // คะแนนราคาใกล้งบใช้เมื่อพิมพ์งบเป็นตัวเลข (คำว่า "ประหยัด"/"พรีเมียม" ยังเรียงตามราคาเหมือนเดิม)
+        BigDecimal budgetForBonus = parsed.priceTier() == PriceTier.NONE ? parsed.maxPrice() : null;
+        boolean scored = !features.isEmpty() || budgetForBonus != null;
 
-        String reason = buildQueryReason(parsed, persona);
+        List<ProductResponse> candidates;
+        FeatureRanker.Result ranking = null;
+        Map<Integer, List<ProductFeature>> matchedById = new LinkedHashMap<>();
+        if (scored) {
+            // ดึงทุกชิ้นที่ผ่านตัวกรองมาให้คะแนนจากชื่อ + สเปก (ไม่ใช่แค่ 5 ชิ้นแรกตาม id)
+            Page<ProductResponse> page = productService.getRecommendableProducts(
+                    parsed.category(), brandFilter, parsed.minPrice(), parsed.maxPrice(),
+                    PageRequest.of(0, RANK_POOL_SIZE, sortFor(parsed.priceTier())));
+            ranking = FeatureRanker.rank(page.getContent(), features, budgetForBonus, persona);
+            List<FeatureRanker.Ranked> top = ranking.ranked().stream().limit(limit).toList();
+            top.forEach(r -> matchedById.put(r.product().getId(), r.matched()));
+            candidates = keepMatchingCriteria(top.stream().map(FeatureRanker.Ranked::product).toList(), parsed);
+        } else {
+            // มีอาชีพ -> ดึงสินค้าตามเงื่อนไขเดิมมาเยอะ ๆ แล้วจัดลำดับตามสเปก ไม่งั้นแค่สลับลำดับกันใน 5 ชิ้นแรก
+            Page<ProductResponse> page = productService.getRecommendableProducts(
+                    parsed.category(), brandFilter, parsed.minPrice(), parsed.maxPrice(),
+                    PageRequest.of(0, persona == Persona.NONE ? limit : PERSONA_POOL_SIZE, sortFor(parsed.priceTier())));
+            candidates = keepMatchingCriteria(persona == Persona.NONE
+                    ? page.getContent()
+                    : rankForPersona(page.getContent(), persona).stream().limit(limit).toList(), parsed);
+        }
+
+        String reason = buildQueryReason(parsed, persona, features);
+        List<LlmProductFact> facts = toFacts(candidates);
+        if (!features.isEmpty()) {
+            // บอก AI ว่าแต่ละชิ้นตรงคุณสมบัติไหน — โค้ดคำนวณให้ AI แค่เรียบเรียง
+            facts = new ArrayList<>();
+            for (ProductResponse p : candidates) {
+                facts.add(LlmProductFact.from(p).withMatchedFeatures(
+                        labels(matchedById.getOrDefault(p.getId(), List.of()))));
+            }
+        }
         // ไม่มีสินค้าให้อธิบาย -> ตอบข้อความคงที่ ไม่เรียก LLM (เร็วกว่า 1-2 วิ และไม่ได้คำตอบแข็ง ๆ อย่าง "รายการว่างเปล่า")
         String narration = candidates.isEmpty()
                 ? NO_MATCH_NARRATION
@@ -147,12 +196,18 @@ public class RecommendationService {
                         reason,
                         new RecommendationLlmPayload.Criteria(parsed.category(), parsed.minPrice(), parsed.maxPrice(),
                                 parsed.brand()),
-                        toFacts(candidates)));
+                        facts,
+                        features.isEmpty() ? null : labels(features)));
 
         // ข้อความคงที่จากโค้ด (ไม่ให้ LLM เขียน) — แจ้งตรง ๆ ว่าไม่ได้กรองตามแบรนด์ที่ขอ / ตีความคำบอกราคาเป็นช่วงไหน
         List<String> notices = new ArrayList<>();
         if (resolved.inheritedFromContext()) {
             notices.add(buildContextNotice(parsed));
+        }
+        if (!features.isEmpty() && !candidates.isEmpty()) {
+            notices.add(buildFeatureNotice(features, candidates, matchedById, ranking, aiInferred));
+        } else if (budgetForBonus != null && !candidates.isEmpty()) {
+            notices.add("เรียงสินค้าที่ราคาใกล้งบ (60–100% ของงบ) ขึ้นก่อน");
         }
         if (!parsed.unsupportedFeatures().isEmpty()) {
             notices.add("ยังกรองตาม" + parsed.unsupportedFeatures().stream().map(f -> " \"" + f + "\"")
@@ -175,7 +230,7 @@ public class RecommendationService {
             notices.add(buildPersonaNotice(candidates, persona));
         }
         // รับ persona ไว้แล้ว (เก็บต่อใน criteria) แต่หมวดนี้ไม่มีเกณฑ์จัดลำดับ — บอกตรง ๆ ไม่ปล่อยให้คิดว่าเลือกให้ตาม persona แล้ว
-        if (parsed.persona() != Persona.NONE && persona == Persona.NONE) {
+        if (parsed.persona() != Persona.NONE && persona == Persona.NONE && !features.contains(ProductFeature.OFFICE)) {
             // categoryKey เป็นภาษาอังกฤษ จึงเว้นวรรคหน้าชื่อหมวดเหมือนใน reason ("หมวด Notebook")
             notices.add("ตอนนี้ยังไม่มีเกณฑ์จัดอันดับสำหรับ" + personaName(parsed.persona()) + "ในหมวด"
                     + (parsed.category() != null ? " " + parsed.category() : "ทั้งหมด") + " จึงเรียงตามลำดับปกติ");
@@ -183,7 +238,8 @@ public class RecommendationService {
         String notice = notices.isEmpty() ? null : String.join("\n", notices);
         RecommendationCriteria applied = new RecommendationCriteria(
                 parsed.category(), parsed.minPrice(), parsed.maxPrice(), parsed.brand(),
-                parsed.persona() == Persona.NONE ? null : parsed.persona().name());
+                parsed.persona() == Persona.NONE ? null : parsed.persona().name(),
+                parsed.features().isEmpty() ? null : parsed.features().stream().map(Enum::name).toList());
         return new RecommendationResponse(true, reason, notice, narration, candidates, applied);
     }
 
@@ -332,6 +388,62 @@ public class RecommendationService {
         return scored.stream().map(Scored::product).toList();
     }
 
+    /** ใกล้เกณฑ์ของอาชีพแค่ไหน (ใช้เรียงลำดับรองใน FeatureRanker) */
+    static double personaCloseness(ProductResponse p, Persona persona) {
+        return closeness(SpecExtractor.extract(p.getProductName(), p.getSpecification()), persona);
+    }
+
+    /** คุณสมบัติที่ใช้จัดอันดับ: ที่ผู้ใช้ขอ + "คนทำงาน" (persona) = คุณสมบัติ "ใช้ทำงาน" */
+    static List<ProductFeature> rankingFeatures(RecommendationQueryParser.ParsedQuery parsed) {
+        List<ProductFeature> out = new ArrayList<>(parsed.features());
+        if (parsed.persona() == Persona.OFFICE_WORKER && !out.contains(ProductFeature.OFFICE)) {
+            out.add(ProductFeature.OFFICE);
+        }
+        return out;
+    }
+
+    private static List<String> labels(List<ProductFeature> features) {
+        return features.stream().map(ProductFeature::label).toList();
+    }
+
+    /**
+     * ข้อความคงที่จากโค้ด: จัดอันดับตามคุณสมบัติไหน ตรงกี่ชิ้น — ไม่มีสินค้าในหมวด/งบนี้ที่ตรงเลย = บอกว่าไม่มีข้อมูล
+     * ตีความด้วย AI สำรอง = บอกว่าตีความจากคำถาม
+     */
+    static String buildFeatureNotice(List<ProductFeature> features, List<ProductResponse> shown,
+                                     Map<Integer, List<ProductFeature>> matchedById, FeatureRanker.Result ranking,
+                                     boolean aiInferred) {
+        List<String> parts = new ArrayList<>();
+        List<String> noData = new ArrayList<>();
+        for (ProductFeature f : features) {
+            if (ranking != null && ranking.matchCounts().getOrDefault(f, 0) == 0) {
+                noData.add("\"" + f.label() + "\"");
+                continue;
+            }
+            long hit = shown.stream().filter(p -> matchedById.getOrDefault(p.getId(), List.of()).contains(f)).count();
+            parts.add("\"" + f.label() + "\" ตรง " + hit + " จาก " + shown.size() + " ชิ้น");
+        }
+        StringBuilder sb = new StringBuilder();
+        if (aiInferred) {
+            sb.append("ตีความจากคำถามว่าต้องการ ").append(String.join(", ",
+                    features.stream().map(f -> "\"" + f.label() + "\"").toList())).append(" (AI ช่วยตีความ) — ");
+        }
+        if (!parts.isEmpty()) {
+            sb.append("จัดอันดับตามคุณสมบัติที่ขอ: ").append(String.join(", ", parts));
+            boolean filled = shown.stream().anyMatch(p -> matchedById.getOrDefault(p.getId(), List.of()).isEmpty());
+            if (filled) {
+                sb.append(" (ชิ้นที่ไม่ตรงเป็นสินค้าในหมวดเดียวกันที่เติมให้ครบ)");
+            }
+        }
+        if (!noData.isEmpty()) {
+            if (!parts.isEmpty()) {
+                sb.append("\n");
+            }
+            sb.append("ไม่มีข้อมูล ").append(String.join(", ", noData)).append(" ในสินค้าตามหมวด/งบนี้ จึงจัดอันดับโดยไม่ใช้ข้อนี้");
+        }
+        return sb.toString();
+    }
+
     /** จำนวนเกณฑ์ของอาชีพที่สินค้าผ่าน: โปรแกรมเมอร์ 0-1 (RAM), นักตัดต่อ 0-2 (RAM + การ์ดจอ) */
     static int personaScore(ProductResponse p, Persona persona) {
         return criteriaMet(SpecExtractor.extract(p.getProductName(), p.getSpecification()), persona);
@@ -383,7 +495,8 @@ public class RecommendationService {
                 + " จาก " + shown.size() + " รายการที่แสดง";
     }
 
-    private String buildQueryReason(RecommendationQueryParser.ParsedQuery parsed, Persona persona) {
+    private String buildQueryReason(RecommendationQueryParser.ParsedQuery parsed, Persona persona,
+                                    List<ProductFeature> features) {
         // ไม่มีหมวด (เช่น "อยากได้ asus งบ 20000") = ค้นทุกหมวด
         StringBuilder sb = new StringBuilder(parsed.category() != null ? "หมวด " + parsed.category() : "ทุกหมวด");
         if (parsed.brand() != null) {
@@ -402,6 +515,9 @@ public class RecommendationService {
         }
         if (persona != Persona.NONE) {
             sb.append(" เน้นสเปกที่เหมาะกับ").append(personaLabel(persona));
+        }
+        if (!features.isEmpty()) {
+            sb.append(" เน้นคุณสมบัติ: ").append(String.join(", ", labels(features)));
         }
         return sb.toString();
     }

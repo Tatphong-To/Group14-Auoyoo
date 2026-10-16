@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -78,10 +79,13 @@ public class RecommendationContextResolver {
         Persona persona = parsed.persona() != Persona.NONE ? parsed.persona()
                 : ctx.persona() != null ? Persona.valueOf(ctx.persona()) : Persona.NONE;
 
+        // คุณสมบัติใหม่แทนที่ของเดิม, ไม่ระบุก็ใช้ของเดิม ("หูฟังเกมมิ่ง" -> "งบไม่เกิน 2000" ยังจัดอันดับตามเกมมิ่ง)
+        List<ProductFeature> features = !parsed.features().isEmpty() ? parsed.features() : featuresOf(ctx);
+
         ParsedQuery merged = new ParsedQuery(category, min, max, brand, false, parsed.unknownBrand(),
                 parsed.requestedQuantity(), parsed.priceTier(), parsed.priceTierTerm(), persona,
                 parsed.unsupportedFeatures(), parsed.relativePrice(), parsed.conflictingPersonas(),
-                parsed.conflictingBrands());
+                parsed.conflictingBrands(), features, parsed.hasUnknownWords());
         return new Resolved(merged, true);
     }
 
@@ -112,6 +116,14 @@ public class RecommendationContextResolver {
             return Optional.empty();
         }
         return Optional.of(ctx);
+    }
+
+    /** คุณสมบัติจาก context — ชื่อที่ไม่อยู่ในพจนานุกรมทิ้งไปเงียบ ๆ (ค่ามาจาก client) */
+    static List<ProductFeature> featuresOf(RecommendationCriteria ctx) {
+        if (ctx.features() == null) {
+            return List.of();
+        }
+        return ctx.features().stream().map(ProductFeature::fromKey).flatMap(Optional::stream).distinct().toList();
     }
 
     /** ต้องตรงชื่อ enum ทุกตัวอักษร และไม่ใช่ NONE (ไม่มี persona = null) */

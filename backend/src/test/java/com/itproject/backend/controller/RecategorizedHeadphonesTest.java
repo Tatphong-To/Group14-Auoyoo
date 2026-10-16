@@ -1,11 +1,15 @@
 package com.itproject.backend.controller;
 
+import com.itproject.backend.dto.ProductResponse;
 import com.itproject.backend.llm.OllamaClient;
+import com.itproject.backend.llm.ProductFeature;
+import com.itproject.backend.service.ProductService;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -13,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -42,6 +47,7 @@ class RecategorizedHeadphonesTest {
 
     @Autowired private WebApplicationContext context;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private ProductService productService;
     @MockitoBean private OllamaClient ollamaClient;
 
     private MockMvc mvc;
@@ -72,7 +78,7 @@ class RecategorizedHeadphonesTest {
     }
 
     @Test
-    void gamingHeadphoneUnder1500_includesMovedHeadsets() throws Exception {
+    void gamingHeadphoneUnder1500_ranksGamingFirst_andMovedHeadsetsAreCandidates() throws Exception {
         List<String> moved = movedHeadphoneUrls();
         String body = mvc.perform(post("/api/recommend/query").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"message\":\"หูฟังเกมมิ่งงบ 1,500\"}"))
@@ -85,10 +91,21 @@ class RecategorizedHeadphonesTest {
 
         List<String> categories = JsonPath.read(body, "$.products[*].category");
         List<Number> prices = JsonPath.read(body, "$.products[*].priceMax");
-        List<String> urls = JsonPath.read(body, "$.products[*].url");
+        List<String> names = JsonPath.read(body, "$.products[*].productName");
+        List<String> specs = JsonPath.read(body, "$.products[*].specification");
         assertThat(categories).isNotEmpty().containsOnly("Headphone");
         assertThat(prices).allSatisfy(p -> assertThat(p.doubleValue()).isLessThanOrEqualTo(1500));
-        // เดิมหูฟังกลุ่มนี้อยู่หมวดลำโพง AI ไม่เคยดึงมาแนะนำได้
-        assertThat(urls).anyMatch(moved::contains);
+        // จัดอันดับตาม "เกมมิ่ง" แล้ว: ทุกชิ้นที่แสดงตรงคุณสมบัติจริงตามชื่อ/สเปก
+        for (int i = 0; i < names.size(); i++) {
+            ProductResponse shown = new ProductResponse(null, "Headphone", null, names.get(i), specs.get(i), null, null, null, null, null);
+            assertThat(ProductFeature.GAMING.match(shown)).as(names.get(i)).isPositive();
+        }
+
+        // เดิมหูฟังกลุ่มนี้อยู่หมวดลำโพง AI ไม่เคยดึงมาได้ — ตอนนี้อยู่ใน pool ที่ AI ให้คะแนน และตัวที่เป็นเกมมิ่งก็ได้คะแนน
+        List<ProductResponse> pool = productService.getRecommendableProducts("Headphone", null, null, new BigDecimal("1500"),
+                PageRequest.of(0, 3000)).getContent();
+        List<ProductResponse> movedInPool = pool.stream().filter(p -> moved.contains(p.getUrl())).toList();
+        assertThat(movedInPool).isNotEmpty();
+        assertThat(movedInPool).anyMatch(p -> ProductFeature.GAMING.match(p) > 0);
     }
 }
