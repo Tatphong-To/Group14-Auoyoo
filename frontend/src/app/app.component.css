@@ -248,7 +248,7 @@
   .header-actions { display: contents; }
   .search-box { grid-area: search; min-width: 0; min-height: 44px; padding: 2px 4px 2px 16px; }
   /* 16px: iPhone ไม่ซูมเองตอนแตะช่องค้นหา */
-  .search-box input { min-width: 0; width: 100%; font-size: 16px; }
+  .search-box input { align-self: stretch; min-width: 0; width: 100%; min-height: 44px; font-size: 16px; }
   .search-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; }
   .fav-btn { grid-area: fav; justify-content: center; width: 44px; height: 44px; padding: 0; }
   .fav-btn .fav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
