@@ -40,6 +40,8 @@ import { SiteConfigService } from '../../services/site-config/site-config.servic
     .site-footer p + p { margin-top: 4px; }
     .site-footer-email { color: #1c316f; font-weight: 600; word-break: break-all; }
     .site-footer-email.missing { color: inherit; font-weight: 400; }
+    /* มือถือ/แท็บเล็ต: ตัวอักษรอย่างน้อย 13px ให้อ่านง่ายบนจอเล็ก */
+    @media (max-width: 1023px) { .site-footer { font-size: 13px; } }
   `]
 })
 export class SiteFooterComponent {
