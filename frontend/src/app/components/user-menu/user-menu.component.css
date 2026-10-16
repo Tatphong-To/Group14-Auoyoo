@@ -23,7 +23,8 @@
 .dashed-divider { margin: 0 20px; border-top: 1px dashed #9ca3af; }
 .divider { border-top: 1px solid #edf0f3; }
 .dropdown button { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 13px; padding: 8px 20px; border: 0; background: transparent; color: #1a1a1a; cursor: pointer; font: inherit; font-size: 16px; font-weight: 700; text-align: left; }
-.dropdown button:hover, .dropdown button:focus-visible { background: #f3f4f6; outline: none; }
+.dropdown button:focus-visible { background: #f3f4f6; outline: none; }
+@media (hover: hover) { .dropdown button:hover { background: #f3f4f6; } }
 .dropdown button:focus { outline: none; }
 .dropdown button:focus-visible { box-shadow: inset 3px 0 0 #1c316f; }
 .dropdown .material-symbols-outlined { color: currentColor; font-size: 27px; }
