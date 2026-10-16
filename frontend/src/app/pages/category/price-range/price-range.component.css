@@ -75,3 +75,15 @@
 @media (max-width: 1023px) {
   .field input { font-size: 16px; }
 }
+
+/* จอสัมผัส: แถบเลื่อนและช่องราคาสูง 44px, หัวจับใหญ่ขึ้นให้ลากด้วยนิ้วได้ */
+@media (max-width: 1023px) {
+  .slider { height: 44px; }
+  .track, .fill { top: 16px; }
+  .thumb { height: 44px; }
+  .thumb::-webkit-slider-runnable-track { height: 44px; }
+  .thumb::-moz-range-track { height: 44px; }
+  .thumb::-webkit-slider-thumb { width: 24px; height: 20px; margin-top: 20px; }
+  .thumb::-moz-range-thumb { width: 24px; height: 20px; transform: translateY(8px); }
+  .field input { height: 44px; }
+}

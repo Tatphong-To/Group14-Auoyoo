@@ -85,7 +85,7 @@
   border: 0; border-left: 1.5px solid #1c316f; border-radius: 0; background: #fff; color: #111;
   font: inherit; font-size: 13px; font-weight: 700; line-height: 1; cursor: pointer; transition: background 0.15s, color 0.15s;
 }
-.hero-search-box button:hover { background: #1c316f; color: #f5e6a8; }
+@media (hover: hover) { .hero-search-box button:hover { background: #1c316f; color: #f5e6a8; } }
 
 /* ===== เนื้อหา: sidebar + รายการสินค้า (ไม่ยืดสูงตามกัน) ===== */
 .page {
@@ -142,7 +142,7 @@ app-category-tree + .side-title { margin-top: 22px; }
   min-width: 28px; height: 28px; padding: 0 6px; border: 0; border-radius: 6px; background: #eef0f5; color: #1f2937;
   font: inherit; font-size: 13px; cursor: pointer;
 }
-.page-btn:hover { background: #e1e5ee; }
+@media (hover: hover) { .page-btn:hover { background: #e1e5ee; } }
 .page-btn.active { background: #1c316f; color: #f5e6a8; font-weight: 700; }
 .ellipsis { color: #6b7280; }
 
@@ -198,6 +198,26 @@ app-category-tree + .side-title { margin-top: 22px; }
 /* มือถือ/แท็บเล็ต: ช่องพิมพ์ 16px ขึ้นไป — iPhone ไม่ซูมหน้าเว็บตอนแตะช่องพิมพ์ */
 @media (max-width: 1023px) {
   .hero-search-box input { font-size: 16px; }
+}
+
+/* จอสัมผัส: ปุ่ม/ลิงก์สูงอย่างน้อย 44px */
+@media (max-width: 1023px) {
+  .hero-search-box { height: 48px; } /* ขอบ 1.5px อยู่ด้านใน -> ช่องพิมพ์/ปุ่มค้นหาสูงเกิน 44px */
+  .filter-toggle { height: 44px; }
+  .clear-btn { min-height: 44px; padding: 4px 14px; }
+  .drawer-close { width: 44px; height: 44px; }
+  .drawer-done { height: 44px; }
+  .state-btn { min-height: 44px; }
+  .nav-btn { min-height: 44px; }
+  .pages { gap: 4px; }
+  .page-btn { min-width: 44px; height: 44px; border-radius: 8px; font-size: 14px; }
+}
+/* มือถือ: ก่อนหน้า/ถัดไป เหลือแค่ลูกศร (ข้อความยังอยู่ให้ screen reader อ่าน) -> เลขหน้าอยู่แถวเดียว */
+@media (max-width: 767px) {
+  .pagination { gap: 4px; }
+  .nav-btn { justify-content: center; width: 44px; padding: 0; font-size: 0; }
+  .nav-btn .material-symbols-outlined { font-size: 26px; }
+  .pages { flex-wrap: nowrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {

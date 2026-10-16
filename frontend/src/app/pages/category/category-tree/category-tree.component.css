@@ -27,7 +27,7 @@
   font-size: 13px;
   font-weight: 600;
 }
-.capsule:hover { filter: brightness(0.97); }
+@media (hover: hover) { .capsule:hover { filter: brightness(0.97); } }
 .capsule.selected { background: var(--ct-selected); }
 .capsule.all-selected { box-shadow: inset 0 0 0 1.5px rgba(28, 49, 111, 0.35); }
 .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -61,7 +61,7 @@
   background: transparent;
   font-size: 12.5px;
 }
-.leaf:hover { background: rgba(28, 49, 111, 0.06); }
+@media (hover: hover) { .leaf:hover { background: rgba(28, 49, 111, 0.06); } }
 .leaf.selected { background: var(--ct-selected); font-weight: 600; }
 
 /* แบรนด์ */
@@ -82,4 +82,13 @@
 
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0;
+}
+
+/* จอสัมผัส: แถวสูงอย่างน้อย 44px (เส้นโครงต้นไม้เลื่อนตามกึ่งกลางแถว) */
+@media (max-width: 1023px) {
+  .capsule { min-height: 44px; font-size: 14px; }
+  .leaf { min-height: 44px; font-size: 14px; }
+  .tree-item::before { top: 22px; }
+  .brand { min-height: 44px; font-size: 14px; }
+  .more { min-height: 44px; font-size: 13px; }
 }
