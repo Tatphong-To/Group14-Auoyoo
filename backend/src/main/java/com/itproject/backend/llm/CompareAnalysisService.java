@@ -357,7 +357,7 @@ public class CompareAnalysisService {
     /** ชื่อสั้นสำหรับให้ AI เรียก: ตัดคำนำหน้าประเภทสินค้าของ JIB และส่วนหลัง " - " (สี/สเปก) */
     static String shortName(String name) {
         if (name == null) return "";
-        String s = name.replaceFirst("^[^(]*\\([^)]*[\\u0E00-\\u0E7F][^)]*\\)\\s*", "");
+        String s = name.replaceFirst("^[^(]*\\([^)\\u0E00-\\u0E7F]*[\\u0E00-\\u0E7F][^)]*\\)\\s*", "");
         s = s.split("\\s+-\\s+")[0].replaceAll("\\s*\\([^)]*\\)\\s*$", "").trim();
         String[] words = s.split("\\s+");
         return words.length <= 7 ? s : String.join(" ", java.util.Arrays.copyOf(words, 7));
@@ -395,7 +395,7 @@ public class CompareAnalysisService {
         if (raw == null) return "";
         String s = raw.trim();
         if (s.startsWith("```")) {
-            s = s.replaceFirst("^```(?:json)?\\s*", "").replaceFirst("\\s*```$", "");
+            s = CodeFence.strip(s);
         }
         return s;
     }

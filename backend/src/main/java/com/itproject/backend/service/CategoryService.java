@@ -115,7 +115,7 @@ public class CategoryService {
             return null;
         }
         String first = categoryKey.split(",")[0].trim().toLowerCase(Locale.ROOT);
-        String slug = first.replaceAll("[^a-z0-9]+", "-").replaceAll("(^-+|-+$)", "");
+        String slug = first.replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
         return slug.isEmpty() ? null : slug;
     }
 

@@ -71,7 +71,7 @@ public class FeatureFallback {
 
     /** เก็บเฉพาะ key ที่อยู่ในพจนานุกรม (ไม่สนตัวพิมพ์) ไม่ซ้ำ ไม่เกิน 3 ข้อ — นอกรายการทิ้ง */
     List<ProductFeature> parse(String raw) {
-        String text = raw == null ? "" : raw.trim().replaceFirst("^```(?:json)?\\s*", "").replaceFirst("\\s*```$", "");
+        String text = raw == null ? "" : CodeFence.strip(raw.trim());
         JsonNode root = objectMapper.readTree(text);
         JsonNode list = root == null ? null : root.get("features");
         if (list == null || !list.isArray()) {

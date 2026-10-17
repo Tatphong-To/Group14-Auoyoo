@@ -16,14 +16,14 @@ final class NarrationSanitizer {
     // LLM ชอบเขียนเองว่าสินค้าไม่มีแบรนด์ แม้ prompt ห้ามแล้ว: "ไม่ระบุแบรนด์", "ไม่มีข้อมูลแบรนด์", "แบรนด์: ไม่ระบุ", "แบรนด์: -"
     private static final String MISSING_BRAND =
             "(?:ไม่(?:ได้)?(?:ระบุ|มี|ทราบ)(?:ข้อมูล)?(?:ชื่อ)?แบรนด์"
-            + "|แบรนด์[ \\t]*:?[ \\t]*(?:ไม่ระบุ|ไม่ทราบ|ไม่มี(?:ข้อมูล)?|-|Unknown))";
+            + "|แบรนด์[ \\t]*(?::[ \\t]*)?(?:ไม่ระบุ|ไม่ทราบ|ไม่มี(?:ข้อมูล)?|-|Unknown))";
     // "... Smart card (ไม่ระบุแบรนด์)" -> "... Smart card"
     private static final Pattern MISSING_BRAND_PAREN =
-            Pattern.compile("[ \\t]*\\([ \\t]*" + MISSING_BRAND + "[ \\t]*\\)", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("[ \\t]*\\([ \\t]*" + MISSING_BRAND + "[ \\t]*\\)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     // ทั้งบรรทัด "  - แบรนด์: ไม่ระบุ"
     private static final Pattern MISSING_BRAND_LINE =
-            Pattern.compile("(?m)^[ \\t]*(?:-[ \\t]*)?" + MISSING_BRAND + "[ \\t]*(?:\\R|\\z)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern MISSING_BRAND_ANYWHERE = Pattern.compile(MISSING_BRAND, Pattern.CASE_INSENSITIVE);
+            Pattern.compile("(?m)^[ \\t]*(?:-[ \\t]*)?" + MISSING_BRAND + "[ \\t]*(?:\\R|\\z)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern MISSING_BRAND_ANYWHERE = Pattern.compile(MISSING_BRAND, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     private NarrationSanitizer() {
     }

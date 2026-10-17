@@ -22,7 +22,7 @@ public class SiteSettings {
 
     public SiteSettings(@Value("${app.frontend-url}") String siteUrl,
                         @Value("${app.site.contact-email:}") String contactEmail) {
-        this.siteUrl = siteUrl.trim().replaceAll("/+$", "");
+        this.siteUrl = stripTrailingSlashes(siteUrl.trim());
         this.contactEmail = contactEmail.trim();
         if (this.contactEmail.isEmpty()) {
             log.warn("CONTACT_EMAIL (app.site.contact-email) is not set — the footer will ask visitors to contact us without an address. "
@@ -38,5 +38,14 @@ public class SiteSettings {
     /** ว่างได้ (ยังไม่ได้ตั้ง) */
     public String getContactEmail() {
         return contactEmail;
+    }
+
+    /** ตัด "/" ท้าย URL (ไม่ใช้ regex "/+$" ซึ่งช้าแบบกำลังสองเมื่อเจอ "/" ยาว ๆ) */
+    private static String stripTrailingSlashes(String url) {
+        int end = url.length();
+        while (end > 0 && url.charAt(end - 1) == '/') {
+            end--;
+        }
+        return url.substring(0, end);
     }
 }
