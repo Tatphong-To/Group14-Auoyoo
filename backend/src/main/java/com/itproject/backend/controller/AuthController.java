@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    static final String INVALID_CREDENTIALS_MESSAGE = "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง";
+    static final String LOGIN_FAILED_MESSAGE = "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง";
 
     private final AuthService authService;
     private final RefreshTokenService refreshTokenService;
@@ -60,7 +60,7 @@ public class AuthController {
             return withSession(authService.login(request));
         } catch (AuthenticationException e) {
             // ข้อความเดียวกันทั้ง username ไม่มีจริง/รหัสผิด กันเดาว่า username ไหนมีอยู่ในระบบ
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse(INVALID_CREDENTIALS_MESSAGE));
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse(LOGIN_FAILED_MESSAGE));
         }
     }
 
