@@ -311,7 +311,7 @@ def summary(rows, run_id, results, env, suffix="", extra=(), tail=()):
 def build_review(rows, results):
     """คำตอบรอบแรกของทุกแถวที่เรียก LLM — สุ่มลำดับและซ่อนชื่อโมเดล; mapping แยกไฟล์"""
     first = [r for r in rows if r["round"] == 1 and r.get("llm_called") and not r.get("error")]
-    rng = random.Random(REVIEW_SEED)
+    rng = random.Random(REVIEW_SEED)  # NOSONAR — สุ่มลำดับให้คนรีวิว (seed คงที่) ไม่เกี่ยวกับความปลอดภัย
     rng.shuffle(first)
     headers = ["review_id", "ข้อ", "คำถาม", "สินค้าที่ระบบเลือก (ชื่อ / ราคา)", "คำตอบ",
                "ความถูกต้อง 1-5", "ความเป็นธรรมชาติของภาษาไทย 1-5", "ประโยชน์ต่อผู้ใช้ 1-5", "คำผิดที่เห็น", "หมายเหตุ"]

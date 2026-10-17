@@ -23,6 +23,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * ตรวจว่า OllamaClient ของ production ตัด request ที่ llm.timeout-ms หรือไม่ — ไม่เรียก Ollama จริง ไม่แก้โค้ด production
@@ -90,7 +91,7 @@ public final class TimeoutProbe {
             r.put("exception_chain", chain);
         }
         r.put("elapsed_ms", (System.nanoTime() - t0) / 1_000_000);
-        r.put("server_connections", server.connections);
+        r.put("server_connections", server.connections.get());
         r.put("server_bytes_received_first_request", server.firstRequestBytes);
         System.out.println("[" + scenario + "] " + r.get("outcome") + " after " + r.get("elapsed_ms") + " ms");
         exec.shutdownNow();
@@ -107,7 +108,7 @@ public final class TimeoutProbe {
         private final ServerSocket socket;
         private final boolean partialResponse;
         private final List<Socket> open = new ArrayList<>();
-        volatile int connections;
+        final AtomicInteger connections = new AtomicInteger();
         volatile int firstRequestBytes = -1;
 
         private HangServer(ServerSocket socket, boolean partialResponse) {
@@ -131,7 +132,7 @@ public final class TimeoutProbe {
             while (!socket.isClosed()) {
                 try {
                     Socket c = socket.accept();
-                    connections++;
+                    connections.incrementAndGet();
                     synchronized (open) {
                         open.add(c);
                     }
@@ -159,7 +160,9 @@ public final class TimeoutProbe {
                     out.flush();
                 }
                 Thread.sleep(Long.MAX_VALUE);
-            } catch (IOException | InterruptedException ignored) {
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt(); // ปิดตอนจบ scenario — คงสถานะ interrupt ไว้ให้ thread รู้
+            } catch (IOException ignored) {
                 // ปิดตอนจบ scenario
             }
         }

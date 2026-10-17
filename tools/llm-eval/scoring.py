@@ -216,7 +216,7 @@ def check_unknown_entities(answer, products, catalog_brands, extra_evidence=""):
 
 PRICE_PATTERNS = [
     re.compile(r"(\d{1,3}(?:,\d{3})+|\d{3,})(?:\.\d+)?\s*(?:บาท|baht|฿)", re.IGNORECASE),
-    re.compile(r"(?:฿|ราคา|ประมาณ)\s*:?\s*(\d{1,3}(?:,\d{3})+|\d{3,})(?:\.\d+)?"),
+    re.compile(r"(?:฿|ราคา|ประมาณ)\s*(?::\s*)?(\d{1,3}(?:,\d{3})+|\d{3,})(?:\.\d+)?"),
 ]
 
 

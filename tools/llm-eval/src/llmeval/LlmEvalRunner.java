@@ -257,7 +257,7 @@ public final class LlmEvalRunner {
         copy.remove("_criteriaObject");
         Files.writeString(out, JSON.writeValueAsString(copy) + "\n", StandardCharsets.UTF_8,
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-        System.out.printf("[%s] %s r%d t%d llm=%s total=%dms%n", model, row.get("question_id"), row.get("round"),
+        System.out.printf("[%s] %s r%s t%s llm=%s total=%sms%n", model, row.get("question_id"), row.get("round"),
                 row.get("turn"), row.get("llm_called"), row.get("time_total_ms"));
     }
 
