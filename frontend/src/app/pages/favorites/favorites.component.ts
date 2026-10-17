@@ -88,7 +88,7 @@ export class FavoritesComponent implements OnInit, OnDestroy {
     this.loading$ = this.favoriteService.loading$ ?? new BehaviorSubject(false);
 
     this.tabs$ = favorites$.pipe(
-      map(list => [ALL, ...Array.from(new Set(list.map(p => p.category))).sort()])
+      map(list => [ALL, ...Array.from(new Set(list.map(p => p.category))).sort((a, b) => a.localeCompare(b))])
     );
 
     this.visible$ = combineLatest([favorites$, this.selectedTab$, this.sort$, this.ghosts$]).pipe(
@@ -151,7 +151,7 @@ export class FavoritesComponent implements OnInit, OnDestroy {
   chooseSort(value: FavoriteSort): void {
     this.closeSort();
     if (value === this.sort) return;
-    this.router.navigate([], { relativeTo: this.route, queryParams: { sort: value === 'latest' ? null : value },
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { sort: value === 'latest' ? null : value },
       queryParamsHandling: 'merge' });
   }
 
