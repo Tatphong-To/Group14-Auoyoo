@@ -105,3 +105,9 @@ scraper/output/
 # Local UI screenshots (not committed)
 # =========================
 docs/screenshots/
+
+
+# =========================
+# SonarQube scanner (สร้างตอนสแกน)
+# =========================
+.scannerwork/
