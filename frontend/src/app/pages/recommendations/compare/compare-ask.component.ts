@@ -81,7 +81,7 @@ export class CompareAskComponent {
   private autoGrow(): void {
     const el = this.box?.nativeElement;
     if (!el) return;
-    const line = parseFloat(getComputedStyle(el).lineHeight) || 22;
+    const line = Number.parseFloat(getComputedStyle(el).lineHeight) || 22;
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, line * MAX_INPUT_LINES + 4)}px`;
   }

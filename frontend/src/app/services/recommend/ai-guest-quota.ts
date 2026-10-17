@@ -8,7 +8,7 @@ export const GUEST_QUOTA_MAX = 5;
 export function readGuestUsed(): number {
   try {
     const raw = localStorage.getItem(GUEST_QUOTA_KEY);
-    const n = raw ? parseInt(raw, 10) : 0;
+    const n = raw ? Number.parseInt(raw, 10) : 0;
     return Number.isFinite(n) && n > 0 ? n : 0;
   } catch {
     return 0;

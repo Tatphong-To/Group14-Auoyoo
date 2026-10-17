@@ -205,6 +205,6 @@ export class ComparePageComponent implements OnInit, OnChanges, OnDestroy {
   remove(id: number): void {
     const rest = this.ids.filter(i => i !== id);
     if (this.compareService.isInCompare(id)) this.compareService.remove(id);
-    this.router.navigate(['/recommendations'], { queryParams: rest.length ? { ids: rest.join(',') } : {}, replaceUrl: true });
+    void this.router.navigate(['/recommendations'], { queryParams: rest.length ? { ids: rest.join(',') } : {}, replaceUrl: true });
   }
 }

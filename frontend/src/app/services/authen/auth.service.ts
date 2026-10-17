@@ -208,7 +208,7 @@ export class AuthService implements OnDestroy {
     let route: ActivatedRouteSnapshot | null = this.router.routerState.snapshot.root;
     while (route) {
       if (route.routeConfig?.canActivate?.length) {
-        this.router.navigate(['/']);
+        void this.router.navigate(['/']);
         return;
       }
       route = route.firstChild;

@@ -126,7 +126,7 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
    * ต่อท้ายแชทเดิม ไม่ล้างแชท แล้วลบ ?q= ออกจาก URL (replaceUrl) -> รีเฟรชแล้วไม่ส่งซ้ำ
    */
   private askFromUrl(q: string): void {
-    this.router.navigate([], { relativeTo: this.route, queryParams: { q: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { q: null }, queryParamsHandling: 'merge', replaceUrl: true });
     if (this.chatLoading) {
       this.pendingQuery = q;
       return;

@@ -379,7 +379,7 @@ export class HistoryComponent implements OnInit, OnDestroy {
   }
 
   private navigate(params: { date?: string; range?: AnalysisRange }, replaceUrl = false): void {
-    this.router.navigate([], { relativeTo: this.route, queryParams: params, queryParamsHandling: 'merge', replaceUrl });
+    void this.router.navigate([], { relativeTo: this.route, queryParams: params, queryParamsHandling: 'merge', replaceUrl });
   }
 
   /** ลบแล้ว focus ไม่หลุด: ไปปุ่มลบของรายการที่มาแทนที่ (หรือรายการสุดท้าย) ไม่เหลือแล้วไปปุ่มตัวกรอง */

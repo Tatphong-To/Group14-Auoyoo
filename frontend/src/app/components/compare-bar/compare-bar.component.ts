@@ -108,7 +108,7 @@ export class CompareBarComponent implements OnInit, OnDestroy {
     // (RecommendationsComponent อ่านจาก URL ล้วน ๆ ไม่ได้ผูกกับ CompareService)
     const [path] = this.router.url.split('?');
     if (path === '/recommendations') {
-      this.router.navigate(['/recommendations'], { replaceUrl: true });
+      void this.router.navigate(['/recommendations'], { replaceUrl: true });
     }
   }
 
@@ -118,7 +118,7 @@ export class CompareBarComponent implements OnInit, OnDestroy {
       return;
     }
     const ids = items.map(p => p.id).join(',');
-    this.router.navigate(['/recommendations'], { queryParams: { ids } });
+    void this.router.navigate(['/recommendations'], { queryParams: { ids } });
   }
 
   priceOf(p: Product): number {

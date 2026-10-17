@@ -86,7 +86,7 @@ export class AppComponent implements OnInit {
       return;
     }
     input.value = '';
-    this.router.navigate(['/recommendations'], {
+    void this.router.navigate(['/recommendations'], {
       queryParams: { q: trimmed }
     });
   }

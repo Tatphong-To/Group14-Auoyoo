@@ -76,7 +76,7 @@ export class UserMenuComponent implements OnInit, OnDestroy {
     if (refocus) setTimeout(() => this.trigger?.nativeElement.focus());
   }
 
-  navigate(path: '/profile' | '/history'): void { this.close(); this.router.navigate([path]); }
+  navigate(path: '/profile' | '/history'): void { this.close(); void this.router.navigate([path]); }
 
   // AuthService.logout(): เรียก API logout + ล้างสถานะ + ถ้าอยู่หน้าที่ต้อง login ก็พากลับหน้าหลัก
   // (รายการโปรด/โปรไฟล์ถูกล้างให้เองเมื่อ loggedIn$ เปลี่ยน ดู AppComponent)

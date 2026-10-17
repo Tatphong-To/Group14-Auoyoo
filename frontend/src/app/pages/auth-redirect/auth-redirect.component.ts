@@ -23,6 +23,6 @@ export class AuthRedirectComponent implements OnInit {
   ngOnInit(): void {
     const view = this.route.snapshot.data['authView'] as Exclude<AuthView, null>;
     this.authModal.open(view);
-    this.router.navigate(['/'], { replaceUrl: true });
+    void this.router.navigate(['/'], { replaceUrl: true });
   }
 }
