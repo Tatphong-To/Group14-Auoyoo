@@ -21,7 +21,8 @@ class CodeFenceTest {
             "'x ``` y'                 | 'x ``` y'",
     })
     void sameResultAsTheOldRegexes(String in, String expected) {
-        String viaRegex = in.replaceFirst("^```(?:json)?\\s*", "").replaceFirst("\\s*```$", "");
+        // regex เดิมที่ CodeFence มาแทน — ใช้เทียบผลในเทสต์เท่านั้น
+        String viaRegex = in.replaceFirst("^```(?:json)?\\s*", "").replaceFirst("\\s*```$", ""); // NOSONAR
         assertThat(CodeFence.strip(in)).isEqualTo(expected).isEqualTo(viaRegex);
     }
 }
