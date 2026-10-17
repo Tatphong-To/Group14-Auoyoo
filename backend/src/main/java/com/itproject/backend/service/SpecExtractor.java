@@ -28,13 +28,13 @@ public final class SpecExtractor {
     // เรียงจากรูปแบบที่เจาะจงสุด — ต้องมี DDR ตามหลัง (หรือมีป้าย RAM) เพื่อไม่ให้จับ VRAM "RTX5060 8GB" หรือ SSD "512GB"
     private static final Pattern[] RAM_PATTERNS = {
             // "RAM: 32GB DDR5-6000", "RAM : 4GB DDR4"
-            Pattern.compile("(?i)\\bRAM\\s*:?\\s*(\\d{1,3})\\s*GB"),
+            Pattern.compile("(?i)\\bRAM\\s*(?::\\s*)?(\\d{1,3})\\s*GB"),
             // "16GB DDR5", "16GB LPDDR5X", "32GB (16GBx2) DDR4", "8GB (1x8GB) DDR4", "16GB Soldered DDR4", "16GB SODIMM DDR5",
             // "32GB (16GBx2) CSODIMM DDR5", "16GB LPCAMM2 LPDDR5X", "16GB LPDD4X" (ร้านพิมพ์ผิด)
             // DDR ต้องตามหลัง GB ทันที (มีได้แค่คำคั่นข้างบน) — "8GB GDDR6" ของการ์ดจอจึงไม่ถูกนับเป็น RAM
             Pattern.compile("(?i)(?<![\\dx])(\\d{1,3})\\s*GB\\s*"
                     + "(?:\\(\\s*(?:\\d+\\s*GB\\s*x\\s*\\d+|\\d+\\s*x\\s*\\d+\\s*GB)\\s*\\)\\s*)?"
-                    + "(?:(?:Soldered|C?SODIMM|LPCAMM2|On\\s*board|Onboard)\\s*)*(?:LP)?DDR?\\d"),
+                    + "(?:(?:Soldered|C?SODIMM|LPCAMM2|On\\s*board)\\s*)*(?:LP)?DDR?\\d"),
             // "16GB RAM"
             Pattern.compile("(?i)(?<![\\dx])(\\d{1,3})\\s*GB\\s+RAM\\b"),
             // Banana ช่องที่ 3 ไม่มีป้าย: "Intel Core 5 120U | 16GB | 512GB SSD" — ตรวจแล้วรูปแบบนี้เป็น RAM ทุกตัวใน DB
@@ -43,7 +43,7 @@ public final class SpecExtractor {
 
     // "RTX 5060 Ti", "RTX5060TI", "GeForce RTX PRO 6000", "Radeon RX 9060 XT", "RX9070GRE", "Arc B580", "MX550"
     private static final Pattern GPU_MODEL = Pattern.compile(
-            "(?i)(?<![A-Z0-9])(RTX|GTX|MX|RX|ARC\\s*[AB])\\s*-?\\s*(PRO\\s*)?(\\d{3,4})\\s*(TI|SUPER|XTX|XT|GRE|M)?(?![A-Z0-9])");
+            "(?i)(?<![A-Z0-9])(RTX|GTX|MX|RX|ARC\\s*[AB])\\s*(?:-\\s*)?(PRO\\s*)?(\\d{3,4})\\s*(TI|SUPER|XTX|XT|GRE|M)?(?![A-Z0-9])");
 
     /**
      * ระดับการ์ดจอแยก (key = ชื่อรุ่น normalize แล้ว: ตัวพิมพ์เล็ก ไม่มีช่องว่าง) — รุ่นที่เจอจริงใน DB (ตรวจ 2026-09-28)

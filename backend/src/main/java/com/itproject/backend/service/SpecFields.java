@@ -273,7 +273,11 @@ public final class SpecFields {
     // ===================== ข้อความของสินค้า =====================
 
     /** แบ่งหัวข้อ: "|" (Banana/JIB) และ "•" (JIB) — " / " อยู่ในค่าได้ ("Wired USB / 2.4 GHz / Bluetooth") จึงยังไม่แบ่ง */
-    private static final Pattern ITEM_SPLIT = Pattern.compile("\\||•|\\n|\\u2022");
+    /** ตัวเลขติดกัน 2 หลักขึ้นไป — ใช้ find แทน matches(".*\\d{2,}.*") ที่ต้องย้อนลองหลายรอบ */
+    private static final Pattern TWO_DIGITS = Pattern.compile("\\d{2}");
+    private static final Pattern HDMI_COUNTED = Pattern.compile("\\d\\s*(?:x\\s*)?HDMI", I);
+    private static final Pattern HDMI_WORD = Pattern.compile("\\bHDMI\\b", I);
+    private static final Pattern ITEM_SPLIT = Pattern.compile("\\||•|\\n");
     /** สเปกของ Advice คั่นค่าด้วย " / " (ไม่มีชื่อหัวข้อ) */
     private static final Pattern SLASH_SPLIT = Pattern.compile("\\s+/\\s+");
     private static final Pattern PAIR = Pattern.compile("^\\s*([^:：]{2,40}?)\\s*[:：]\\s*(.+?)\\s*$");
@@ -294,14 +298,14 @@ public final class SpecFields {
                 Matcher m = PAIR.matcher(s);
                 // ชื่อหัวข้อที่มีตัวเลข (เช่น "เล่นได้นาน 52 ชั่วโมง: ...") = ประโยค ไม่ใช่ชื่อหัวข้อ
                 // ชื่อหัวข้อมี "/" = หลายค่าคั่น " / " (Advice: "Bluetooth 5.3 / Playing time: up to 50 hours") -> แบ่งก่อน
-                if (m.matches() && !m.group(1).matches(".*\\d{2,}.*") && !m.group(1).contains("/")) {
+                if (m.matches() && !TWO_DIGITS.matcher(m.group(1)).find() && !m.group(1).contains("/")) {
                     addPair(m, s);
                     continue;
                 }
                 for (String part : SLASH_SPLIT.split(s)) {
                     if (part.isBlank()) continue;
                     Matcher pm = PAIR.matcher(part);
-                    if (pm.matches() && !pm.group(1).matches(".*\\d{2,}.*")) {
+                    if (pm.matches() && !TWO_DIGITS.matcher(pm.group(1)).find()) {
                         addPair(pm, part.trim());
                     } else {
                         segments.add(part.trim());
@@ -398,8 +402,8 @@ public final class SpecFields {
         return null;
     }
 
-    private static final Pattern PORTS_INLINE = Pattern.compile("\\bPorts?\\b\\s*:?\\s*([0-9xX +,DPHMIdisplayporthdmi]{3,40})", I);
-    private static final Pattern PORT_COUNT = Pattern.compile("(\\d)\\s*x?\\s*(DisplayPort|DP|HDMI)\\b", I);
+    private static final Pattern PORTS_INLINE = Pattern.compile("\\bPorts?\\b\\s*(?::\\s*)?([0-9xX +,DPHMIdisplayporthdmi]{3,40})", I);
+    private static final Pattern PORT_COUNT = Pattern.compile("(\\d)\\s*(?:x\\s*)?(DisplayPort|DP|HDMI)\\b", I);
 
     static Val gpuPorts(Ctx c) {
         String pair = c.pair("คอนเน็กเตอร์", "displayoutput", "ports", "output", "connectors");
@@ -415,11 +419,11 @@ public final class SpecFields {
         List<String> parts = new ArrayList<>();
         Matcher m = PORT_COUNT.matcher(src);
         while (m.find()) parts.add(m.group(1) + "x " + (m.group(2).equalsIgnoreCase("HDMI") ? "HDMI" : "DisplayPort"));
-        if (!src.matches("(?i).*\\d\\s*x?\\s*HDMI.*") && src.matches("(?i).*\\bHDMI\\b.*")) parts.add("1x HDMI");
+        if (!HDMI_COUNTED.matcher(src).find() && HDMI_WORD.matcher(src).find()) parts.add("1x HDMI");
         return Val.of(parts.isEmpty() ? src.trim() : String.join(", ", parts));
     }
 
-    private static final Pattern BOOST = Pattern.compile("Boost\\s*(?:Clock)?\\s*[:：]?\\s*(?:up\\s*to\\s*)?(\\d{4})\\s?MHz", I);
+    private static final Pattern BOOST = Pattern.compile("Boost\\s*(?:Clock\\s*)?(?:[:：]\\s*)?(?:up\\s*to\\s*)?(\\d{4})\\s?MHz", I);
 
     static Val boostClock(Ctx c) {
         Integer mhz = firstInt(BOOST, c.all());
@@ -462,7 +466,7 @@ public final class SpecFields {
     }
 
     private static final Pattern SOCKET = Pattern.compile(
-            "(?:SOCKET|Socket)\\s*(?:LGA\\s?)?(\\d{4}|AM\\d|STR\\d|sTR\\d|TR\\d|FM2\\+?)|\\bLGA\\s?(\\d{4})\\b|\\b(AM[45])\\b|^[A-Z ]+\\((\\d{4}|AM\\d)\\)", I);
+            "SOCKET\\s*(?:LGA\\s?)?(\\d{4}|AM\\d|STR\\d|TR\\d|FM2\\+?)|\\bLGA\\s?(\\d{4})\\b|\\b(AM[45])\\b|^[A-Z ]+\\((\\d{4}|AM\\d)\\)", I);
 
     static Val socket(Ctx c) {
         String pair = c.pair("socket");
@@ -636,7 +640,7 @@ public final class SpecFields {
         return m.group(1) != null ? capacityVal(m.group(1), m.group(2)) : capacityVal(m.group(3), m.group(4));
     }
 
-    private static final Pattern SCREEN = Pattern.compile("\\b(\\d{2}(?:\\.\\d)?)\\s?(?:\"|inch|นิ้ว|\\u201D|”)", I);
+    private static final Pattern SCREEN = Pattern.compile("\\b(\\d{2}(?:\\.\\d)?)\\s?(?:\"|inch|นิ้ว|”)", I);
 
     static Val screenSegment(Ctx c) {
         String pair = c.pair("display", "screen", "หน้าจอ", "จอภาพ");
@@ -644,7 +648,7 @@ public final class SpecFields {
         if (seg == null) return null;
         Matcher m = SCREEN.matcher(seg);
         // Advice เขียนแค่ "16.0 inch" -> "16.0 นิ้ว"; JIB มีรายละเอียด ("14.0\" WUXGA (1920 x 1200) IPS 60Hz") -> แสดงทั้งส่วน
-        if (m.find() && seg.trim().matches("(?i)\\d{2}(\\.\\d)?\\s?(\"|inch|นิ้ว|”)")) return Val.of(m.group(1) + " นิ้ว");
+        if (m.find() && seg.trim().matches("(?iu)\\d{2}(\\.\\d)?\\s?(\"|inch|นิ้ว|”)")) return Val.of(m.group(1) + " นิ้ว");
         return Val.of(seg.replace("inch", "นิ้ว"));
     }
 
@@ -896,7 +900,7 @@ public final class SpecFields {
     }
 
     private static final Pattern WARRANTY_YEARS = Pattern.compile(
-            "(?:Warranty|รับประกัน)\\s*[:：]?\\s*(?:\\D{0,12}?)(\\d{1,2})\\s*(?:Years?|ปี)|(?:^|\\|)\\s*(\\d{1,2})\\s*Years?\\s*(?:Warranty)?\\s*(?:\\||$)"
+            "(?:Warranty|รับประกัน)\\s*(?:[:：]\\s*)?(?:\\D{0,12}?)(\\d{1,2})\\s*(?:Years?|ปี)|(?:^|\\|)\\s*(\\d{1,2})\\s*Years?\\s*(?:Warranty\\s*)?(?:\\||$)"
                     + "|(\\d{1,2})\\s*(?:Years?|ปี)\\b[^|/•]{0,30}Warranty", I);
 
     static Val warranty(Ctx c) {

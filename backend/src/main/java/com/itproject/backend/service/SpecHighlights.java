@@ -56,8 +56,9 @@ public final class SpecHighlights {
     private static final Pattern BLUETOOTH = Pattern.compile("(?:Bluetooth|บลูทูธ)\\s?(\\d\\.\\d)?", I);
     private static final Pattern WIRELESS_24 = Pattern.compile("2\\.4\\s?G(?:Hz)?", I);
     private static final Pattern WIRED = Pattern.compile("\\b(Wired|USB|มีสาย)\\b", I);
+    private static final Pattern THAI_CHAR = Pattern.compile("[ก-๙]");
     private static final Pattern HEADPHONE_TYPE = Pattern.compile(
-            "(True\\s+Wireless|Full\\s*-?\\s*Size|Over\\s*-?\\s*Ear|On\\s*-?\\s*Ear|In\\s*-?\\s*Ear|Earbuds|Open\\s*-?\\s*Ear|Neckband|Gaming\\s+Headset)", I);
+            "(True\\s+Wireless|Full\\s*(?:-\\s*)?Size|Over\\s*(?:-\\s*)?Ear|On\\s*(?:-\\s*)?Ear|In\\s*(?:-\\s*)?Ear|Earbuds|Open\\s*(?:-\\s*)?Ear|Neckband|Gaming\\s+Headset)", I);
     private static final Pattern DRIVER = Pattern.compile("(\\d{2})\\s?(?:mm|มม\\.?)\\s*(?:Driver|ไดรเวอร์)?|(?:Driver|ไดรเวอร์)[^\\d]{0,12}(\\d{2})\\s?(?:mm|มม)", I);
     private static final Pattern WATTS = Pattern.compile("\\b(\\d{1,4}(?:\\.\\d)?)\\s?W\\b(?!i)", I);
     private static final Pattern IPX = Pattern.compile("\\bIP(X?\\d{1,2})\\b", I);
@@ -199,12 +200,12 @@ public final class SpecHighlights {
     /** ชื่อรุ่นจากชื่อสินค้า: ตัดประเภทสินค้า/แบรนด์/สี/วงเล็บออก เหลือคำแรก ๆ เช่น "MX KEYS S" */
     static String keyboardModel(Text t) {
         // ส่วนหลัง " - " เป็นสี/สวิตช์/layout ไม่ใช่ชื่อรุ่น
-        String name = t.name().split("\\s+-\\s+")[0].replaceAll("\\(.*?\\)", " ").replaceAll("[\\[\\]]", " ");
+        String name = t.name().split("\\s+-\\s+")[0].replaceAll("\\([^)\\r\\n]*\\)", " ").replaceAll("[\\[\\]]", " ");
         List<String> all = new ArrayList<>();
         for (String w : name.split("\\s+")) {
             String upper = w.toUpperCase(Locale.ROOT);
             if (w.isBlank() || KEYBOARD_NOISE.contains(upper) || upper.equalsIgnoreCase(t.brand())) continue;
-            if (upper.matches(".*[ก-๙].*")) continue;
+            if (THAI_CHAR.matcher(upper).find()) continue;
             all.add(w);
         }
         // ร้านไม่ระบุแบรนด์ (JIB) -> คำแรกที่เหลือคือแบรนด์ ("KEYBOARD (คีย์บอร์ด) FANTECH MK894 ...")
