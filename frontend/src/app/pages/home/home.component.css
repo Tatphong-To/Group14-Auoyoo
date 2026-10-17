@@ -264,7 +264,6 @@
   /* มือถือ: 2 คอลัมน์ — Laptops เต็มแถวบน แล้ว Printer/Keyboard, Headphone/Mouse แถวละ 2 */
   .gadget-grid {
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: none;
     grid-template-areas:
       "laptop    laptop"
       "printer   keyboard"

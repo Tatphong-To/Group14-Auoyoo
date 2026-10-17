@@ -9,7 +9,7 @@ export function isStoreUrl(url: string | null | undefined): boolean {
   if (!url) return false;
   let host: string;
   try {
-    host = new URL(url, 'http://local.invalid').hostname.toLowerCase();
+    host = new URL(url, 'https://local.invalid').hostname.toLowerCase();
   } catch {
     return false;
   }

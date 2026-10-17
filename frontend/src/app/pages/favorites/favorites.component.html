@@ -50,7 +50,7 @@
           </span>
         </button>
         <ul *ngIf="sortOpen" id="fav-sort-menu" class="sort-menu" role="menu" aria-label="เรียงลำดับ">
-          <li *ngFor="let o of sortOptions; let i = index" role="none">
+          <li *ngFor="let o of sortOptions; let i = index" role="presentation">
             <button #sortItem type="button" role="menuitemradio" class="sort-item" tabindex="-1"
               [class.active]="o.value === sort" [attr.aria-checked]="o.value === sort" [attr.aria-label]="o.label"
               (click)="chooseSort(o.value)" (keydown)="onSortMenuKeydown($event, i)">

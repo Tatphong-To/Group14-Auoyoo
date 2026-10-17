@@ -11,7 +11,8 @@
           <span class="material-symbols-outlined" aria-hidden="true">edit</span>
         </button>
       </div>
-      <input #fileInput class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp"
+      <label class="visually-hidden" for="profile-avatar-file">เลือกรูปโปรไฟล์</label>
+      <input #fileInput id="profile-avatar-file" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp"
         tabindex="-1" aria-hidden="true" (change)="onFileSelected($event)" />
 
       <div class="avatar-actions" *ngIf="hasPreview">
@@ -27,7 +28,7 @@
     <!-- ===== UserName ===== -->
     <div class="field">
       <div class="field-head">
-        <label class="field-label" [attr.for]="editingUsername ? 'profile-username' : null" id="profile-username-label">UserName</label>
+        <label class="field-label" for="profile-username" id="profile-username-label">UserName</label>
         <button #editUsernameButton *ngIf="!editingUsername" type="button" class="edit-btn" (click)="startEditUsername()"
           aria-label="แก้ไข UserName">
           <span class="material-symbols-outlined" aria-hidden="true">person_edit</span>แก้ไข
