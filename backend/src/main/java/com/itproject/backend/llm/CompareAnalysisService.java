@@ -3,6 +3,7 @@ package com.itproject.backend.llm;
 import com.itproject.backend.dto.CompareAnalysisDtos;
 import com.itproject.backend.dto.CompareTableResponse;
 import com.itproject.backend.dto.ProductResponse;
+import com.itproject.backend.util.TextCuts;
 import com.itproject.backend.exception.CompareAnalysisFailedException;
 import com.itproject.backend.exception.LlmUnavailableException;
 import com.itproject.backend.service.BrandResolver;
@@ -358,7 +359,7 @@ public class CompareAnalysisService {
     static String shortName(String name) {
         if (name == null) return "";
         String s = name.replaceFirst("^[^(]*\\([^)\\u0E00-\\u0E7F]*[\\u0E00-\\u0E7F][^)]*\\)\\s*", "");
-        s = s.split("\\s+-\\s+")[0].replaceAll("\\s*\\([^)]*\\)\\s*$", "").trim();
+        s = TextCuts.withoutTrailingParenthesis(TextCuts.beforeSpacedDash(s)).trim();
         String[] words = s.split("\\s+");
         return words.length <= 7 ? s : String.join(" ", java.util.Arrays.copyOf(words, 7));
     }

@@ -1,5 +1,7 @@
 package com.itproject.backend.service;
 
+import com.itproject.backend.util.TextCuts;
+
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -200,7 +202,7 @@ public final class SpecHighlights {
     /** ชื่อรุ่นจากชื่อสินค้า: ตัดประเภทสินค้า/แบรนด์/สี/วงเล็บออก เหลือคำแรก ๆ เช่น "MX KEYS S" */
     static String keyboardModel(Text t) {
         // ส่วนหลัง " - " เป็นสี/สวิตช์/layout ไม่ใช่ชื่อรุ่น
-        String name = t.name().split("\\s+-\\s+")[0].replaceAll("\\([^)\\r\\n]*\\)", " ").replaceAll("[\\[\\]]", " ");
+        String name = TextCuts.beforeSpacedDash(t.name()).replaceAll("\\([^)\\r\\n]*\\)", " ").replaceAll("[\\[\\]]", " ");
         List<String> all = new ArrayList<>();
         for (String w : name.split("\\s+")) {
             String upper = w.toUpperCase(Locale.ROOT);

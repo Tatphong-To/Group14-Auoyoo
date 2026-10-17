@@ -67,8 +67,6 @@ ALIASES = {
 
 # คอมประกอบของร้านเอง ("COMPUTER SET JIB MARU-...", "Computer Set intel #i428") — ไม่มีแบรนด์ (intel/AMD คือแพลตฟอร์ม)
 _COMPUTER_SET = re.compile(r"computer\s+set", re.IGNORECASE)
-# ส่วนหลัง " - " มักเป็นสเปก/สี ("PATRIOT VIPER VENOM DDR5 - AMD EXPO INTEL XMP") ไม่ใช่แบรนด์
-_TAIL = re.compile(r"(?<!\s)\s+-\s.*", re.DOTALL)
 # "VGA (การ์ดแสดงผล) " — คำนำหน้าประเภทสินค้าของ JIB (วงเล็บมีภาษาไทย)
 _TYPE_PREFIX = re.compile(r"^[^(]*\([^)฀-๿]*[฀-๿][^)]*\)\s*")
 
@@ -84,6 +82,19 @@ _ENTRIES = sorted(
     key=lambda e: len(e[0]), reverse=True,
 )
 _COMPILED = [(word, brand, _word_pattern(word)) for word, brand in _ENTRIES]
+
+
+def _before_spaced_dash(text):
+    """ข้อความก่อน " - " ตัวแรก (ช่องว่างกี่ตัวก็ได้รอบขีด) — ส่วนหลังมักเป็นสเปก/สี
+    ("PATRIOT VIPER VENOM DDR5 - AMD EXPO INTEL XMP") ไม่ใช่แบรนด์
+    เดินผ่านข้อความรอบเดียว แทน regex r"\\s+-\\s+.*$" ที่ต้องย้อนลองทุกตำแหน่งในช่องว่างยาว ๆ"""
+    for j in range(1, len(text) - 1):
+        if text[j] == "-" and text[j - 1].isspace() and text[j + 1].isspace():
+            start = j - 1
+            while start > 0 and text[start - 1].isspace():
+                start -= 1
+            return text[:start]
+    return text
 
 
 def is_known(brand):
@@ -104,7 +115,7 @@ def from_name(product_name):
         if m and m.start() == 0:
             return brand
     # 2) ที่ไหนก็ได้ (ก่อน " - ") ตัวซ้ายสุด ไม่รวมคำทั่วไป; ตำแหน่งเท่ากันได้คำที่ยาวกว่า (ลองก่อน)
-    head = _TAIL.sub("", rest, count=1)
+    head = _before_spaced_dash(rest)
     best, best_at = None, None
     for word, brand, pattern in _COMPILED:
         if word.upper() in AMBIGUOUS:
