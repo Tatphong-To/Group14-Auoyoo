@@ -33,7 +33,7 @@ export class SiteConfigService {
       timeout(LOAD_TIMEOUT_MS),
       map(res => {
         this.config.set({
-          siteUrl: (res.siteUrl || currentOrigin()).replace(/\/+$/, ''),
+          siteUrl: stripTrailingSlashes(res.siteUrl || currentOrigin()),
           contactEmail: (res.contactEmail ?? '').trim()
         });
       }),
@@ -44,4 +44,11 @@ export class SiteConfigService {
 
 function currentOrigin(): string {
   return typeof location !== 'undefined' ? location.origin : '';
+}
+
+/** ตัด "/" ท้าย URL (ไม่ใช้ regex /\/+$/ ซึ่งช้าแบบกำลังสองเมื่อเจอ "/" ยาว ๆ) */
+function stripTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === '/') end--;
+  return url.slice(0, end);
 }

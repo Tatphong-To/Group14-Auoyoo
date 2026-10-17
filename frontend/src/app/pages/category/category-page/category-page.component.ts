@@ -39,7 +39,7 @@ export const LEGACY_CATEGORY_SLUGS: Record<string, string> = {
 
 /** กฎเดียวกับ CategoryService.slugOf ฝั่ง backend: "Mouse Pad" -> "mouse-pad" */
 export function slugOfKey(key: string): string {
-  return key.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-+|-+$)/g, '');
+  return key.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
 /** หา node แรกในต้นไม้หมวดที่ตรงเงื่อนไข */
@@ -177,7 +177,7 @@ export class CategoryPageComponent implements OnInit, OnDestroy {
         const target = this.legacyTarget(tree, slug);
         if (target) {
           // URL เก่า -> slug ปัจจุบัน (replaceUrl: ปุ่มย้อนกลับไม่วนกลับมาหน้าเก่า) คงตัวกรองอื่นไว้
-          this.router.navigate(['/category', target], { replaceUrl: true, queryParams: this.route.snapshot.queryParams });
+          void this.router.navigate(['/category', target], { replaceUrl: true, queryParams: this.route.snapshot.queryParams });
           return;
         }
       }
@@ -302,7 +302,7 @@ export class CategoryPageComponent implements OnInit, OnDestroy {
   /** คลิกหมวดใน sidebar -> /category/{slug} (ล้างแบรนด์/ราคา/หน้า เพราะเป็นของหมวดเดิม; คงคำค้นไว้) */
   onCategorySelect(slug: string | null): void {
     const queryParams = this.keyword ? { q: this.keyword } : {};
-    this.router.navigate(slug ? ['/category', slug] : ['/category'], { queryParams });
+    void this.router.navigate(slug ? ['/category', slug] : ['/category'], { queryParams });
   }
 
   onBrandToggle(event: BrandToggleEvent): void {
@@ -323,7 +323,7 @@ export class CategoryPageComponent implements OnInit, OnDestroy {
   onSearch(): void {
     const keyword = this.searchKeyword.trim();
     this.history.recordSearch(keyword);
-    this.router.navigate(['/category'], { queryParams: keyword ? { q: keyword } : {} });
+    void this.router.navigate(['/category'], { queryParams: keyword ? { q: keyword } : {} });
   }
 
   get hasActiveFilters(): boolean {
@@ -337,7 +337,7 @@ export class CategoryPageComponent implements OnInit, OnDestroy {
   /** ล้างแบรนด์ ช่วงราคา และคำค้น (คงหมวดที่เลือกไว้) */
   clearFilters(): void {
     this.searchKeyword = '';
-    this.router.navigate([], { relativeTo: this.route, queryParams: {} });
+    void this.router.navigate([], { relativeTo: this.route, queryParams: {} });
   }
 
   goToPage(item: PageItem): void {
@@ -369,7 +369,7 @@ export class CategoryPageComponent implements OnInit, OnDestroy {
     if ('min' in change) queryParams['min'] = change.min ?? null;
     if ('max' in change) queryParams['max'] = change.max ?? null;
     queryParams['page'] = keepPage || 'page' in change ? change.page ?? null : null;
-    this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge', replaceUrl });
+    void this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge', replaceUrl });
   }
 
   /** เปลี่ยนหน้าแล้วเลื่อนขึ้นไปบนสุดของรายการสินค้า (เฉพาะเมื่อหัวรายการเลื่อนพ้นจอไปแล้ว) */

@@ -167,7 +167,7 @@ function fallbackHeading(category: string): ProductCategoryHeading {
 }
 
 function slugOf(key: string | null | undefined): string | null {
-  const first = (key ?? '').split(',')[0].trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-+|-+$)/g, '');
+  const first = (key ?? '').split(',')[0].trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return first || null;
 }
 
