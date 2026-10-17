@@ -50,7 +50,7 @@
             กรอง: {{ filterLabel }}
           </button>
           <ul *ngIf="filterOpen" id="hist-filter-menu" class="filter-menu" role="menu" aria-label="กรองประวัติ">
-            <li *ngFor="let option of filterOptions; let i = index" role="none">
+            <li *ngFor="let option of filterOptions; let i = index" role="presentation">
               <button #filterItem type="button" role="menuitemradio" class="filter-item" tabindex="-1"
                 [attr.aria-checked]="option.value === filter" [class.active]="option.value === filter"
                 (click)="chooseFilter(option.value)" (keydown)="onFilterMenuKeydown($event, i)">
@@ -116,4 +116,4 @@
 <!-- ===== กล่องยืนยันลบทั้งหมด ===== -->
 <app-confirm-dialog *ngIf="confirmDeleteAll" title="ลบประวัติทั้งหมด?"
   message="ประวัติการค้นหาและเข้าชมทั้งหมดของคุณ (ทุกวัน) จะถูกลบถาวร และกู้คืนไม่ได้" confirmLabel="ลบทั้งหมด" busyLabel="กำลังลบ..."
-  [busy]="deletingAll" [error]="deleteError" (confirm)="deleteAll()" (cancel)="cancelDeleteAll()"></app-confirm-dialog>
+  [busy]="deletingAll" [error]="deleteError" (confirmed)="deleteAll()" (cancelled)="cancelDeleteAll()"></app-confirm-dialog>

@@ -10,7 +10,7 @@ import { CommonModule } from '@angular/common';
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="overlay" (click)="!busy && cancel.emit()">
+    <div class="overlay" (click)="!busy && cancelled.emit()">
       <div class="box" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-desc"
         (click)="$event.stopPropagation()" (keydown)="onKeydown($event)">
         <span class="material-symbols-outlined icon" aria-hidden="true">{{ icon }}</span>
@@ -18,8 +18,8 @@ import { CommonModule } from '@angular/common';
         <p id="confirm-desc">{{ message }}</p>
         <p class="error" role="alert">{{ error }}</p>
         <div class="actions">
-          <button #cancelButton type="button" class="btn btn-ghost" (click)="cancel.emit()" [disabled]="busy">ยกเลิก</button>
-          <button type="button" class="btn btn-danger" (click)="confirm.emit()" [disabled]="busy" [attr.aria-busy]="busy">
+          <button #cancelButton type="button" class="btn btn-ghost" (click)="cancelled.emit()" [disabled]="busy">ยกเลิก</button>
+          <button type="button" class="btn btn-danger" (click)="confirmed.emit()" [disabled]="busy" [attr.aria-busy]="busy">
             <span class="spinner" *ngIf="busy" aria-hidden="true"></span>
             {{ busy ? busyLabel : confirmLabel }}
           </button>
@@ -59,8 +59,8 @@ export class ConfirmDialogComponent implements AfterViewInit {
   @Input() busyLabel = 'กำลังดำเนินการ...';
   @Input() busy = false;
   @Input() error = '';
-  @Output() confirm = new EventEmitter<void>();
-  @Output() cancel = new EventEmitter<void>();
+  @Output() confirmed = new EventEmitter<void>(); // ไม่ใช้ชื่อ confirm/cancel: ชนกับชื่อ DOM event (cancel ของ <dialog>)
+  @Output() cancelled = new EventEmitter<void>();
 
   @ViewChild('cancelButton') private cancelButton?: ElementRef<HTMLButtonElement>;
 
@@ -72,7 +72,7 @@ export class ConfirmDialogComponent implements AfterViewInit {
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      if (!this.busy) this.cancel.emit();
+      if (!this.busy) this.cancelled.emit();
       return;
     }
     if (event.key !== 'Tab') return;
