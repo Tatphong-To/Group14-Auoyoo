@@ -27,7 +27,7 @@ def clean_price(val):
     if s.upper().startswith("N/A"):
         return None, None
 
-    parts = re.split(r"\s*-\s*", s)
+    parts = s.split("-")
     parts = [p for p in parts if p.strip() != ""]
 
     def to_number(p):

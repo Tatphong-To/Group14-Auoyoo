@@ -11,6 +11,7 @@ setup_db.py
 รันซ้ำได้เรื่อยๆ ปลอดภัย (ตารางไม่ถูกสร้างซ้ำ, ข้อมูลจะ upsert ตาม url)
 """
 
+import math
 import os
 import getpass
 from pathlib import Path
@@ -206,7 +207,7 @@ def upsert_products(host, port, user, password, dbname, df):
 
     records = [tuple(to_db_value(v) for v in row)
                for row in df[columns].itertuples(index=False, name=None)]
-    leftover_nan = sum(1 for r in records for v in r if isinstance(v, float) and v != v)
+    leftover_nan = sum(1 for r in records for v in r if isinstance(v, float) and math.isnan(v))
     if leftover_nan:
         raise ValueError(f"ยังมีค่า NaN หลุดไป {leftover_nan} ช่อง — ไม่ import เพื่อกันข้อมูลเสีย")
 

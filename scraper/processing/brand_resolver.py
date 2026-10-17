@@ -68,9 +68,9 @@ ALIASES = {
 # คอมประกอบของร้านเอง ("COMPUTER SET JIB MARU-...", "Computer Set intel #i428") — ไม่มีแบรนด์ (intel/AMD คือแพลตฟอร์ม)
 _COMPUTER_SET = re.compile(r"computer\s+set", re.IGNORECASE)
 # ส่วนหลัง " - " มักเป็นสเปก/สี ("PATRIOT VIPER VENOM DDR5 - AMD EXPO INTEL XMP") ไม่ใช่แบรนด์
-_TAIL = re.compile(r"\s+-\s+.*$", re.DOTALL)
+_TAIL = re.compile(r"(?<!\s)\s+-\s.*", re.DOTALL)
 # "VGA (การ์ดแสดงผล) " — คำนำหน้าประเภทสินค้าของ JIB (วงเล็บมีภาษาไทย)
-_TYPE_PREFIX = re.compile(r"^[^(]*\([^)]*[฀-๿][^)]*\)\s*")
+_TYPE_PREFIX = re.compile(r"^[^(]*\([^)฀-๿]*[฀-๿][^)]*\)\s*")
 
 
 def _word_pattern(word):
