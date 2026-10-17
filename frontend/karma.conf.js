@@ -24,7 +24,13 @@ module.exports = function (config) {
     coverageReporter: {
       dir: require('path').join(__dirname, './coverage/frontend'),
       subdir: '.',
-      reporters: [{ type: 'html' }, { type: 'text-summary' }]
+      reporters: [
+        { type: 'html' },
+        { type: 'text-summary' },
+        // ng test --code-coverage -> coverage/frontend/lcov.info ให้ SonarQube
+        // projectRoot = root ของ repo: path ในไฟล์เป็น "frontend/src/..." ใช้ได้ทั้งบนเครื่องและใน Docker ของ scanner
+        { type: 'lcovonly', file: 'lcov.info', projectRoot: require('path').join(__dirname, '..') }
+      ]
     },
     customHeaders: [
       {
