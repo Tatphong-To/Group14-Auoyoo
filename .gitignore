@@ -111,3 +111,6 @@ docs/screenshots/
 # SonarQube scanner (สร้างตอนสแกน)
 # =========================
 .scannerwork/
+
+# coverage ของเทสต์ scraper (scripts/sonar-scan.ps1)
+scraper/coverage.xml

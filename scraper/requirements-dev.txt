@@ -1,0 +1,3 @@
+# เครื่องมือสำหรับนักพัฒนา (ไม่ต้องใช้ตอนรัน scraper)
+#   scraper\.venv\Scripts\python -m pip install -r scraper\requirements-dev.txt
+coverage==7.16.2   # วัด coverage ของเทสต์ scraper ให้ SonarQube (scripts/sonar-scan.ps1)

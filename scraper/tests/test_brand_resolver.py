@@ -33,6 +33,14 @@ class FromNameTest(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual(from_name(name), brand)
 
+    def test_ignores_brands_after_spaced_dash(self):
+        # ส่วนหลัง " - " เป็นสเปก/สี: แบรนด์ที่อยู่หลังขีดไม่นับ (ช่องว่างกี่ตัวก็ได้ / tab ก็ได้)
+        self.assertIsNone(from_name("SOUND CARD USB VIRTUAL 7.1 - RAZER EDITION"))
+        self.assertEqual(from_name("SOUND CARD USB RAZER   -   LOGITECH EDITION"), "RAZER")
+        self.assertEqual(from_name("SOUND CARD USB RAZER\t-\tLOGITECH"), "RAZER")
+        # ขีดในคำ (ไม่มีช่องว่างรอบ) ไม่ใช่ตัวคั่น
+        self.assertEqual(from_name("SOUND CARD USB-C LOGITECH"), "LOGITECH")
+
     def test_ambiguous_words_only_at_the_start(self):
         self.assertIsNone(from_name("HEADPHONE (หูฟัง) FOO NEXT GEN"))
 

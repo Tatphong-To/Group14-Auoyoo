@@ -1,0 +1,11 @@
+# coverage ของเทสต์ scraper — รันจาก root ของ repo (scripts/sonar-scan.ps1 ทำให้)
+#   python -m coverage run --rcfile=scraper/.coveragerc -m unittest discover -s scraper/tests -t scraper
+#   python -m coverage xml --rcfile=scraper/.coveragerc
+[run]
+# path ในรายงานเป็นแบบ relative ("scraper/processing/...") ใช้ได้ทั้งบนเครื่องและใน Docker ของ scanner
+relative_files = True
+source = scraper/processing
+data_file = scraper/.coverage
+
+[xml]
+output = scraper/coverage.xml

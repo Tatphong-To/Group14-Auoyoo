@@ -1,5 +1,5 @@
 ﻿# สแกนโปรเจกต์ด้วย SonarQube พร้อม coverage — รันจากที่ไหนก็ได้:
-#   .\scripts\sonar-scan.ps1              รันเทสต์ backend + frontend (เก็บ coverage) แล้วสแกน
+#   .\scripts\sonar-scan.ps1              รันเทสต์ backend + frontend + scraper (เก็บ coverage) แล้วสแกน
 #   .\scripts\sonar-scan.ps1 -SkipTests   สแกนอย่างเดียว (ใช้ผลเทสต์/coverage ครั้งล่าสุด)
 #
 # ต้องมี:
@@ -31,6 +31,18 @@ if (-not $SkipTests) {
         & npx ng test --watch=false --browsers=ChromeHeadless --code-coverage
         if ($LASTEXITCODE -ne 0) { throw "เทสต์ frontend ไม่ผ่าน (exit $LASTEXITCODE)" }
     } finally { Pop-Location }
+
+    Write-Host '== scraper: เทสต์ + coverage.py' -ForegroundColor Cyan
+    $py = Join-Path $root 'scraper\.venv\Scripts\python.exe'
+    Push-Location $root
+    try {
+        & $py -m coverage --version *> $null
+        if ($LASTEXITCODE -ne 0) { throw 'ยังไม่มี coverage ใน scraper\.venv — รัน: scraper\.venv\Scripts\python -m pip install -r scraper\requirements-dev.txt' }
+        & $py -m coverage run --rcfile=scraper/.coveragerc -m unittest discover -s scraper/tests -t scraper
+        if ($LASTEXITCODE -ne 0) { throw "เทสต์ scraper ไม่ผ่าน (exit $LASTEXITCODE)" }
+        & $py -m coverage xml --rcfile=scraper/.coveragerc
+        if ($LASTEXITCODE -ne 0) { throw "สร้าง scraper/coverage.xml ไม่สำเร็จ (exit $LASTEXITCODE)" }
+    } finally { Pop-Location }
 }
 
 # path ใน lcov.info บน Windows เป็น "frontend\src\..." -> เปลี่ยนเป็น "/" ให้ scanner (Linux ใน Docker) หาไฟล์เจอ
@@ -45,6 +57,9 @@ if (Test-Path $lcov) {
 }
 if (-not (Test-Path (Join-Path $root 'backend\target\site\jacoco\jacoco.xml'))) {
     Write-Warning 'ไม่พบ backend coverage (jacoco.xml) — coverage ของ backend จะเป็น 0%'
+}
+if (-not (Test-Path (Join-Path $root 'scraper\coverage.xml'))) {
+    Write-Warning 'ไม่พบ scraper coverage (coverage.xml) — coverage ของ scraper จะเป็น 0%'
 }
 
 Write-Host '== สแกนด้วย SonarScanner' -ForegroundColor Cyan
