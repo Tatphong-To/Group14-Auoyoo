@@ -22,7 +22,7 @@ cd backend
 | GET | `/api/products/search?q=` | ค้นหาจากชื่อสินค้า |
 | GET | `/api/products/compare?ids=1,2,3` | ดึงหลายชิ้นสำหรับเปรียบเทียบ |
 | GET | `/api/products/{id}` | สินค้าชิ้นเดียว |
-| DELETE | `/api/products/{id}` | ลบสินค้า (ใช้ตอนข้อมูลผิดพลาด) |
+| DELETE | `/api/products/{id}` | **ปิดใช้งาน** — ไม่เปิดให้ลบสินค้าผ่าน API ทุก role รวม ADMIN (ไม่มี token ได้ 401, มี token ได้ 403); แก้ข้อมูลผิดทางฐานข้อมูลโดยผู้ดูแลระบบ |
 | GET | `/api/categories` | 12 หมวด + จำนวนสินค้าต่อหมวด |
 | GET | `/api/brands?category=` | รายชื่อแบรนด์ในหมวดนั้น |
 | POST | `/api/recommend/query` | AI แนะนำสินค้าจากข้อความ `{ "message": "..." }` |

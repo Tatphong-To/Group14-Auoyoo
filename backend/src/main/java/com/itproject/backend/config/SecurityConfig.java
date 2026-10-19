@@ -71,6 +71,8 @@ public class SecurityConfig {
                         // AI แนะนำสินค้า — guest ใช้ได้ (ถ้ามี JWT แนบมา JwtAuthFilter ยังตั้ง user ให้ auto() ใช้ favorite ได้)
                         .requestMatchers(HttpMethod.GET, "/api/recommend/auto", "/api/recommend/compare-explain").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/recommend/query", "/api/recommend/compare-analysis", "/api/recommend/compare-ask").permitAll()
+                        // ปิดการลบสินค้าผ่าน API ทุก role รวม ADMIN (policy: ไม่เปิดให้ลบสินค้าผ่าน API) — ไม่มี token ได้ 401, มี token ได้ 403
+                        .requestMatchers(HttpMethod.DELETE, "/api/products/**").denyAll()
                         .anyRequest().authenticated())
                 // ไม่มี/หมดอายุ access token -> 401 (ค่าเริ่มต้นของ Spring คือ 403) ให้ interceptor ฝั่ง Angular รู้ว่าต้องเรียก /refresh
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
