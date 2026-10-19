@@ -5,10 +5,12 @@ import com.itproject.backend.dto.LoginRequest;
 import com.itproject.backend.dto.RegisterRequest;
 import com.itproject.backend.exception.DuplicateAccountFieldException;
 import com.itproject.backend.exception.InvalidRefreshTokenException;
+import com.itproject.backend.security.LoginRateLimiter;
 import com.itproject.backend.security.RefreshTokenCookieFactory;
 import com.itproject.backend.service.AuthService;
 import com.itproject.backend.service.AuthService.AuthSession;
 import com.itproject.backend.service.RefreshTokenService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -32,12 +34,14 @@ public class AuthController {
     private final AuthService authService;
     private final RefreshTokenService refreshTokenService;
     private final RefreshTokenCookieFactory cookieFactory;
+    private final LoginRateLimiter loginRateLimiter;
 
     public AuthController(AuthService authService, RefreshTokenService refreshTokenService,
-                          RefreshTokenCookieFactory cookieFactory) {
+                          RefreshTokenCookieFactory cookieFactory, LoginRateLimiter loginRateLimiter) {
         this.authService = authService;
         this.refreshTokenService = refreshTokenService;
         this.cookieFactory = cookieFactory;
+        this.loginRateLimiter = loginRateLimiter;
     }
 
     /**
@@ -54,13 +58,24 @@ public class AuthController {
         }
     }
 
+    /**
+     * 200 = สำเร็จ, 401 = username/รหัสผิด (ข้อความเดียวกัน), 400 = ไม่ผ่าน @Valid (ไม่นับเป็นการ login ล้มเหลว)
+     * 429 + Retry-After = ล้มเหลวเกิน limit ของ LoginRateLimiter (ตรวจก่อนเรียก authService -> ไม่ตรวจรหัส/ไม่เรียก BCrypt)
+     */
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+        LoginRateLimiter.Attempt attempt = loginRateLimiter.acquire(request.getUsername(), loginRateLimiter.clientIp(httpRequest));
         try {
-            return withSession(authService.login(request));
+            ResponseEntity<AuthResponse> response = withSession(authService.login(request));
+            attempt.succeeded();
+            return response;
         } catch (AuthenticationException e) {
+            attempt.failed();
             // ข้อความเดียวกันทั้ง username ไม่มีจริง/รหัสผิด กันเดาว่า username ไหนมีอยู่ในระบบ
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse(LOGIN_FAILED_MESSAGE));
+        } catch (RuntimeException e) {
+            attempt.aborted(); // error อื่น (เช่น DB ล่ม) ไม่ใช่รหัสผิด -> ไม่นับ
+            throw e;
         }
     }
 
