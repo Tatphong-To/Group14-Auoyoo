@@ -1,0 +1,10 @@
+# Guard ของ test DB แยก (ใช้เฉพาะตอนรันเทสต์) — ดู testsupport/TestDatabaseGuard*.java
+# L1: ตรวจ datasource ก่อนสร้าง context
+org.springframework.boot.EnvironmentPostProcessor=\
+com.itproject.backend.testsupport.TestDatabaseGuard
+# L2: ตรวจ + seal DataSource ในทุก Spring test context
+org.springframework.test.context.ContextCustomizerFactory=\
+com.itproject.backend.testsupport.TestDatabaseGuardContextCustomizerFactory
+# L2-final: ตรวจย้อนหลังก่อนสร้าง test instance
+org.springframework.test.context.TestExecutionListener=\
+com.itproject.backend.testsupport.TestDatabaseGuardListener

@@ -1,0 +1,4 @@
+# ไฟล์ของ test DB แยก รันใน container Linux — ใช้ LF เสมอ (ไฟล์ MODE ห้ามมี CR)
+database/test/** text eol=lf
+# fixture ที่ตั้งใจให้มี UTF-8 BOM: เก็บไบต์ตามจริง ห้ามแปลง
+database/test/fixtures/bom-mode/MODE -text

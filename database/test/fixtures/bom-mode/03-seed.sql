@@ -1,0 +1,1 @@
+-- fixture: MODE มี UTF-8 BOM -> init ต้องล้ม (btrim ไม่ตัด BOM)

@@ -1,0 +1,58 @@
+# Test DB แยกสำหรับ automated test (TEST ONLY) — ห้ามใช้กับระบบพัฒนา/production
+# ใช้ผ่าน scripts/test-db.ps1 เท่านั้น (ใส่ -p auoyoo-test -f <ไฟล์นี้> ให้เสมอ, ไม่มี -v / --remove-orphans)
+#   - project แยก (auoyoo-test) + container แยก (itproject_test_db) ไม่แตะ itproject_db / volume เดิม
+#   - ข้อมูลอยู่บน tmpfs: หยุด container = ข้อมูลหาย, เปิดใหม่ = init ใหม่ทั้งหมด (ไม่มี named volume)
+#   - เปิดเฉพาะ 127.0.0.1:55432 (ไม่เปิดสู่ LAN) และไม่ restart เอง
+#   - รหัสผ่านด้านล่างเป็นของ superuser ที่ใช้ตอน init เท่านั้น (ใช้กับ DB ทดสอบที่ทิ้งได้)
+#     รหัสผ่านของ auoyoo_test อยู่ใน init/05-app-role.sql (ตรงกับ backend/src/test/resources/config/application.properties)
+#   - image pin ด้วย digest ที่ตรวจใน Phase 2B (postgres:18 = 18.6-1.pgdg13+2) และห้าม pull — ไม่มี image ในเครื่อง = error
+name: auoyoo-test
+
+services:
+  db-test:
+    image: postgres@sha256:4ef4dbc939d61acea57712655ddb4b4ab27419c913f94cca0cd57cb3ea3c2280
+    pull_policy: never
+    container_name: itproject_test_db
+    restart: "no"
+    # cluster_name = ตัวตนระดับ server ที่ guard L3 ตรวจ (DB พัฒนา/Windows service ไม่มีค่านี้)
+    command: ["postgres", "-c", "cluster_name=auoyoo-test"]
+    environment:
+      # superuser สำหรับ init เท่านั้น — backend/เทสต์ต่อด้วย auoyoo_test (role สิทธิ์ต่ำ จาก init/05-app-role.sql)
+      POSTGRES_USER: auoyoo_test_admin
+      POSTGRES_PASSWORD: auoyoo_test_admin_only_pw
+      POSTGRES_DB: auoyoo_test
+    ports:
+      - target: 5432
+        published: "55432"
+        host_ip: 127.0.0.1
+        protocol: tcp
+    volumes:
+      - type: tmpfs
+        target: /var/lib/postgresql
+        tmpfs:
+          size: 1073741824
+      - type: bind
+        source: ../schema.sql
+        target: /auoyoo/schema.sql
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./init
+        target: /docker-entrypoint-initdb.d
+        read_only: true
+        bind:
+          create_host_path: false
+      # โหมด seed เลือกจากโฟลเดอร์ (ไม่มีค่า default — ไม่ได้ตั้ง = compose หยุดก่อนสร้าง container)
+      - type: bind
+        source: ${AUOYOO_SEED_DIR:?AUOYOO_SEED_DIR must be set - use scripts/test-db.ps1}
+        target: /seed
+        read_only: true
+        bind:
+          create_host_path: false
+    # healthy เมื่อ marker (สร้างเป็นขั้นสุดท้ายของ init) มีอยู่แล้วเท่านั้น
+    healthcheck:
+      test: ["CMD-SHELL", "psql -U auoyoo_test -d auoyoo_test -tAc 'SELECT 1 FROM public.auoyoo_test_marker LIMIT 1' | grep -qx 1"]
+      interval: 2s
+      timeout: 5s
+      retries: 60

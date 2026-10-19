@@ -1,0 +1,1 @@
+-- fixture: MODE ผิด -> init ต้องล้ม

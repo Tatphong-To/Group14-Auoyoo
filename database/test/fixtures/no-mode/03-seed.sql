@@ -1,0 +1,1 @@
+-- fixture: ไม่มีไฟล์ MODE -> init ต้องล้มที่ pg_read_file

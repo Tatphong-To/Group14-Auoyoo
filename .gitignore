@@ -114,3 +114,8 @@ docs/screenshots/
 
 # coverage ของเทสต์ scraper (scripts/sonar-scan.ps1)
 scraper/coverage.xml
+
+# =========================
+# Test DB seed (สร้างใน Phase 2C จาก DB พัฒนา — ข้อมูลสินค้าที่ scrape มา ห้าม commit)
+# =========================
+database/test/seed/
