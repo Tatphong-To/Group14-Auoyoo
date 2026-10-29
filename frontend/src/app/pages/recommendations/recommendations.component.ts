@@ -23,6 +23,22 @@ export interface ChatMessage {
   products?: Product[];
 }
 
+/** รหัสแชทแบบ UUID — crypto.randomUUID ใช้ได้เฉพาะ secure context (https / localhost) จึงมีทางสำรอง */
+export function newChatId(): string {
+  const c = globalThis.crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (c?.getRandomValues) {
+    c.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 @Component({
   selector: 'app-recommendations',
   standalone: true,
@@ -49,6 +65,8 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
   // เงื่อนไขที่ backend ใช้ค้นในคำตอบล่าสุด — ส่งกลับไปกับข้อความถัดไป ("หูฟัง" -> "งบไม่เกิน 2000" ยังเป็นหูฟัง)
   // backend เป็นคนรวม/ตรวจเงื่อนไขเอง หน้านี้แค่เก็บแล้วส่งคืน
   private chatContext: RecommendationCriteria | null = null;
+  /** รหัสแชทนี้ (สุ่มใหม่ทุกครั้งที่เริ่มแชท) — backend เก็บบทสนทนาของผู้ที่ล็อกอินไว้อ่านย้อนหลังที่หน้าประวัติ */
+  private chatId = newChatId();
   /** คำค้นจาก navbar ที่มาระหว่าง AI ยังตอบข้อความก่อนหน้าไม่เสร็จ — ส่งต่อทันทีที่ตอบเสร็จ */
   private pendingQuery: string | null = null;
 
@@ -118,6 +136,7 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
     this.chatMessages = [];
     this.chatInput = '';
     this.chatContext = null;
+    this.chatId = newChatId();
     this.initChat();
   }
 
@@ -156,7 +175,7 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
     this.chatMessages.push({ role: 'user', text });
     this.chatInput = '';
     this.chatLoading = true;
-    this.recommendService.query(text, this.chatContext).subscribe({
+    this.recommendService.query(text, this.chatContext, this.chatId).subscribe({
       next: res => this.handleAiResponse(res),
       error: err => this.handleAiError(err)
     });
@@ -174,7 +193,7 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
     // ผลอัตโนมัติไม่ได้มาจากเงื่อนไขที่ผู้ใช้พิมพ์ — ข้อความถัดไปเริ่มนับใหม่ ไม่ต่อจากหัวข้อก่อนหน้า
     this.chatContext = null;
     this.chatLoading = true;
-    this.recommendService.getAuto().subscribe({
+    this.recommendService.getAuto(this.chatId).subscribe({
       next: res => this.handleAiResponse(res),
       error: err => this.handleAiError(err)
     });

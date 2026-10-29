@@ -34,6 +34,8 @@ public interface UserActivityRepository extends JpaRepository<UserActivity, Long
             """, nativeQuery = true)
     List<LocalDate> findActiveDates(@Param("userId") Long userId, @Param("from") Instant from, @Param("to") Instant to);
 
+    Optional<UserActivity> findByIdAndUserId(Long id, Long userId);
+
     @Modifying
     @Query("DELETE FROM UserActivity a WHERE a.id = :id AND a.userId = :userId")
     int deleteOwned(@Param("id") Long id, @Param("userId") Long userId);

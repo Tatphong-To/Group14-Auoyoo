@@ -246,11 +246,12 @@ export class HistoryComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * ลิงก์ของแต่ละรายการ: ค้นหา = ค้นคำนั้นอีกครั้งที่เดิม, เข้าชม = หน้าสินค้า (สินค้าถูกลบไปแล้ว = null),
-   * เปรียบเทียบ = เปิดชุดเดิมอีกครั้ง
+   * ลิงก์ของแต่ละรายการ: แชท AI ที่เก็บบทสนทนาไว้ = เปิดอ่านแชทเดิม (อ่านอย่างเดียว),
+   * ค้นหาอื่น ๆ = ค้นคำนั้นอีกครั้งที่เดิม, เข้าชม = หน้าสินค้า (สินค้าถูกลบไปแล้ว = null), เปรียบเทียบ = เปิดชุดเดิมอีกครั้ง
    */
   itemLink(item: HistoryItem): { path: string[]; query: Record<string, string> | null } | null {
     if (item.type === 'VIEW') return item.productId ? { path: ['/products', String(item.productId)], query: null } : null;
+    if (item.chatId) return { path: ['/history/chat', String(item.chatId)], query: null };
     if (item.source === 'COMPARE') {
       return item.compareIds?.length ? { path: ['/recommendations'], query: { ids: item.compareIds.join(',') } } : null;
     }
@@ -258,11 +259,15 @@ export class HistoryComponent implements OnInit, OnDestroy {
   }
 
   itemAction(item: HistoryItem): string {
+    if (item.chatId) return 'เปิดอ่านแชท AI: ';
     return item.type === 'VIEW' ? 'ไปหน้าสินค้า: ' : item.source === 'COMPARE' ? 'เปิดการเปรียบเทียบอีกครั้ง: ' : 'ค้นหาอีกครั้ง: ';
   }
 
   itemText(item: HistoryItem): string {
-    return item.type === 'VIEW' ? `เข้าชม ${item.title}` : item.title;
+    if (item.type === 'VIEW') return `เข้าชม ${item.title}`;
+    // แชทเดียวกันรวมเป็นรายการเดียว: คำถามแรก + จำนวนคำถามที่เหลือ
+    const more = (item.questionCount ?? 1) - 1;
+    return more > 0 ? `${item.title} (+${more} คำถาม)` : item.title;
   }
 
   trackById(_: number, item: HistoryItem): number {

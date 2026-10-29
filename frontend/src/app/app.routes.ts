@@ -7,6 +7,7 @@ import { CategoryPageComponent } from './pages/category/category-page/category-p
 import { ProductDetailComponent } from './pages/product-detail/product-detail.component';
 import { ProfileComponent } from './pages/profile/profile.component';
 import { HistoryComponent } from './pages/history/history.component';
+import { HistoryChatComponent } from './pages/history/history-chat.component';
 import { authGuard } from './guards/auth.guard';
 import { PageSeo } from './services/seo/seo.service';
 import { CATEGORY_INDEX_SEO, HOME_SEO } from './services/seo/page-seo';
@@ -34,6 +35,11 @@ export const routes: Routes = [
   {
     path: 'history', component: HistoryComponent, canActivate: [authGuard],
     data: { seo: { title: 'ประวัติการใช้งาน | AuoYoo', description: 'ประวัติการใช้งาน AuoYoo ของคุณ', noindex: true } satisfies PageSeo }
+  },
+  // แชท AI ที่บันทึกไว้ — อ่านอย่างเดียว
+  {
+    path: 'history/chat/:id', component: HistoryChatComponent, canActivate: [authGuard],
+    data: { seo: { title: 'แชท AI ที่บันทึกไว้ | AuoYoo', description: 'บทสนทนากับ AI แนะนำสินค้าของคุณ', noindex: true } satisfies PageSeo }
   },
   // /login, /register: deep link เข้าตรง ๆ -> เปิด auth-modal-host ที่หน้าแรกแทน (ดู AuthRedirectComponent)
   { path: 'login', component: AuthRedirectComponent, data: { authView: 'login' } },

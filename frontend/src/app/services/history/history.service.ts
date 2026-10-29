@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../authen/auth.service';
+import { Product } from '../../models/product';
 
 export type HistoryType = 'SEARCH' | 'VIEW';
 export type HistoryFilter = 'all' | 'search' | 'view';
@@ -24,6 +25,25 @@ export interface HistoryItem {
   compareIds?: number[] | null;
   /** ชื่อสินค้าที่เปรียบเทียบ คั่นด้วย " / " (source COMPARE) */
   detail?: string | null;
+  /** แชท AI ที่เก็บบทสนทนาไว้ (เปิดอ่านได้อย่างเดียว) — null = ไม่มีบทสนทนา (ค้นใหม่แทน) */
+  chatId?: number | null;
+  /** จำนวนคำถามของแชทนี้ในวันนั้น (title = คำถามแรก) */
+  questionCount?: number | null;
+}
+
+/** ข้อความ 1 รายการของแชทที่บันทึกไว้ — products = สินค้า ณ ตอนที่ AI ตอบ */
+export interface SavedChatMessage {
+  role: 'user' | 'bot';
+  text: string | null;
+  products: Product[];
+  createdAt: string;
+}
+
+export interface SavedChat {
+  id: number;
+  startedAt: string;
+  updatedAt: string;
+  messages: SavedChatMessage[];
 }
 
 export interface HistoryDay {
@@ -70,6 +90,11 @@ export class HistoryService {
   /** วันที่ (yyyy-MM-dd) ในเดือนนั้นที่มีประวัติ — month = "yyyy-MM" */
   getActiveDays(month: string): Observable<string[]> {
     return this.http.get<string[]>(`${this.baseUrl}/days`, { params: { month } });
+  }
+
+  /** บทสนทนากับ AI ที่บันทึกไว้ (อ่านอย่างเดียว) — แชทของคนอื่น/ถูกลบแล้ว = 404 */
+  getChat(id: number): Observable<SavedChat> {
+    return this.http.get<SavedChat>(`${this.baseUrl}/chats/${id}`);
   }
 
   delete(id: number): Observable<void> {

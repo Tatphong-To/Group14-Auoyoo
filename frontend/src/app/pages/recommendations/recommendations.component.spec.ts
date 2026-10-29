@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 
-import { RecommendationsComponent } from './recommendations.component';
+import { RecommendationsComponent, newChatId } from './recommendations.component';
 import { AuthModalService } from '../../services/auth-modal/auth-modal.service';
 
 describe('RecommendationsComponent', () => {
@@ -93,7 +93,7 @@ describe('RecommendationsComponent', () => {
   it('sends no context on the first message of a chat', () => {
     const req = ask('ช่วยแนะนำหูฟังที่น่าใช้หน่อย');
 
-    expect(req.request.body).toEqual({ message: 'ช่วยแนะนำหูฟังที่น่าใช้หน่อย', context: null });
+    expect(req.request.body).toEqual({ message: 'ช่วยแนะนำหูฟังที่น่าใช้หน่อย', context: null, chatId: jasmine.any(String) });
   });
 
   it('sends the previous criteria as context on the follow-up message', () => {
@@ -101,7 +101,7 @@ describe('RecommendationsComponent', () => {
 
     const followUp = ask('ของบไม่เกิน 2000 สเปคดีๆ');
 
-    expect(followUp.request.body).toEqual({ message: 'ของบไม่เกิน 2000 สเปคดีๆ', context: headphoneCriteria });
+    expect(followUp.request.body).toEqual({ message: 'ของบไม่เกิน 2000 สเปคดีๆ', context: headphoneCriteria, chatId: jasmine.any(String) });
   });
 
   it('keeps the previous context when the backend asks back instead of searching', () => {
@@ -176,6 +176,44 @@ describe('RecommendationsComponent', () => {
     httpMock.expectOne(req => req.url.endsWith('/recommend/auto')).flush(answered(null));
 
     expect(ask('งบไม่เกิน 2000').request.body.context).toBeNull();
+  });
+
+  // ---- รหัสแชท: backend ใช้เก็บบทสนทนาไว้อ่านย้อนหลังที่หน้าประวัติ ----
+
+  it('sends the same chat id for every message of one chat, and a new one after "new chat"', () => {
+    const first = ask('แนะนำหูฟังหน่อย');
+    const chatId = first.request.body.chatId as string;
+    expect(chatId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    first.flush(answered(headphoneCriteria));
+
+    const second = ask('งบไม่เกิน 2000');
+    expect(second.request.body.chatId).toBe(chatId);
+    second.flush(answered(headphoneCriteria));
+
+    component.newChat();
+    expect(ask('แนะนำเมาส์').request.body.chatId).not.toBe(chatId);
+  });
+
+  it('auto recommend sends the chat id of the current chat', () => {
+    const httpMock = TestBed.inject(HttpTestingController);
+    const first = ask('แนะนำหูฟังหน่อย');
+    const chatId = first.request.body.chatId;
+    first.flush(answered(headphoneCriteria));
+
+    component.autoRecommend();
+    const auto = httpMock.expectOne(req => req.url.endsWith('/recommend/auto'));
+
+    expect(auto.request.params.get('chatId')).toBe(chatId);
+  });
+
+  it('newChatId falls back to a valid UUID when crypto.randomUUID is unavailable', () => {
+    // randomUUID อยู่ที่ Crypto.prototype — บังด้วย property ของ object ชั่วคราว แล้วลบออก
+    Object.defineProperty(globalThis.crypto, 'randomUUID', { value: undefined, configurable: true });
+    try {
+      expect(newChatId()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    } finally {
+      delete (globalThis.crypto as { randomUUID?: unknown }).randomUUID;
+    }
   });
 
   it('shows a polite message on 503 without a body and stops loading', () => {

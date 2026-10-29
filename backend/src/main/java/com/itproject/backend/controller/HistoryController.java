@@ -46,6 +46,12 @@ public class HistoryController {
         return activityService.activeDays(month);
     }
 
+    /** บทสนทนากับ AI ที่บันทึกไว้ (อ่านอย่างเดียว) — แชทของคนอื่นตอบ 404 */
+    @GetMapping("/chats/{id}")
+    public HistoryDtos.Chat chat(@PathVariable Long id) {
+        return activityService.chat(id);
+    }
+
     @PostMapping("/searches")
     public ResponseEntity<Void> recordSearch(@Valid @RequestBody HistoryDtos.RecordSearch request) {
         activityService.recordCategorySearch(request.query());

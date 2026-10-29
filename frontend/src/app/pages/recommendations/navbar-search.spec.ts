@@ -95,7 +95,7 @@ describe('Navbar search -> AI chat', () => {
     expect(chat()).toBeDefined();
     expect(chat()!.mode).toBe('empty');
     expect(userTexts()).toEqual(['โน้ตบุ๊กเล่นเกม งบไม่เกิน 30,000']);
-    expect(recommend.query).toHaveBeenCalledOnceWith('โน้ตบุ๊กเล่นเกม งบไม่เกิน 30,000', null);
+    expect(recommend.query).toHaveBeenCalledOnceWith('โน้ตบุ๊กเล่นเกม งบไม่เกิน 30,000', null, jasmine.any(String));
     expect(chat()!.chatLoading).toBeTrue();
     expect(navbarInput().value).toBe('');
     expect(fixture.nativeElement.textContent).toContain('ค้นหาอุปกรณ์ที่ตรงใจมากที่สุด');
@@ -144,7 +144,7 @@ describe('Navbar search -> AI chat', () => {
 
     expect(chat()).toBe(before);
     expect(userTexts()).toEqual(['โน้ตบุ๊ก', 'งบไม่เกิน 20000']);
-    expect(recommend.query.calls.mostRecent().args).toEqual(['งบไม่เกิน 20000', ANSWER.criteria!]);
+    expect(recommend.query.calls.mostRecent().args).toEqual(['งบไม่เกิน 20000', ANSWER.criteria!, jasmine.any(String)]);
   });
 
   it('ค้นคำเดิมซ้ำจาก navbar ก็ถามใหม่ได้ (URL ไม่มี ?q= ค้างแล้ว)', async () => {
@@ -177,7 +177,7 @@ describe('Navbar search -> AI chat', () => {
     await router.navigateByUrl(`/recommendations?q=${encodeURIComponent('ลำโพงบลูทูธ')}`);
     await settle();
     expect(userTexts()).toEqual(['ลำโพงบลูทูธ']);
-    expect(recommend.query).toHaveBeenCalledOnceWith('ลำโพงบลูทูธ', null);
+    expect(recommend.query).toHaveBeenCalledOnceWith('ลำโพงบลูทูธ', null, jasmine.any(String));
     expect(router.url).toBe('/recommendations');
     expect(fixture.nativeElement.textContent).not.toContain('ผลการค้นหา:');
   });

@@ -20,11 +20,23 @@ public final class HistoryDtos {
      * @param time  เวลาไทย "HH:mm"
      */
     /**
-     * @param compareIds รหัสสินค้าที่เปรียบเทียบ (source COMPARE) — ลิงก์กลับไปหน้าเปรียบเทียบ; รายการอื่นเป็น null
-     * @param detail     ชื่อสินค้าที่เปรียบเทียบ คั่นด้วย " / " (source COMPARE); รายการอื่นเป็น null
+     * @param compareIds    รหัสสินค้าที่เปรียบเทียบ (source COMPARE) — ลิงก์กลับไปหน้าเปรียบเทียบ; รายการอื่นเป็น null
+     * @param detail        ชื่อสินค้าที่เปรียบเทียบ คั่นด้วย " / " (source COMPARE); รายการอื่นเป็น null
+     * @param chatId        แชท AI ที่เก็บบทสนทนาไว้ (เปิดอ่านได้) — คำถามในแชทเดียวกันวันเดียวกันรวมเป็นรายการนี้รายการเดียว;
+     *                      null = ไม่มีบทสนทนา (ไม่ได้มาจากแชท / บันทึกก่อนมีฟีเจอร์นี้)
+     * @param questionCount จำนวนคำถามของแชทนี้ในวันนั้น (title = คำถามแรก); รายการที่ไม่ใช่แชทเป็น null
      */
     public record Item(Long id, String type, String source, String title, Integer productId, String category,
-                       String time, Instant createdAt, List<Integer> compareIds, String detail) {
+                       String time, Instant createdAt, List<Integer> compareIds, String detail,
+                       Long chatId, Integer questionCount) {
+    }
+
+    /** ข้อความ 1 รายการของแชทที่อ่านย้อนหลัง — role = "user" | "bot"; products = สินค้า ณ ตอนตอบ (ไม่มี = รายการว่าง) */
+    public record ChatMessage(String role, String text, List<ProductResponse> products, Instant createdAt) {
+    }
+
+    /** แชท AI ที่บันทึกไว้ (อ่านอย่างเดียว) */
+    public record Chat(Long id, Instant startedAt, Instant updatedAt, List<ChatMessage> messages) {
     }
 
     public record Day(LocalDate date, List<Item> items) {

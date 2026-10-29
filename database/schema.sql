@@ -85,6 +85,27 @@ CREATE TABLE IF NOT EXISTS refresh_token (
 CREATE INDEX IF NOT EXISTS idx_refresh_token_user_id ON refresh_token(user_id);
 
 -- ตารางหมวดหมู่แบบลำดับชั้น (root groups + leaf categories) ไม่แก้ตาราง products เดิม
+-- บทสนทนากับ AI แนะนำสินค้า (อ่านย้อนหลังจากหน้า /history) — รายละเอียดดู migrations/016_ai_chat_history.sql
+CREATE TABLE IF NOT EXISTS ai_chat (
+    id          BIGSERIAL PRIMARY KEY,
+    user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    client_key  VARCHAR(64) NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_ai_chat_user_key UNIQUE (user_id, client_key)
+);
+
+CREATE TABLE IF NOT EXISTS ai_chat_message (
+    id          BIGSERIAL PRIMARY KEY,
+    chat_id     BIGINT NOT NULL REFERENCES ai_chat(id) ON DELETE CASCADE,
+    role        VARCHAR(10) NOT NULL CHECK (role IN ('USER', 'BOT')),
+    text        TEXT,
+    products    TEXT,                          -- สินค้าที่แนะนำ ณ ตอนนั้น (JSON)
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_ai_chat_message_chat ON ai_chat_message(chat_id, id);
+
 -- ประวัติการค้นหา/เข้าชม (หน้า /history) — รายละเอียดดู migrations/010_user_activity.sql
 CREATE TABLE IF NOT EXISTS user_activity (
     id            BIGSERIAL PRIMARY KEY,
@@ -99,10 +120,12 @@ CREATE TABLE IF NOT EXISTS user_activity (
     budget_min    NUMERIC(12, 2),
     budget_max    NUMERIC(12, 2),
     compare_ids   VARCHAR(100),                -- รหัสสินค้าที่เปรียบเทียบ "12,5,40" (source COMPARE — migration 013)
+    chat_id       BIGINT REFERENCES ai_chat(id) ON DELETE CASCADE,  -- แชท AI ที่มาของการค้นหา (migration 016)
     created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_user_activity_user_created ON user_activity(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_user_activity_chat ON user_activity(chat_id);
 
 CREATE TABLE IF NOT EXISTS category_group (
     id            BIGSERIAL PRIMARY KEY,

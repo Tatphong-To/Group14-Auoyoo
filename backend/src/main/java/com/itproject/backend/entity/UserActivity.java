@@ -67,6 +67,10 @@ public class UserActivity {
     @Column(name = "compare_ids", length = 100)
     private String compareIds;
 
+    /** แชท AI ที่มาของการค้นหานี้ (source AI ที่ล็อกอินแล้วเท่านั้น — migration 016); null = ไม่มีบทสนทนาเก็บไว้ */
+    @Column(name = "chat_id")
+    private Long chatId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 

@@ -109,7 +109,7 @@
 
 <ng-template #row let-item>
   <span class="item-text">{{ itemText(item) }}</span>
-  <span class="badge" [class.badge-view]="item.type === 'VIEW'">{{ item.type === 'VIEW' ? 'เข้าชม' : item.source === 'COMPARE' ? 'เปรียบเทียบ' : 'ค้นหา' }}</span>
+  <span class="badge" [class.badge-view]="item.type === 'VIEW'">{{ item.type === 'VIEW' ? 'เข้าชม' : item.source === 'COMPARE' ? 'เปรียบเทียบ' : item.chatId ? 'แชท AI' : 'ค้นหา' }}</span>
   <span class="item-time">{{ item.time }} น.</span>
 </ng-template>
 

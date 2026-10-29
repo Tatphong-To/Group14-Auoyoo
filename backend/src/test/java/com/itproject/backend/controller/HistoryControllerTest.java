@@ -4,6 +4,7 @@ import com.itproject.backend.entity.Product;
 import com.itproject.backend.entity.User;
 import com.itproject.backend.entity.UserActivity;
 import com.itproject.backend.llm.OllamaClient;
+import com.itproject.backend.repository.AiChatRepository;
 import com.itproject.backend.repository.ProductRepository;
 import com.itproject.backend.repository.UserActivityRepository;
 import com.itproject.backend.repository.UserRepository;
@@ -55,6 +56,7 @@ class HistoryControllerTest {
     @Autowired private WebApplicationContext context;
     @Autowired private UserRepository userRepository;
     @Autowired private UserActivityRepository activityRepository;
+    @Autowired private AiChatRepository chatRepository;
     @Autowired private ProductRepository productRepository;
     @Autowired private UserActivityService activityService;
     @Autowired private PasswordEncoder passwordEncoder;
@@ -314,6 +316,71 @@ class HistoryControllerTest {
         authed(delete("/api/history"), aliceToken, "").andExpect(status().isNoContent());
         authed(get("/api/history").param("date", "2026-08-11"), aliceToken, "")
                 .andExpect(jsonPath("$.items.length()").value(0));
+    }
+
+    // ===================== บทสนทนากับ AI (อ่านอย่างเดียว) =====================
+
+    @Test
+    void aiChat_isStoredWithAnswersAndProducts_shownAsOneItem_andReadableByOwnerOnly() throws Exception {
+        when(ollamaClient.generate(anyString(), anyString())).thenReturn("คำอธิบายจาก AI");
+        String chatKey = UUID.randomUUID().toString();
+        authed(post("/api/recommend/query"), aliceToken,
+                "{\"message\":\"โน้ตบุ๊ก งบไม่เกิน 30000\",\"chatId\":\"" + chatKey + "\"}").andExpect(status().isOk());
+        authed(post("/api/recommend/query"), aliceToken,
+                "{\"message\":\"ถูกกว่านี้\",\"chatId\":\"" + chatKey + "\"}").andExpect(status().isOk());
+
+        List<UserActivity> rows = rowsOf(alice);
+        assertThat(rows).hasSize(2);
+        Long chatId = rows.get(0).getChatId();
+        assertThat(chatId).isNotNull();
+        assertThat(rows).allSatisfy(r -> assertThat(r.getChatId()).isEqualTo(chatId));
+
+        authed(get("/api/history").param("date", today().toString()), aliceToken, "")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].title").value("โน้ตบุ๊ก งบไม่เกิน 30000"))
+                .andExpect(jsonPath("$.items[0].chatId").value(chatId))
+                .andExpect(jsonPath("$.items[0].questionCount").value(2));
+
+        authed(get("/api/history/chats/" + chatId), aliceToken, "")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.messages.length()").value(4))
+                .andExpect(jsonPath("$.messages[0].role").value("user"))
+                .andExpect(jsonPath("$.messages[0].text").value("โน้ตบุ๊ก งบไม่เกิน 30000"))
+                .andExpect(jsonPath("$.messages[1].role").value("bot"))
+                .andExpect(jsonPath("$.messages[2].text").value("ถูกกว่านี้"));
+
+        User bob = newUser("hist");
+        String bobToken = login(bob);
+        authed(get("/api/history/chats/" + chatId), bobToken, "").andExpect(status().isNotFound());
+        mvc.perform(get("/api/history/chats/" + chatId)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void aiChat_guestIsNotStored() throws Exception {
+        String chatKey = UUID.randomUUID().toString();
+        when(ollamaClient.generate(anyString(), anyString())).thenReturn("คำอธิบายจาก AI");
+        mvc.perform(post("/api/recommend/query").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"เมาส์\",\"chatId\":\"" + chatKey + "\"}"))
+                .andExpect(status().isOk());
+        assertThat(chatRepository.findAll()).noneMatch(c -> chatKey.equals(c.getClientKey()));
+    }
+
+    @Test
+    void deletingAChatItem_removesTheChatAndAllItsQuestions() throws Exception {
+        when(ollamaClient.generate(anyString(), anyString())).thenReturn("คำอธิบายจาก AI");
+        String chatKey = UUID.randomUUID().toString();
+        for (String m : List.of("หูฟัง", "งบไม่เกิน 2000")) {
+            authed(post("/api/recommend/query"), aliceToken, "{\"message\":\"" + m + "\",\"chatId\":\"" + chatKey + "\"}")
+                    .andExpect(status().isOk());
+        }
+        List<UserActivity> rows = rowsOf(alice);
+        Long chatId = rows.get(0).getChatId();
+
+        authed(delete("/api/history/" + rows.get(0).getId()), aliceToken, "").andExpect(status().isNoContent());
+
+        assertThat(rowsOf(alice)).isEmpty();
+        authed(get("/api/history/chats/" + chatId), aliceToken, "").andExpect(status().isNotFound());
     }
 
     // ===================== ช่วย =====================

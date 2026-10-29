@@ -53,18 +53,25 @@ public class RecommendationController {
             throw new InvalidRecommendationRequestException("ข้อความยาวเกินไป พิมพ์ได้ไม่เกิน " + maxMessageLength + " ตัวอักษร");
         }
         RecommendationResponse response = recommendationService.query(message, request.getContext());
-        // ประวัติการค้นหา (หน้า /history) — เฉพาะผู้ที่ล็อกอิน ไม่งั้นข้ามเงียบ ๆ; บันทึกพลาดไม่กระทบคำตอบ
+        // ประวัติการค้นหา + บทสนทนา (หน้า /history) — เฉพาะผู้ที่ล็อกอิน ไม่งั้นข้ามเงียบ ๆ; บันทึกพลาดไม่กระทบคำตอบ
         try {
-            activityService.recordAiSearch(message, response);
+            activityService.recordAiSearch(message, response, request.getChatId());
         } catch (RuntimeException e) {
             log.warn("record search history failed: {}", e.toString());
         }
         return response;
     }
 
+    /** chatId = รหัสแชทของหน้าเว็บ (ไม่บังคับ) — ผู้ที่ล็อกอินจะถูกเก็บไว้ในบทสนทนาของแชทนั้น */
     @GetMapping("/auto")
-    public RecommendationResponse auto() {
-        return recommendationService.auto();
+    public RecommendationResponse auto(@RequestParam(required = false) String chatId) {
+        RecommendationResponse response = recommendationService.auto();
+        try {
+            activityService.recordAutoRecommend(response, chatId);
+        } catch (RuntimeException e) {
+            log.warn("record auto recommend history failed: {}", e.toString());
+        }
+        return response;
     }
 
     @GetMapping("/compare-explain")

@@ -40,9 +40,12 @@ export class RecommendService {
 
   constructor(private http: HttpClient) {}
 
-  /** โหมด 1 — ผู้ใช้พิมพ์ความต้องการเอง; context = criteria จากคำตอบก่อนหน้าในแชทเดียวกัน (ข้อความแรก = null) */
-  query(message: string, context: RecommendationCriteria | null = null): Observable<RecommendationResponse> {
-    return this.http.post<RecommendationResponse>(`${this.baseUrl}/query`, { message, context })
+  /**
+   * โหมด 1 — ผู้ใช้พิมพ์ความต้องการเอง; context = criteria จากคำตอบก่อนหน้าในแชทเดียวกัน (ข้อความแรก = null)
+   * chatId = รหัสแชทนี้ — ผู้ที่ล็อกอินถูกเก็บบทสนทนาไว้อ่านย้อนหลังที่หน้าประวัติ
+   */
+  query(message: string, context: RecommendationCriteria | null = null, chatId: string | null = null): Observable<RecommendationResponse> {
+    return this.http.post<RecommendationResponse>(`${this.baseUrl}/query`, { message, context, chatId })
       .pipe(timeout(AI_REQUEST_TIMEOUT_MS));
   }
 
@@ -59,8 +62,9 @@ export class RecommendService {
   }
 
   /** โหมด 2 — แนะนำอัตโนมัติ ไม่ต้องพิมพ์ */
-  getAuto(): Observable<RecommendationResponse> {
-    return this.http.get<RecommendationResponse>(`${this.baseUrl}/auto`)
+  getAuto(chatId: string | null = null): Observable<RecommendationResponse> {
+    const options = chatId ? { params: { chatId } } : {};
+    return this.http.get<RecommendationResponse>(`${this.baseUrl}/auto`, options)
       .pipe(timeout(AI_REQUEST_TIMEOUT_MS));
   }
 }

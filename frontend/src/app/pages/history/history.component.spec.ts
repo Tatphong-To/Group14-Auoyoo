@@ -161,6 +161,24 @@ describe('HistoryComponent', () => {
     expect(links[3]).toBeNull(); // สินค้าถูกลบไปแล้ว กดไม่ได้
   });
 
+  it('แชท AI ที่เก็บบทสนทนาไว้: ป้าย "แชท AI" + จำนวนคำถาม กดแล้วเปิดอ่านแชทเดิม (/history/chat/:id) ไม่ค้นใหม่', async () => {
+    api.getDay.and.returnValue(of({ date: '2026-08-11', items: [{
+      id: 8, type: 'SEARCH', source: 'AI', title: 'โน้ตบุ๊ค ram เกิน 16', productId: null, category: 'Notebook', time: '18:00',
+      createdAt: '', chatId: 42, questionCount: 3
+    }, {
+      id: 10, type: 'SEARCH', source: 'AI', title: 'เมาส์', productId: null, category: 'Mouse', time: '18:30',
+      createdAt: '', chatId: 43, questionCount: 1
+    }] }));
+    await open('/history?date=2026-08-11');
+    const [chat, single] = rows();
+    expect(chat.querySelector('.badge')?.textContent?.trim()).toBe('แชท AI');
+    expect(chat.querySelector('.item-text')?.textContent).toBe('โน้ตบุ๊ค ram เกิน 16 (+2 คำถาม)');
+    const link = chat.querySelector('a.item-main')!;
+    expect(link.getAttribute('href')).toBe('/history/chat/42');
+    expect(link.getAttribute('aria-label')).toContain('เปิดอ่านแชท AI: โน้ตบุ๊ค ram เกิน 16');
+    expect(single.querySelector('.item-text')?.textContent).toBe('เมาส์');
+  });
+
   it('การเปรียบเทียบ: ป้าย "เปรียบเทียบ" กดแล้วเปิดชุดเดิม (/recommendations?ids=) และมีชื่อสินค้าใน tooltip', async () => {
     api.getDay.and.returnValue(of({ date: '2026-08-11', items: [{
       id: 9, type: 'SEARCH', source: 'COMPARE', title: 'เปรียบเทียบ 3 รายการ', productId: null, category: null, time: '20:00',
