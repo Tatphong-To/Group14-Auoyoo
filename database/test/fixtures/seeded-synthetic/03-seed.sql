@@ -1,11 +1,13 @@
 -- fixture seeded-synthetic: ข้อมูลสังเคราะห์ทั้งหมด (ไม่ใช่ข้อมูลจริง ไม่มีข้อมูลส่วนบุคคล) — พิสูจน์เส้นทาง seeded ที่ผ่าน
 -- ค่าเวลาใส่ตรง ๆ ทุกคอลัมน์ (ไม่ใช้ DEFAULT NOW()) เพื่อให้ checksum ตอนสร้าง expected.tsv กับตอน init ตรงกัน
--- จำนวนแถวที่ test ใช้ตรวจแบบอิสระ: category_group 3, category_menu 4, products 5
+-- จำนวนแถวที่ test ใช้ตรวจแบบอิสระ: category_group 4, category_menu 4, products 5
+-- category_group มี Speaker (ชื่อ/key ตาม migrations/001) เพื่อให้ parser รู้จักหมวดลำโพง — ทดสอบการกรองสินค้าที่ถูกยกเว้นผ่านคำถาม (TC-AI-004)
 
 INSERT INTO public.category_group (id, name, icon, parent_id, category_key, sort_order) VALUES
   (1, 'Synthetic root group', NULL, NULL, NULL, 1),
   (2, 'Synthetic mice', 'mouse', 1, 'Mouse', 1),
-  (3, 'Synthetic keyboards', 'keyboard', 1, 'Keyboard', 2);
+  (3, 'Synthetic keyboards', 'keyboard', 1, 'Keyboard', 2),
+  (4, 'ลำโพง', 'speaker', 1, 'Speaker', 3);
 
 INSERT INTO public.category_menu (id, name, icon, slug, parent_id, category_key, sort_order) VALUES
   (1, 'Synthetic root menu', 'grid_view', NULL, NULL, NULL, 1),

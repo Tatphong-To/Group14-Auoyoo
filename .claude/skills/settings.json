@@ -66,5 +66,18 @@
     ],
 
     "defaultMode": "default"
+  },
+
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -c \"[console]::beep(800,300); Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.MessageBox]::Show('งานเสร็จแล้ว','Claude Code')\""
+          }
+        ]
+      }
+    ]
   }
 }

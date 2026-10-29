@@ -119,3 +119,9 @@ scraper/coverage.xml
 # Test DB seed (สร้างใน Phase 2C จาก DB พัฒนา — ข้อมูลสินค้าที่ scrape มา ห้าม commit)
 # =========================
 database/test/seed/
+
+# =========================
+# สคริปต์ทดสอบ AI แนะนำสินค้า: ผลรัน + ไฟล์ rollback (มี product id/หมวดจาก DB) — commit เฉพาะโค้ด
+# =========================
+/scripts/recommend-testing/results/
+/scripts/recommend-testing/rollback/
