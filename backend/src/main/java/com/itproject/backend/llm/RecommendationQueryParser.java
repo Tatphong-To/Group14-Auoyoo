@@ -207,19 +207,32 @@ public class RecommendationQueryParser {
      * @param conflictingBrands   เจอแบรนด์ในร้านมากกว่าหนึ่งแบรนด์ ("asus กับ acer") — brand เป็น null ไม่เลือกแทนผู้ใช้ ต้องถาม
      * @param features            คุณสมบัติที่ผู้ใช้ขอ (ProductFeature — "เกมมิ่ง", "ไร้สาย") ใช้จัดอันดับ ไม่ใช่ตัวกรอง
      * @param hasUnknownWords     ข้อความมีคำที่กฎไม่รู้จัก (ไม่ใช่หมวด/แบรนด์/ราคา/คุณสมบัติ/คำทั่วไป) — ใช้ตัดสินว่าจะถาม AI สำรองไหม
+     * @param specs               เงื่อนไขสเปค ("RAM เกิน 16", "จอ 27 นิ้ว", "rtx 4060") ใช้กรองสินค้าจริงด้วย SpecFilter
      */
     public record ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
                               boolean unsupportedCategory, String unknownBrand,
                               Integer requestedQuantity, PriceTier priceTier, String priceTierTerm,
                               Persona persona, List<String> unsupportedFeatures, boolean relativePrice,
                               List<Persona> conflictingPersonas, List<String> conflictingBrands,
-                              List<ProductFeature> features, boolean hasUnknownWords) {
+                              List<ProductFeature> features, boolean hasUnknownWords, List<SpecQuery.Constraint> specs) {
 
         public ParsedQuery {
             unsupportedFeatures = unsupportedFeatures == null ? List.of() : List.copyOf(unsupportedFeatures);
             conflictingPersonas = conflictingPersonas == null ? List.of() : List.copyOf(conflictingPersonas);
             conflictingBrands = conflictingBrands == null ? List.of() : List.copyOf(conflictingBrands);
             features = features == null ? List.of() : List.copyOf(features);
+            specs = specs == null ? List.of() : List.copyOf(specs);
+        }
+
+        public ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
+                           boolean unsupportedCategory, String unknownBrand,
+                           Integer requestedQuantity, PriceTier priceTier, String priceTierTerm,
+                           Persona persona, List<String> unsupportedFeatures, boolean relativePrice,
+                           List<Persona> conflictingPersonas, List<String> conflictingBrands,
+                           List<ProductFeature> features, boolean hasUnknownWords) {
+            this(category, minPrice, maxPrice, brand, unsupportedCategory, unknownBrand, requestedQuantity, priceTier,
+                    priceTierTerm, persona, unsupportedFeatures, relativePrice, conflictingPersonas, conflictingBrands,
+                    features, hasUnknownWords, List.of());
         }
 
         public ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
@@ -236,7 +249,7 @@ public class RecommendationQueryParser {
         public ParsedQuery withFeatures(List<ProductFeature> newFeatures) {
             return new ParsedQuery(category, minPrice, maxPrice, brand, unsupportedCategory, unknownBrand, requestedQuantity,
                     priceTier, priceTierTerm, persona, unsupportedFeatures, relativePrice, conflictingPersonas,
-                    conflictingBrands, newFeatures, hasUnknownWords);
+                    conflictingBrands, newFeatures, hasUnknownWords, specs);
         }
 
         public ParsedQuery(String category, BigDecimal minPrice, BigDecimal maxPrice, String brand,
@@ -314,10 +327,12 @@ public class RecommendationQueryParser {
         String lower = message.toLowerCase(Locale.ROOT);
 
         Quantity quantity = extractQuantity(lower);
-        PriceRange priceRange = extractPriceRange(expandAmountUnits(quantity.remainingText()));
         String normalized = normalize(lower);
         List<TermMatch> categoryMatches = findCategoryMatches(normalized);
         CategoryResult category = extractCategory(categoryMatches);
+        // สเปคก่อนงบ: ตัดวลีสเปคออก "RAM ไม่เกิน 16" / "จอ 24 นิ้ว" จะได้ไม่กลายเป็นงบ 16 / 24 บาท (ต้องรู้หมวดก่อน เช่น Hz ของเมาส์)
+        SpecQuery.Extracted specs = SpecQuery.extract(quantity.remainingText(), category.categoryKey());
+        PriceRange priceRange = extractPriceRange(expandAmountUnits(specs.remainingText()));
         List<String> catalogBrands = productRepository.findAllDistinctBrands().stream()
                 .filter(BrandDictionary::isRealBrand)
                 .toList();
@@ -349,12 +364,12 @@ public class RecommendationQueryParser {
         List<Persona> conflictingPersonas = personas.size() > 1 ? personas : List.of();
 
         List<ProductFeature> features = extractFeatures(normalized);
-        boolean unknownWords = hasUnknownWords(normalized, categoryMatches, brands);
+        boolean unknownWords = hasUnknownWords(normalized, categoryMatches, brands, specs.matchedPhrases());
 
         return new ParsedQuery(category.categoryKey(), priceRange.min(), priceRange.max(), brand,
                 category.unsupported(), unknownBrand, quantity.value(), tier.tier(), tier.term(),
                 persona, extractUnsupportedFeatures(normalized), relativePrice, conflictingPersonas, conflictingBrands,
-                features, unknownWords);
+                features, unknownWords, specs.constraints());
     }
 
     /** คุณสมบัติที่ผู้ใช้ขอ (เรียงตาม enum) — "หูฟังเกมมิ่ง" ได้ทั้งหมวดหูฟังและคุณสมบัติเกมมิ่ง */
@@ -372,7 +387,8 @@ public class RecommendationQueryParser {
      * ตัดทุกคำที่รู้จักออก (หมวด, แบรนด์, คุณสมบัติ, persona, ระดับราคา, ตัวเลข/หน่วย, คำทั่วไป) แล้วดูว่าเหลืออะไรไหม
      * เหลือ = มีคำที่กฎไม่รู้จัก (เช่น "ฟังเพลงคลาสสิก") — ให้ AI สำรองช่วยเลือกคุณสมบัติจากพจนานุกรม
      */
-    private static boolean hasUnknownWords(String normalizedMessage, List<TermMatch> categoryMatches, List<String> brands) {
+    private static boolean hasUnknownWords(String normalizedMessage, List<TermMatch> categoryMatches, List<String> brands,
+                                           List<String> specPhrases) {
         StringBuilder masked = new StringBuilder(normalizedMessage);
         for (TermMatch m : categoryMatches) {
             for (int i = m.start(); i < m.end() && i < masked.length(); i++) {
@@ -390,6 +406,7 @@ public class RecommendationQueryParser {
         known.addAll(BUDGET_TERMS);
         known.addAll(PREMIUM_TERMS);
         known.addAll(RELATIVE_PRICE_TERMS);
+        known.addAll(specPhrases); // วลีสเปคที่อ่านได้แล้ว ("ram เกิน 16") ไม่ใช่คำที่ไม่รู้จัก
         known.sort(Comparator.comparingInt(String::length).reversed());
         for (String term : known) {
             String t = normalize(term.toLowerCase(Locale.ROOT));

@@ -946,4 +946,60 @@ class RecommendationServiceTest {
         assertThat(res.getCriteria().features()).containsExactly("GAMING");
         assertThat(res.getReason()).contains("เน้นคุณสมบัติ: เกมมิ่ง");
     }
+
+    // ===== ค้นด้วยสเปค (SpecQuery + SpecFilter) =====
+
+    private static RecommendationQueryParser.ParsedQuery specQuery(String category, String message, boolean unknownWords) {
+        return new RecommendationQueryParser.ParsedQuery(category, null, null, null, false, null, null, RecommendationQueryParser.PriceTier.NONE, null,
+                RecommendationQueryParser.Persona.NONE, List.of(), false, List.of(), List.of(), List.of(), unknownWords,
+                com.itproject.backend.llm.SpecQuery.extract(message, category).constraints());
+    }
+
+    private static ProductResponse specNotebook(int id, String spec) {
+        BigDecimal p = new BigDecimal("30000");
+        return new ProductResponse(id, "Notebook", "ASUS", "Notebook " + id, spec, p, p, null, null, null);
+    }
+
+    @Test
+    void query_ramMoreThan16_filtersBySpec_andNeverAsksAiToGuessFeatures() {
+        // เดิม: "ขอดูโน๊ตบุ๊ค RAM เกิน 16" -> AI สำรองเดาเป็น "เกมมิ่ง" และได้รุ่น RAM 8GB ปนมา
+        when(queryParser.parse("ขอดูโน๊ตบุ๊ค ram เกิน 16")).thenReturn(specQuery("Notebook", "ขอดูโน๊ตบุ๊ค ram เกิน 16", true));
+        ProductResponse ram8 = specNotebook(1, "15.6 inch / Intel Core 5 210H / 8GB DDR5 / 512GB SSD / GeForce RTX 3050 6GB / Win 11");
+        ProductResponse ram16 = specNotebook(2, "16.0 inch / Intel Core i5-14450HX / 16GB DDR5 / 512GB SSD / GeForce RTX 5050 8GB / Win 11");
+        ProductResponse ram32 = specNotebook(3, "16.0 inch / Intel Core i7-14650HX / 32GB DDR5 / 1TB SSD / GeForce RTX 5060 8GB / Win 11");
+        when(productService.getRecommendableProducts(eq("Notebook"), isNull(), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(ram8, ram16, ram32)));
+
+        RecommendationResponse res = service.query("ขอดูโน๊ตบุ๊ค ram เกิน 16");
+
+        assertThat(res.isUnderstood()).isTrue();
+        assertThat(res.getProducts()).extracting(ProductResponse::getId).containsExactly(3);
+        assertThat(res.getMessage()).contains("กรองตามสเปค: RAM มากกว่า 16 GB — พบ 1 รุ่นที่ตรง");
+        verifyNoInteractions(featureFallback);
+    }
+
+    @Test
+    void query_specWithNoMatchingProduct_saysSoWithoutCallingLlm() {
+        when(queryParser.parse("โน้ตบุ๊ค ram เกิน 64")).thenReturn(specQuery("Notebook", "โน้ตบุ๊ค ram เกิน 64", false));
+        when(productService.getRecommendableProducts(eq("Notebook"), isNull(), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(specNotebook(1, "15.6 inch / Intel Core i5 / 16GB DDR5 / 512GB SSD / Win 11"))));
+
+        RecommendationResponse res = service.query("โน้ตบุ๊ค ram เกิน 64");
+
+        assertThat(res.getProducts()).isEmpty();
+        assertThat(res.getMessage()).contains("พบ 0 รุ่นที่ตรง");
+        verify(narrationService, never()).explainRecommendation(any());
+    }
+
+    @Test
+    void query_specThatThisCategoryCannotRead_isReported_notUsedToFilter() {
+        when(queryParser.parse("โน้ตบุ๊ค dpi 16000")).thenReturn(specQuery("Notebook", "โน้ตบุ๊ค dpi 16000", false));
+        when(productService.getRecommendableProducts(eq("Notebook"), isNull(), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(specNotebook(1, "15.6 inch / Intel Core i5 / 16GB DDR5 / 512GB SSD / Win 11"))));
+
+        RecommendationResponse res = service.query("โน้ตบุ๊ค dpi 16000");
+
+        assertThat(res.getProducts()).extracting(ProductResponse::getId).containsExactly(1);
+        assertThat(res.getMessage()).contains("ยังกรองตาม \"DPI\" ในหมวดนี้ไม่ได้");
+    }
 }

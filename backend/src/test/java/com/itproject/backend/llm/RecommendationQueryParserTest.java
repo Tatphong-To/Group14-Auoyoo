@@ -857,4 +857,40 @@ class RecommendationQueryParserTest {
         assertThat(result.relativePrice()).isFalse();
         assertThat(result.priceTier()).isEqualTo(PriceTier.BUDGET);
     }
+
+    // ===== สเปค (SpecQuery) =====
+
+    @Test
+    void ramMoreThan16_isASpec_notAPrice() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("ขอดูโน๊ตบุ๊ค RAM เกิน 16");
+
+        assertThat(result.category()).isEqualTo("Notebook");
+        assertThat(result.specs()).extracting(SpecQuery.Constraint::key, SpecQuery.Constraint::op, SpecQuery.Constraint::number)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("ram", SpecQuery.Op.GT, 16.0));
+        assertThat(result.minPrice()).isNull();
+        assertThat(result.maxPrice()).isNull();
+    }
+
+    @Test
+    void specWithAtMost_doesNotBecomeBudget_butRealBudgetStillWorks() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("โน้ตบุ๊ค ram ไม่เกิน 16 งบ 30000");
+
+        assertThat(result.specs()).extracting(SpecQuery.Constraint::key).containsExactly("ram");
+        assertThat(result.maxPrice()).isEqualByComparingTo("30000");
+    }
+
+    @Test
+    void monitorSpecs_withoutBudget() {
+        RecommendationQueryParser.ParsedQuery result = parser.parse("จอ 27 นิ้ว 144hz");
+
+        assertThat(result.category()).isEqualTo("Monitor");
+        assertThat(result.specs()).extracting(SpecQuery.Constraint::key).containsExactlyInAnyOrder("screenInch", "refresh");
+        assertThat(result.maxPrice()).isNull();
+        assertThat(result.minPrice()).isNull();
+    }
+
+    @Test
+    void specPhrases_areNotUnknownWords() {
+        assertThat(parser.parse("โน้ตบุ๊ค ram 16gb ssd 512gb").hasUnknownWords()).isFalse();
+    }
 }

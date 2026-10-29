@@ -23,7 +23,6 @@ import com.itproject.backend.repository.ProductRepository;
 import com.itproject.backend.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
@@ -127,7 +126,7 @@ public class RecommendationService {
         // (ค้นต่อจาก context เดิม หรือถามประเภทสินค้าข้างล่างถ้าไม่มี context) แต่ "สวัสดี" ไม่นับ
         // ไม่งั้นทุกข้อความที่ไม่เข้าใจจะได้ผลค้นชุดเดิมซ้ำแทนที่จะบอกว่าไม่เข้าใจ
         if (!parsed.isUnderstood() && parsed.unsupportedFeatures().isEmpty() && parsed.persona() == Persona.NONE
-                && parsed.features().isEmpty()) {
+                && parsed.features().isEmpty() && parsed.specs().isEmpty()) {
             return new RecommendationResponse(false, null,
                     "ไม่เข้าใจคำขอ กรุณาระบุประเภทสินค้า", null, List.of());
         }
@@ -140,8 +139,9 @@ public class RecommendationService {
         }
 
         // กฎหาคุณสมบัติไม่เจอเลย แต่มีคำที่กฎไม่รู้จัก -> ให้ AI เลือกจากพจนานุกรม (ล้ม/นอกรายการ = ไม่มีคุณสมบัติ แชทไม่พัง)
+        // มีเงื่อนไขสเปคแล้วไม่ถาม AI — เดิม "โน้ตบุ๊ค RAM เกิน 16" ถูก AI เดาเป็น "เกมมิ่ง"
         boolean aiInferred = false;
-        if (parsed.features().isEmpty() && parsed.hasUnknownWords()) {
+        if (parsed.features().isEmpty() && parsed.hasUnknownWords() && parsed.specs().isEmpty()) {
             List<ProductFeature> inferred = featureFallback.infer(message);
             if (!inferred.isEmpty()) {
                 parsed = parsed.withFeatures(inferred);
@@ -160,23 +160,30 @@ public class RecommendationService {
         List<ProductResponse> candidates;
         FeatureRanker.Result ranking = null;
         Map<Integer, List<ProductFeature>> matchedById = new LinkedHashMap<>();
+        // มีเงื่อนไขสเปค -> ดึงทุกชิ้นที่ผ่านตัวกรองหมวด/แบรนด์/งบ แล้วกรองด้วยค่าสเปคจริงก่อนจัดลำดับ
+        SpecFilter.Outcome specOutcome = parsed.specs().isEmpty() ? null
+                : SpecFilter.apply(productService.getRecommendableProducts(
+                        parsed.category(), brandFilter, parsed.minPrice(), parsed.maxPrice(),
+                        PageRequest.of(0, RANK_POOL_SIZE, sortFor(parsed.priceTier()))).getContent(), parsed.specs());
         if (scored) {
             // ดึงทุกชิ้นที่ผ่านตัวกรองมาให้คะแนนจากชื่อ + สเปก (ไม่ใช่แค่ 5 ชิ้นแรกตาม id)
-            Page<ProductResponse> page = productService.getRecommendableProducts(
-                    parsed.category(), brandFilter, parsed.minPrice(), parsed.maxPrice(),
-                    PageRequest.of(0, RANK_POOL_SIZE, sortFor(parsed.priceTier())));
-            ranking = FeatureRanker.rank(page.getContent(), features, budgetForBonus, persona);
+            List<ProductResponse> pool = specOutcome != null ? specOutcome.matched()
+                    : productService.getRecommendableProducts(
+                            parsed.category(), brandFilter, parsed.minPrice(), parsed.maxPrice(),
+                            PageRequest.of(0, RANK_POOL_SIZE, sortFor(parsed.priceTier()))).getContent();
+            ranking = FeatureRanker.rank(pool, features, budgetForBonus, persona);
             List<FeatureRanker.Ranked> top = ranking.ranked().stream().limit(limit).toList();
             top.forEach(r -> matchedById.put(r.product().getId(), r.matched()));
             candidates = keepMatchingCriteria(top.stream().map(FeatureRanker.Ranked::product).toList(), parsed);
         } else {
             // มีอาชีพ -> ดึงสินค้าตามเงื่อนไขเดิมมาเยอะ ๆ แล้วจัดลำดับตามสเปก ไม่งั้นแค่สลับลำดับกันใน 5 ชิ้นแรก
-            Page<ProductResponse> page = productService.getRecommendableProducts(
-                    parsed.category(), brandFilter, parsed.minPrice(), parsed.maxPrice(),
-                    PageRequest.of(0, persona == Persona.NONE ? limit : PERSONA_POOL_SIZE, sortFor(parsed.priceTier())));
+            List<ProductResponse> pool = specOutcome != null ? specOutcome.matched()
+                    : productService.getRecommendableProducts(
+                            parsed.category(), brandFilter, parsed.minPrice(), parsed.maxPrice(),
+                            PageRequest.of(0, persona == Persona.NONE ? limit : PERSONA_POOL_SIZE, sortFor(parsed.priceTier()))).getContent();
             candidates = keepMatchingCriteria(persona == Persona.NONE
-                    ? page.getContent()
-                    : rankForPersona(page.getContent(), persona).stream().limit(limit).toList(), parsed);
+                    ? pool.stream().limit(limit).toList()
+                    : rankForPersona(pool, persona).stream().limit(limit).toList(), parsed);
         }
 
         String reason = buildQueryReason(parsed, persona, features);
@@ -212,6 +219,9 @@ public class RecommendationService {
         if (!parsed.unsupportedFeatures().isEmpty()) {
             notices.add("ยังกรองตาม" + parsed.unsupportedFeatures().stream().map(f -> " \"" + f + "\"")
                     .collect(Collectors.joining(",")) + " ไม่ได้ จึงแสดงสินค้าตามหมวด/งบที่ระบุแทน");
+        }
+        if (specOutcome != null) {
+            notices.addAll(buildSpecNotices(specOutcome));
         }
         if (parsed.unknownBrand() != null) {
             notices.add("ไม่พบแบรนด์ " + parsed.unknownBrand() + " ในระบบ จึงแสดงสินค้าแบรนด์อื่นให้แทน");
@@ -529,6 +539,21 @@ public class RecommendationService {
             case PREMIUM -> Sort.by(Sort.Order.desc("priceMin"), Sort.Order.asc("id"));
             case NONE -> Sort.by("id");
         };
+    }
+
+    /** แจ้งเงื่อนไขสเปคที่ใช้กรองจริง จำนวนที่ตรง และหัวข้อที่หมวดนี้ยังอ่านค่าไม่ได้ (ข้อความคงที่ ไม่ให้ LLM เขียน) */
+    static List<String> buildSpecNotices(SpecFilter.Outcome outcome) {
+        List<String> out = new ArrayList<>();
+        if (!outcome.applied().isEmpty()) {
+            out.add("กรองตามสเปค: " + outcome.applied().stream().map(c -> c.display()).collect(Collectors.joining(", "))
+                    + " — พบ " + outcome.matched().size() + " รุ่นที่ตรง"
+                    + (outcome.unreadable() > 0 ? " (ไม่รวม " + outcome.unreadable() + " รุ่นที่อ่านสเปคไม่ได้)" : ""));
+        }
+        if (!outcome.unsupported().isEmpty()) {
+            out.add("ยังกรองตาม" + outcome.unsupported().stream().map(c -> " \"" + c.label() + "\"").distinct()
+                    .collect(Collectors.joining(",")) + " ในหมวดนี้ไม่ได้ (ไม่มีข้อมูลสเปคหัวข้อนี้) จึงไม่ได้ใช้เงื่อนไขนี้");
+        }
+        return out;
     }
 
     private String buildPriceTierNotice(RecommendationQueryParser.ParsedQuery parsed) {
