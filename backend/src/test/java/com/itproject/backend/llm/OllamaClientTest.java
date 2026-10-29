@@ -26,6 +26,31 @@ class OllamaClientTest {
     }
 
     @Test
+    void disabled_throwsWithoutCallingOllama() throws Exception {
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/api/chat", exchange -> {
+            calls.incrementAndGet();
+            exchange.sendResponseHeaders(500, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            OllamaClient client = new OllamaClient(
+                    "http://127.0.0.1:" + server.getAddress().getPort(), "m", 2000, 2, 600, "30m", false, 1_000);
+            org.springframework.test.util.ReflectionTestUtils.setField(client, "enabled", false);
+
+            assertThat(client.isDisabled()).isTrue();
+            assertThatThrownBy(() -> client.generate("system", "{}"))
+                    .isInstanceOf(LlmUnavailableException.class)
+                    .hasMessageContaining("disabled");
+            assertThat(calls.get()).isZero();
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     void sendsNumPredictAndTemperatureInOptions() throws Exception {
         java.util.concurrent.atomic.AtomicReference<String> sentBody = new java.util.concurrent.atomic.AtomicReference<>();
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);

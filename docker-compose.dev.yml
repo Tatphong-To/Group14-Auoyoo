@@ -1,0 +1,36 @@
+# สำหรับพัฒนาในเครื่อง: DB + pgAdmin (backend/frontend รันนอก Docker ด้วย mvnw / ng serve)
+#   docker compose -f docker-compose.dev.yml up -d db
+# ชุด production (db + backend + frontend) อยู่ที่ docker-compose.yml
+# ตรึงชื่อ project ไว้ที่ชื่อเดิม (ชื่อโฟลเดอร์) — container itproject_db และ volume auoyoo-project_pgdata18 ยังเป็นตัวเดิม
+name: auoyoo-project
+
+services:
+
+  db:
+    image: postgres:18
+    container_name: itproject_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "${DB_PORT}:5432"
+    volumes:
+      - pgdata18:/var/lib/postgresql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: itproject_pgadmin
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "8081:80"
+    depends_on:
+      - db
+
+volumes:
+  pgdata18:

@@ -96,10 +96,10 @@ scraper/output/
 .mvn/wrapper/maven-wrapper.jar
 
 # =========================
-# User uploads (app.upload.avatar-dir, default "uploads/avatars" relative to backend working dir)
+# User uploads (app.upload.avatar-dir, default "uploads/avatars" relative to backend working dir; Docker ใช้ volume)
 # =========================
-/backend/uploads/avatars/
-/uploads/avatars/
+/backend/uploads/
+/uploads/
 
 # =========================
 # Local UI screenshots (not committed)

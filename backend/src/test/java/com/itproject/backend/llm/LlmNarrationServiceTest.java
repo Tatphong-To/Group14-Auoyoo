@@ -44,6 +44,16 @@ class LlmNarrationServiceTest {
     }
 
     @Test
+    void llmDisabled_usesTemplatedTextWithoutCallingOllama() {
+        when(ollamaClient.isDisabled()).thenReturn(true);
+
+        String result = service.explainComparison(new ComparisonLlmPayload(List.of(asusWithOffice)));
+
+        assertThat(result).startsWith(FALLBACK_PREFIX).contains("32,990 บาท");
+        org.mockito.Mockito.verify(ollamaClient, org.mockito.Mockito.never()).generate(anyString(), anyString());
+    }
+
+    @Test
     void brandThatAppearsInPayloadSpec_isAllowed() {
         String answer = "Asus Vivobook S16 มาพร้อม Microsoft Office 2024 และ Microsoft 365 Basic 1 ปี";
 

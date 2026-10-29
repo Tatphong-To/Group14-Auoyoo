@@ -4,7 +4,7 @@
 #
 # ต้องมี:
 #   - SonarQube ที่ http://localhost:9000 (docker start sonarqube)
-#   - ฐานข้อมูลของโปรเจกต์เปิดอยู่ (docker compose up -d db) — เทสต์ backend บางตัวต่อ DB
+#   - ฐานข้อมูลของโปรเจกต์เปิดอยู่ (docker compose -f docker-compose.dev.yml up -d db) — เทสต์ backend บางตัวต่อ DB
 #   - token แบบ Global Analysis Token ในตัวแปร SONAR_TOKEN (ของ terminal นี้ หรือของ Windows User)
 param(
     [switch]$SkipTests

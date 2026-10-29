@@ -73,6 +73,10 @@ public class LlmNarrationService {
     }
 
     private String explain(Object payload, List<LlmProductFact> products) {
+        if (ollamaClient.isDisabled()) {
+            // ปิด LLM ไว้ (llm.enabled=false) — ยังแนะนำ/เปรียบเทียบได้ ใช้ข้อความแม่แบบแทนคำอธิบายจาก AI
+            return buildFallbackNarration(products);
+        }
         String json = toJson(payload);
         String narration = NarrationSanitizer.stripMissingBrandNotes(
                 NarrationSanitizer.stripMarkdown(ollamaClient.generate(SYSTEM_PROMPT, json)));

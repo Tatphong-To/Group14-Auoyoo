@@ -1,32 +1,85 @@
-version: '3.8'
+# Production: db + backend + frontend (image จาก GHCR) — ค่าทั้งหมดมาจาก .env ข้างไฟล์นี้ (สร้างด้วย deploy/make-env.sh)
+#   VPS:      docker compose pull && docker compose up -d
+#   ในเครื่อง: docker compose up --build   (build image เองจาก backend/ และ frontend/)
+# เปิด port เดียวคือ frontend ที่ 127.0.0.1 — ให้ nginx บน host (deploy/nginx.conf) ทำ HTTPS แล้ว proxy เข้ามา
+# พัฒนาในเครื่อง (DB + pgAdmin อย่างเดียว) ใช้ docker-compose.dev.yml
+name: auoyoo
 
 services:
 
   db:
     image: postgres:18
-    container_name: itproject_db
-    restart: always
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: ${DB_NAME}
-    ports:
-      - "${DB_PORT}:5432"
+      POSTGRES_USER: ${DB_USER:?DB_USER is not set - run deploy/make-env.sh}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set - run deploy/make-env.sh}
+      POSTGRES_DB: ${DB_NAME:-auoyoo}
     volumes:
-      - pgdata18:/var/lib/postgresql
+      - pgdata:/var/lib/postgresql
+      # สร้างตารางจาก schema.sql ครั้งแรกเท่านั้น (ตอน volume ว่าง) — ครั้งต่อไปใช้ database/migrations
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
 
-  pgadmin:
-    image: dpage/pgadmin4
-    container_name: itproject_pgadmin
-    restart: always
-    environment:
-      PGADMIN_DEFAULT_EMAIL: admin@example.com
-      PGADMIN_DEFAULT_PASSWORD: admin
-    ports:
-      - "8081:80"
+  backend:
+    image: ghcr.io/${IMAGE_PREFIX:-local}/auoyoo-backend:${IMAGE_TAG:-latest}
+    build: ./backend
+    restart: unless-stopped
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-auoyoo}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is not set - run deploy/make-env.sh}
+      PASSWORD_RESET_CODE_SECRET: ${PASSWORD_RESET_CODE_SECRET:-}
+      # URL จริงของเว็บ (CORS, sitemap, canonical) — /uploads ผ่าน nginx โดเมนเดียวกัน
+      FRONTEND_URL: ${FRONTEND_URL:?FRONTEND_URL is not set - run deploy/make-env.sh}
+      BACKEND_URL: ${FRONTEND_URL}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-true}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      CLOUDINARY_URL: ${CLOUDINARY_URL:-}
+      # LLM ปิดเป็นค่าเริ่มต้น — เปิดด้วย LLM_ENABLED=true + OLLAMA_BASE_URL (Ollama บน host = http://host.docker.internal:11434)
+      LLM_ENABLED: ${LLM_ENABLED:-false}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:9b}
+      AVATAR_UPLOAD_DIR: /app/uploads/avatars
+      # อยู่หลัง nginx 2 ชั้น: ให้ Tomcat อ่าน X-Forwarded-* -> rate limit ได้ IP จริงของผู้ใช้
+      FORWARD_HEADERS_STRATEGY: native
+      JPA_SHOW_SQL: "false"
+      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=75}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - uploads:/app/uploads
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+
+  frontend:
+    image: ghcr.io/${IMAGE_PREFIX:-local}/auoyoo-frontend:${IMAGE_TAG:-latest}
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${APP_PORT:-8088}:80"
 
 volumes:
-  pgdata18:
+  pgdata:
+  uploads:

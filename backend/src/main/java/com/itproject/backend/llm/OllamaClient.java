@@ -35,6 +35,10 @@ public class OllamaClient {
     // เดิมปฏิเสธทันที: 5 คนถามพร้อมกัน 3 คนได้ "ระบบกำลังยุ่ง" ทั้งที่รออีกไม่กี่วินาทีก็ได้คิว
     private final Semaphore inFlight;
     private final long queueWaitMs;
+    // llm.enabled=false (เช่น VPS ที่ไม่มี Ollama) -> ไม่ยิงเครือข่ายเลย ตอบ LlmUnavailableException ทันที
+    // inject แบบ field เพื่อให้เทสต์ที่ new OllamaClient(...) เองยังได้ค่าเปิดตามเดิม
+    @Value("${llm.enabled:true}")
+    private boolean enabled = true;
 
     public OllamaClient(@Value("${llm.base-url}") String baseUrl,
                          @Value("${llm.model}") String model,
@@ -74,7 +78,15 @@ public class OllamaClient {
         return generate(systemPrompt, userPayloadJson, "json");
     }
 
+    /** true = ปิด LLM ไว้ (ถามแบบกลับด้าน เพื่อให้ mock ของ Mockito ที่คืน false เป็นค่าเริ่มต้น = เปิดตามเดิม) */
+    public boolean isDisabled() {
+        return !enabled;
+    }
+
     private String generate(String systemPrompt, String userPayloadJson, String format) {
+        if (!enabled) {
+            throw new LlmUnavailableException("LLM is disabled (llm.enabled=false)");
+        }
         try {
             if (!inFlight.tryAcquire(queueWaitMs, TimeUnit.MILLISECONDS)) {
                 throw new LlmBusyException("All Ollama slots are in use (waited " + queueWaitMs + " ms)");

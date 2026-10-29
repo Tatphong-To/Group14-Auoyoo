@@ -12,7 +12,7 @@
   - backfill_brands.py (เติม products.display_brand ให้สินค้าเดิม) รันเมื่อยังไม่เคยรัน หรือยังมีสินค้าที่ display_brand ว่าง
 
 .PARAMETER Container
-  ชื่อคอนเทนเนอร์ Postgres (ค่าเริ่มต้น itproject_db ตาม docker-compose.yml)
+  ชื่อคอนเทนเนอร์ Postgres (ค่าเริ่มต้น itproject_db ตาม docker-compose.dev.yml)
 
 .PARAMETER Database
   ชื่อ database (ค่าเริ่มต้น DB_NAME จาก .env) — ใช้ทดสอบกับ database ชั่วคราวได้
@@ -64,7 +64,7 @@ if (-not $dbUser -or -not $dbName) { Fail '.env ต้องมี DB_USER แ�
 # ---------- คอนเทนเนอร์ ----------
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Fail 'ไม่พบคำสั่ง docker — ติดตั้ง/เปิด Docker Desktop ก่อน' }
 $running = docker ps --filter "name=^$Container$" --format '{{.Names}}' 2>$null
-if ($running -ne $Container) { Fail "คอนเทนเนอร์ $Container ไม่ได้รันอยู่ — รัน 'docker compose up -d db' ก่อน" }
+if ($running -ne $Container) { Fail "คอนเทนเนอร์ $Container ไม่ได้รันอยู่ — รัน 'docker compose -f docker-compose.dev.yml up -d db' ก่อน" }
 
 function Invoke-Psql([string]$sql) {
     $out = docker exec -e PGOPTIONS=--client-min-messages=warning $Container psql -U $dbUser -d $dbName -v ON_ERROR_STOP=1 -At -c $sql 2>&1

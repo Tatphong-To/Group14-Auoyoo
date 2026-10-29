@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.angular/
+coverage/
+.vscode/
+.idea/
+*.log
+.env
+.env.*
+Dockerfile
+.dockerignore
+**/.DS_Store

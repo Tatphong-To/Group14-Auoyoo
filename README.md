@@ -16,7 +16,7 @@
 และ Python 3 ที่ติดตั้ง package ของ scraper แล้ว (`pip install -r scraper/requirements.txt` หรือใช้ `scraper/.venv`)
 
 ```powershell
-docker compose up -d db
+docker compose -f docker-compose.dev.yml up -d db
 powershell -ExecutionPolicy Bypass -File scripts/run-migrations.ps1
 ```
 
@@ -55,7 +55,7 @@ Migration ทั้งหมด 15 ไฟล์ | รันแล้ว 8 | จ�
 ## สร้างฐานข้อมูลใหม่ตั้งแต่ศูนย์
 
 ```powershell
-docker compose up -d db                                   # สร้างตารางจาก database/schema.sql อัตโนมัติ
+docker compose -f docker-compose.dev.yml up -d db                                   # สร้างตารางจาก database/schema.sql อัตโนมัติ
 cd scraper/processing; py setup_db.py; cd ../..           # import สินค้า (คำนวณ display_brand ให้เอง)
 powershell -ExecutionPolicy Bypass -File scripts/run-migrations.ps1
 ```
