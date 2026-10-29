@@ -404,24 +404,25 @@ class RecommendationControllerTest {
                 .andExpect(jsonPath("$.narration").value("คำอธิบายเปรียบเทียบ"));
     }
 
+    // Ollama ล่ม/คิวเต็ม: ยังได้สินค้า + คำอธิบายแบบแม่แบบ (เดิมทั้งคำขอตอบ 503) — 503 ของ LLM เหลือเฉพาะที่ไม่มีทางเลือกอื่น
     @Test
-    void ollamaDown_returns503WithThaiMessage() throws Exception {
+    void ollamaDown_stillRecommends_withTemplatedNarration() throws Exception {
         when(ollamaClient.generate(anyString(), anyString()))
                 .thenThrow(new LlmUnavailableException("Ollama request failed"));
 
         mvc.perform(get("/api/recommend/auto"))
-                .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.message").value("บริการ AI ไม่พร้อมใช้งาน"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.narration").value(org.hamcrest.Matchers.startsWith("จากข้อมูลที่มี")));
     }
 
     @Test
-    void ollamaBusy_returns503WithBusyMessage() throws Exception {
+    void ollamaBusy_stillRecommends_withTemplatedNarration() throws Exception {
         when(ollamaClient.generate(anyString(), anyString()))
                 .thenThrow(new LlmBusyException("All Ollama slots are in use"));
 
         mvc.perform(get("/api/recommend/auto"))
-                .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.message").value("ระบบกำลังยุ่ง กรุณาลองใหม่อีกครั้ง"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.narration").value(org.hamcrest.Matchers.startsWith("จากข้อมูลที่มี")));
     }
 
     @Test

@@ -54,6 +54,24 @@ class LlmNarrationServiceTest {
     }
 
     @Test
+    void ollamaUnreachable_usesTemplatedText() {
+        when(ollamaClient.generate(anyString(), anyString()))
+                .thenThrow(new com.itproject.backend.exception.LlmUnavailableException("connect timed out"));
+
+        assertThat(service.explainComparison(new ComparisonLlmPayload(List.of(asusWithOffice))))
+                .startsWith(FALLBACK_PREFIX).contains("32,990 บาท");
+    }
+
+    @Test
+    void ollamaBusy_usesTemplatedText() {
+        when(ollamaClient.generate(anyString(), anyString()))
+                .thenThrow(new com.itproject.backend.exception.LlmBusyException("All Ollama slots are in use"));
+
+        assertThat(service.explainComparison(new ComparisonLlmPayload(List.of(asusWithOffice))))
+                .startsWith(FALLBACK_PREFIX);
+    }
+
+    @Test
     void brandThatAppearsInPayloadSpec_isAllowed() {
         String answer = "Asus Vivobook S16 มาพร้อม Microsoft Office 2024 และ Microsoft 365 Basic 1 ปี";
 

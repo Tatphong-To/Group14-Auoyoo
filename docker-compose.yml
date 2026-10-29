@@ -50,10 +50,14 @@ services:
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       CLOUDINARY_URL: ${CLOUDINARY_URL:-}
-      # LLM ปิดเป็นค่าเริ่มต้น — เปิดด้วย LLM_ENABLED=true + OLLAMA_BASE_URL (Ollama บน host = http://host.docker.internal:11434)
+      # LLM ปิดเป็นค่าเริ่มต้น — เปิดด้วย LLM_ENABLED=true + OLLAMA_BASE_URL
+      #   Ollama บน host = http://host.docker.internal:11434 | อีกเครื่องผ่าน Tailscale = http://100.x.y.z:11434 (ใช้ IP ไม่ใช่ชื่อ MagicDNS)
       LLM_ENABLED: ${LLM_ENABLED:-false}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:9b}
+      # เครื่อง Ollama ปิด -> ต่อไม่ติดภายใน connect timeout แล้วคำอธิบายใช้ข้อความแม่แบบ
+      OLLAMA_CONNECT_TIMEOUT_MS: ${OLLAMA_CONNECT_TIMEOUT_MS:-3000}
+      OLLAMA_TIMEOUT_MS: ${OLLAMA_TIMEOUT_MS:-120000}
       AVATAR_UPLOAD_DIR: /app/uploads/avatars
       # อยู่หลัง nginx 2 ชั้น: ให้ Tomcat อ่าน X-Forwarded-* -> rate limit ได้ IP จริงของผู้ใช้
       FORWARD_HEADERS_STRATEGY: native

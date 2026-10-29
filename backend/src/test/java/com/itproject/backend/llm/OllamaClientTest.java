@@ -26,6 +26,16 @@ class OllamaClientTest {
     }
 
     @Test
+    void connectTimeout_isSeparateFromReadTimeout_soAnOffMachineFailsFast() {
+        // 10.255.255.1 ไม่มีใครตอบ SYN (จำลองเครื่อง Ollama ที่ปิดอยู่ใน tailnet) — read timeout 60 วิ แต่ต้องล้มภายใน connect timeout
+        OllamaClient client = new OllamaClient("http://10.255.255.1:11434", "m", 60_000, 500, 2, 600, "30m", false, 1_000);
+
+        long start = System.nanoTime();
+        assertThatThrownBy(() -> client.generate("system", "{}")).isInstanceOf(LlmUnavailableException.class);
+        assertThat(java.time.Duration.ofNanos(System.nanoTime() - start)).isLessThan(java.time.Duration.ofSeconds(10));
+    }
+
+    @Test
     void disabled_throwsWithoutCallingOllama() throws Exception {
         java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);

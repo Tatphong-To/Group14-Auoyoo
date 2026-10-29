@@ -94,8 +94,12 @@ MAIL_PASSWORD=$MAIL_PASSWORD
 CLOUDINARY_URL=${CLOUDINARY_URL:-}
 
 # AI แนะนำสินค้า (Ollama) — ปิดไว้ เปิดเมื่อมี Ollama ที่ backend เข้าถึงได้
+# Ollama เครื่องอื่นผ่าน Tailscale: OLLAMA_BASE_URL=http://100.x.y.z:11434 แล้ว LLM_ENABLED=true (แก้ไฟล์นี้ด้วย nano แล้ว docker compose up -d backend)
 LLM_ENABLED=${LLM_ENABLED:-false}
 OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+OLLAMA_MODEL=${OLLAMA_MODEL:-qwen3.5:9b}
+OLLAMA_CONNECT_TIMEOUT_MS=${OLLAMA_CONNECT_TIMEOUT_MS:-3000}
+OLLAMA_TIMEOUT_MS=${OLLAMA_TIMEOUT_MS:-120000}
 ENV
 chmod 600 "$ENV_FILE"
 echo "เขียน $ENV_FILE แล้ว (สิทธิ์ 600) — ต่อไป: docker compose pull && docker compose up -d" >&2

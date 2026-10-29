@@ -1,5 +1,7 @@
 package com.itproject.backend.llm;
 
+import com.itproject.backend.exception.LlmBusyException;
+import com.itproject.backend.exception.LlmUnavailableException;
 import com.itproject.backend.repository.ProductRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -78,8 +80,15 @@ public class LlmNarrationService {
             return buildFallbackNarration(products);
         }
         String json = toJson(payload);
-        String narration = NarrationSanitizer.stripMissingBrandNotes(
-                NarrationSanitizer.stripMarkdown(ollamaClient.generate(SYSTEM_PROMPT, json)));
+        String raw;
+        try {
+            raw = ollamaClient.generate(SYSTEM_PROMPT, json);
+        } catch (LlmUnavailableException | LlmBusyException e) {
+            // Ollama ต่อไม่ได้ (เครื่องที่รันโมเดลปิด/หลุด tailnet) หรือคิวเต็ม — สินค้ายังหาได้ ไม่ต้องทำทั้งคำขอล้ม 503
+            log.warn("LLM narration unavailable ({}) — falling back to templated text", e.getMessage());
+            return buildFallbackNarration(products);
+        }
+        String narration = NarrationSanitizer.stripMissingBrandNotes(NarrationSanitizer.stripMarkdown(raw));
 
         if (NarrationSanitizer.mentionsMissingBrand(narration)) {
             // ตัดแบบวงเล็บ/บรรทัดแยกไปแล้ว ที่เหลืออยู่กลางประโยคตัดไม่ได้โดยไม่ให้ประโยคพัง

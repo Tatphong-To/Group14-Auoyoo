@@ -4,6 +4,7 @@ import com.itproject.backend.exception.LlmBusyException;
 import com.itproject.backend.exception.LlmUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -40,9 +41,21 @@ public class OllamaClient {
     @Value("${llm.enabled:true}")
     private boolean enabled = true;
 
+    /** connect timeout = read timeout (พฤติกรรมเดิม) — ใช้ในเทสต์ */
+    public OllamaClient(String baseUrl, String model, long timeoutMs, int maxConcurrent, int numPredict,
+                        String keepAlive, boolean think, long queueWaitMs) {
+        this(baseUrl, model, timeoutMs, timeoutMs, maxConcurrent, numPredict, keepAlive, think, queueWaitMs);
+    }
+
+    /**
+     * connectTimeoutMs แยกจาก timeoutMs: Ollama อยู่คนละเครื่อง (เช่น โน้ตบุ๊กผ่าน Tailscale) แล้วเครื่องปิด
+     * -> ต่อไม่ติดภายในไม่กี่วินาทีแล้วตอบ/ใช้ข้อความแม่แบบ ไม่ต้องรอ 120 วิ (หน้าเปรียบเทียบลองซ้ำ 2 รอบ = 240 วิ เกิน timeout ของ frontend)
+     */
+    @Autowired
     public OllamaClient(@Value("${llm.base-url}") String baseUrl,
                          @Value("${llm.model}") String model,
                          @Value("${llm.timeout-ms}") long timeoutMs,
+                         @Value("${llm.connect-timeout-ms}") long connectTimeoutMs,
                          @Value("${llm.max-concurrent}") int maxConcurrent,
                          @Value("${llm.num-predict}") int numPredict,
                          @Value("${llm.keep-alive}") String keepAlive,
@@ -55,12 +68,11 @@ public class OllamaClient {
         this.inFlight = new Semaphore(maxConcurrent, true);
         this.queueWaitMs = queueWaitMs;
 
-        Duration timeout = Duration.ofMillis(timeoutMs);
         HttpClient httpClient = HttpClient.newBuilder()
-                .connectTimeout(timeout)
+                .connectTimeout(Duration.ofMillis(connectTimeoutMs))
                 .build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
-        requestFactory.setReadTimeout(timeout);
+        requestFactory.setReadTimeout(Duration.ofMillis(timeoutMs));
 
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)

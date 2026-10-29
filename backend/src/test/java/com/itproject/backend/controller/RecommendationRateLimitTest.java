@@ -2,6 +2,7 @@ package com.itproject.backend.controller;
 
 import com.itproject.backend.exception.LlmBusyException;
 import com.itproject.backend.exception.LlmUnavailableException;
+import com.itproject.backend.llm.LlmNarrationService;
 import com.itproject.backend.llm.OllamaClient;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,6 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -31,6 +33,7 @@ class RecommendationRateLimitTest {
 
     @Autowired private WebApplicationContext context;
     @MockitoBean private OllamaClient ollamaClient;
+    @MockitoBean private LlmNarrationService narrationService;
 
     private MockMvc mvc;
 
@@ -38,6 +41,7 @@ class RecommendationRateLimitTest {
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         when(ollamaClient.generate(anyString(), anyString())).thenReturn("คำอธิบาย");
+        when(narrationService.explainRecommendation(any())).thenReturn("คำอธิบาย");
     }
 
     @Test
@@ -67,7 +71,8 @@ class RecommendationRateLimitTest {
             return request;
         };
 
-        when(ollamaClient.generate(anyString(), anyString()))
+        // Ollama ล่มไม่ทำให้ /auto ตอบ 503 แล้ว (ใช้ข้อความแม่แบบ) — จำลอง 503 จากชั้น narration ตรง ๆ
+        when(narrationService.explainRecommendation(any()))
                 .thenThrow(new LlmUnavailableException("down"))
                 .thenThrow(new LlmBusyException("busy"))
                 .thenThrow(new LlmUnavailableException("down"))
