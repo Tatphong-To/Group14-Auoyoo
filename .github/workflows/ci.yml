@@ -1,5 +1,5 @@
 # CI: เทสต์ backend (กับ test DB แยก), build frontend, build Docker image (ไม่ push)
-# deploy.yml จะรันต่อเมื่อ workflow นี้ผ่านบน main
+# deploy.yml จะรันต่อเมื่อ workflow นี้ผ่านบน deploy/docker-cicd (default branch)
 name: CI
 
 on:

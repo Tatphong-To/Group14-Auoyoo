@@ -1,4 +1,6 @@
-# Deploy: หลัง CI ผ่านบน main (หรือกด Run workflow ที่ main) -> push image ขึ้น GHCR -> ssh เข้า VPS แล้ว compose pull/up
+# Deploy: หลัง CI ผ่านบน deploy/docker-cicd (หรือกด Run workflow ที่ branch นั้น) -> push image ขึ้น GHCR -> ssh เข้า VPS แล้ว compose pull/up
+#   workflow_run / workflow_dispatch ใช้ไฟล์นี้จาก default branch เท่านั้น -> default branch ของ repo ต้องเป็น deploy/docker-cicd
+#   (main เดิมเป็นโค้ดชุดเก่าคนละประวัติ) — เปลี่ยน branch ที่ deploy ต้องแก้ทั้ง branches: และ github.ref ด้านล่าง
 #   image: ghcr.io/<owner ตัวพิมพ์เล็ก>/auoyoo-backend|auoyoo-frontend  tag: latest + sha-<7 ตัวแรก>
 #   ตั้งค่าใน GitHub: Variable APP_URL (ว่าง = ข้าม deploy), Secrets VPS_HOST / VPS_USER / VPS_SSH_KEY
 #   ไม่บังคับ: Secret VPS_KNOWN_HOSTS (ผล ssh-keyscan ของ VPS — ไม่ตั้ง = เชื่อ host key ที่เจอตอน deploy), Variable VPS_PORT
@@ -9,7 +11,7 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [main]
+    branches: [deploy/docker-cicd]
   workflow_dispatch:
 
 concurrency:
@@ -18,9 +20,9 @@ concurrency:
 
 jobs:
   build-push:
-    # CI ผ่านจากการ push เข้า main (ไม่ใช่ PR) หรือกดรันเองบน main
+    # CI ผ่านจากการ push เข้า deploy/docker-cicd (ไม่ใช่ PR) หรือกดรันเองบน branch นั้น
     if: >-
-      github.ref == 'refs/heads/main' &&
+      github.ref == 'refs/heads/deploy/docker-cicd' &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
@@ -34,7 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # workflow_run: build commit ที่ CI ทดสอบผ่าน ไม่ใช่ commit ล่าสุดของ main ตอนนี้
+          # workflow_run: build commit ที่ CI ทดสอบผ่าน ไม่ใช่ commit ล่าสุดของ branch ตอนนี้
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - id: meta
