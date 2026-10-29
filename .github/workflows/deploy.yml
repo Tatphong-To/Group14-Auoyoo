@@ -1,0 +1,154 @@
+# Deploy: หลัง CI ผ่านบน main (หรือกด Run workflow ที่ main) -> push image ขึ้น GHCR -> ssh เข้า VPS แล้ว compose pull/up
+#   image: ghcr.io/<owner ตัวพิมพ์เล็ก>/auoyoo-backend|auoyoo-frontend  tag: latest + sha-<7 ตัวแรก>
+#   ตั้งค่าใน GitHub: Variable APP_URL (ว่าง = ข้าม deploy), Secrets VPS_HOST / VPS_USER / VPS_SSH_KEY
+#   ไม่บังคับ: Secret VPS_KNOWN_HOSTS (ผล ssh-keyscan ของ VPS — ไม่ตั้ง = เชื่อ host key ที่เจอตอน deploy), Variable VPS_PORT
+#   VPS: ~/app มี docker-compose.yml, database/schema.sql และ .env (deploy/make-env.sh) — IMAGE_TAG=latest
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  build-push:
+    # CI ผ่านจากการ push เข้า main (ไม่ใช่ PR) หรือกดรันเองบน main
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        component: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # workflow_run: build commit ที่ CI ทดสอบผ่าน ไม่ใช่ commit ล่าสุดของ main ตอนนี้
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - id: meta
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          {
+            echo "prefix=${GITHUB_REPOSITORY_OWNER,,}"
+            echo "sha_tag=sha-${SHA::7}"
+            echo "revision=$SHA"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.component }}
+          push: true
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.prefix }}/auoyoo-${{ matrix.component }}:latest
+            ghcr.io/${{ steps.meta.outputs.prefix }}/auoyoo-${{ matrix.component }}:${{ steps.meta.outputs.sha_tag }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.meta.outputs.revision }}
+          cache-from: type=gha,scope=${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+
+  deploy:
+    needs: build-push
+    if: vars.APP_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      VPS_PORT: ${{ vars.VPS_PORT || '22' }}
+    steps:
+      - name: Set up SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_USER" ] || [ -z "$VPS_SSH_KEY" ]; then
+            echo "::error::ต้องตั้ง secrets VPS_HOST, VPS_USER, VPS_SSH_KEY"; exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          if [ -n "$VPS_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::ไม่ได้ตั้ง VPS_KNOWN_HOSTS — ใช้ host key จาก ssh-keyscan (ควรตั้งเพื่อกัน MITM)"
+            ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+          cat > ~/.ssh/config <<CFG
+          Host vps
+            HostName $VPS_HOST
+            User $VPS_USER
+            Port $VPS_PORT
+            IdentityFile ~/.ssh/id_deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          CFG
+
+      # GITHUB_TOKEN ของ job นี้ใช้ pull image private ได้ระหว่าง job (ส่งทาง stdin ไม่อยู่ใน command line) — logout ตอนจบ
+      - name: Log in to GHCR on VPS
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: printf '%s' "$GHCR_TOKEN" | ssh vps "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
+
+      - name: Pull and restart on VPS
+        run: |
+          ssh vps 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          cd ~/app
+          docker compose pull
+          docker compose up -d
+          docker image prune -f
+
+          # รอจาก "ข้างใน" VPS: backend healthy + frontend ตอบ + /api ผ่าน nginx ใน container ถึง backend
+          # (ไม่เช็กผ่าน APP_URL/actuator — nginx ไม่เปิด /actuator ออกข้างนอก)
+          PORT=$(sed -n 's/^APP_PORT=//p' .env | tail -n 1); PORT=${PORT:-8088}
+          for i in $(seq 1 40); do
+            health=$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q backend)" 2>/dev/null || echo unknown)
+            if [ "$health" = healthy ] \
+               && curl -fsS -o /dev/null "http://127.0.0.1:$PORT/" \
+               && curl -fsS -o /dev/null "http://127.0.0.1:$PORT/api/site-config"; then
+              echo "deploy OK: backend $health, 127.0.0.1:$PORT ตอบ (รอ $((i * 5)) วินาที)"
+              docker compose ps
+              exit 0
+            fi
+            echo "รอ... ($i/40) backend=$health"
+            sleep 5
+          done
+          echo "backend ไม่ healthy หรือ 127.0.0.1:$PORT ไม่ตอบภายใน 200 วินาที" >&2
+          docker compose ps
+          docker compose logs --tail=80 backend
+          exit 1
+          REMOTE
+
+      - name: Log out of GHCR on VPS
+        if: always()
+        run: ssh vps 'docker logout ghcr.io' || true

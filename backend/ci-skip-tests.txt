@@ -1,0 +1,21 @@
+# เทสต์ที่ CI ข้าม (.github/workflows/ci.yml) — ต้องใช้ข้อมูลจริงใน test DB (database/test/seed จาก DB พัฒนา, ไม่อยู่ใน repo)
+# CI เปิด test DB ด้วย fixture สังเคราะห์ (database/test/fixtures/seeded-synthetic: สินค้า 5 ชิ้น, หมวด mouse/keyboard/speaker)
+# เทสต์ด้านล่างคาดหวังหมวด/เมนูภาษาไทย, แบรนด์จริง (ACER, ASUS, GALAX), จำนวนสินค้า/ช่วงราคาจริง จึงล้มกับ fixture
+# ยังรันครบในเครื่องได้ด้วย: scripts/test-db.ps1 -Action up -Mode seeded แล้ว mvnw test
+# รูปแบบ: Class หรือ Class#method หนึ่งรายการต่อบรรทัด (บรรทัดว่าง / # = ข้าม)
+BrandFilterTest#brandGalax_findsJibProductsWhoseStoreBrandIsUnknown
+BrandFilterTest#sidebarBrands_countDisplayBrand_andMatchTheFilter
+CategoryCatalogTest#paging_nineItemsPerPage_andPagesDoNotOverlap
+CategoryCatalogTest#tree_listsEachDbCategory_withItsOwnSlugAndIcon_andHidesCategoriesWithoutProducts
+CategoryCatalogTest#priceRange_filtersAndBoundsAreTheRealMinAndMaxOfTheCategory
+CompareEndpointsTest#table_isPublic_andNeedsNoAi
+HistoryControllerTest#aiSearch_whileLoggedIn_isRecordedWithCategoryAndBudget_andNotDuplicatedWithinAMinute
+HistoryControllerTest#summary_keepsHeadphonesAndSpeakersSeparate_withMenuLabels
+RecategorizedHeadphonesTest#gamingHeadphoneUnder1500_ranksGamingFirst_andMovedHeadsetsAreCandidates
+RecommendationControllerTest#query_brandAndBudgetWithoutCategory_isUnderstoodAndCallsLlm
+RecommendationControllerTest#query_followUpWithContext_staysInHeadphoneWithinBudget
+RecommendationControllerTest#query_personaFollowUp_keepsNotebook_andCarriesPersonaInCriteria
+RecommendationControllerTest#query_twoBrands_asksWhichBrand
+RecommendationControllerTest#recommendQueriesSkipExcludedProducts_butBrowseStillShowsThem
+SampleQuestionsRankingTest
+SeoControllerTest#sitemapXml_listsHomeCategoriesAndEveryProduct_withLastmodFromScrapeDate

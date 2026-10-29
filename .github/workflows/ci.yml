@@ -1,0 +1,96 @@
+# CI: เทสต์ backend (กับ test DB แยก), build frontend, build Docker image (ไม่ push)
+# deploy.yml จะรันต่อเมื่อ workflow นี้ผ่านบน main
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # image ของ test DB pin ด้วย digest (database/test/docker-compose.test.yml ใช้ pull_policy: never)
+      TEST_DB_IMAGE: postgres@sha256:4ef4dbc939d61acea57712655ddb4b4ab27419c913f94cca0cd57cb3ea3c2280
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # เทสต์ต่อ DB ได้เฉพาะ test DB แยก (guard L1–L3 ใน testsupport/): 127.0.0.1:55432, cluster_name=auoyoo-test, marker
+      # service container ของ Actions ส่ง "-c cluster_name" ไม่ได้ จึงเปิดด้วย compose ของ test ชุดเดียวกับในเครื่อง
+      # seed = fixture สังเคราะห์ที่ commit ไว้ (database/test/seed จริงเป็นข้อมูลที่ scrape มา ไม่อยู่ใน repo)
+      - name: Start test DB
+        env:
+          AUOYOO_SEED_DIR: ${{ github.workspace }}/database/test/fixtures/seeded-synthetic
+        run: |
+          docker pull "$TEST_DB_IMAGE"
+          docker compose -p auoyoo-test -f database/test/docker-compose.test.yml up -d --wait --wait-timeout 120
+          docker exec itproject_test_db psql -U auoyoo_test -d auoyoo_test -At \
+            -c "SELECT current_setting('cluster_name'), seed_mode FROM public.auoyoo_test_marker"
+
+      # ข้ามเทสต์ที่ต้องใช้ข้อมูลจริง (รายชื่อ + เหตุผลใน backend/ci-skip-tests.txt)
+      # -Dtest แทน include ค่าเริ่มต้นของ surefire จึงใส่ชุดเดิม (Test*, *Test, *Tests, *TestCase) ไว้หน้ารายการยกเว้น
+      - name: mvn test
+        working-directory: backend
+        run: |
+          skip=$(grep -vE '^[[:space:]]*(#|$)' ci-skip-tests.txt | tr -d '\r' | sed 's/^/!/' | paste -sd, -)
+          sh ./mvnw -B -ntp test "-Dtest=**/Test*,**/*Test,**/*Tests,**/*TestCase,${skip}"
+
+      - name: Test DB logs
+        if: failure()
+        run: docker logs itproject_test_db 2>&1 | tail -n 100
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: backend/target/surefire-reports/
+          retention-days: 7
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx ng build --configuration production
+
+  docker-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        component: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build ${{ matrix.component }} image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.component }}
+          push: false
+          tags: auoyoo-${{ matrix.component }}:ci
+          cache-from: type=gha,scope=${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component }}

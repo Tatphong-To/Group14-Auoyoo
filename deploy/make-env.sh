@@ -2,6 +2,7 @@
 # สร้าง .env สำหรับ docker-compose.yml บน VPS
 #   - สุ่มรหัสผ่าน DB, JWT_SECRET, PASSWORD_RESET_CODE_SECRET ให้เอง
 #   - ถามเฉพาะค่าที่ต้องกรอกเอง: โดเมน, IMAGE_PREFIX (เจ้าของ image บน GHCR), SMTP (Gmail + App Password)
+#     และ Cloudinary (cloud name / api key / api secret — Enter ข้ามได้ = ปิดการอัปโหลดรูปโปรไฟล์)
 # ใช้: sh deploy/make-env.sh            (เขียน .env ที่ root ของ repo)
 #      ENV_FILE=/path/.env sh deploy/make-env.sh
 # ข้ามคำถามได้ด้วยการตั้ง env ไว้ก่อน เช่น DOMAIN=example.com IMAGE_PREFIX=myuser MAIL_USERNAME=... MAIL_PASSWORD=...
@@ -41,6 +42,18 @@ ask IMAGE_PREFIX "IMAGE_PREFIX: เจ้าของ image บน GHCR (user/or
 ask MAIL_USERNAME "SMTP: Gmail ที่ใช้ส่งอีเมล"
 ask MAIL_PASSWORD "SMTP: Gmail App Password 16 หลัก (ไม่แสดงตอนพิมพ์)" silent
 
+# Cloudinary (ไม่บังคับ) — ตั้ง CLOUDINARY_URL มาเองแล้วจะไม่ถาม; cloud name ว่าง = ข้ามทั้งหมด
+if [ -z "${CLOUDINARY_URL:-}" ]; then
+  ask CLOUDINARY_CLOUD_NAME "Cloudinary cloud name (Enter = ข้าม, ปิดการอัปโหลดรูปโปรไฟล์)"
+  if [ -n "$CLOUDINARY_CLOUD_NAME" ]; then
+    ask CLOUDINARY_API_KEY "Cloudinary API key"
+    ask CLOUDINARY_API_SECRET "Cloudinary API secret (ไม่แสดงตอนพิมพ์)" silent
+    [ -n "$CLOUDINARY_API_KEY" ] && [ -n "$CLOUDINARY_API_SECRET" ] \
+      || { echo "ใส่ cloud name แล้วต้องใส่ API key และ API secret ด้วย (หรือเว้น cloud name ว่างเพื่อข้าม)" >&2; exit 1; }
+    CLOUDINARY_URL="cloudinary://$CLOUDINARY_API_KEY:$CLOUDINARY_API_SECRET@$CLOUDINARY_CLOUD_NAME"
+  fi
+fi
+
 DOMAIN=$(printf '%s' "$DOMAIN" | tr '[:upper:]' '[:lower:]' | sed -e 's#^https\{0,1\}://##' -e 's#/*$##')
 IMAGE_PREFIX=$(printf '%s' "$IMAGE_PREFIX" | tr '[:upper:]' '[:lower:]')
 MAIL_PASSWORD=$(printf '%s' "$MAIL_PASSWORD" | tr -d ' ')   # Google แสดง App Password แบบเว้นวรรคทุก 4 ตัว
@@ -53,12 +66,14 @@ MAIL_PASSWORD=$(printf '%s' "$MAIL_PASSWORD" | tr -d ' ')   # Google แสด�
 DB_PASSWORD=$(rand_hex 24)
 JWT_SECRET=$(rand_hex 48)
 PASSWORD_RESET_CODE_SECRET=$(rand_hex 48)
-[ ${#DB_PASSWORD} -eq 48 ] && [ ${#JWT_SECRET} -eq 96 ] && [ ${#PASSWORD_RESET_CODE_SECRET} -eq 96 ]   || { echo "สุ่มรหัสผ่านไม่สำเร็จ (ต้องมี openssl หรือ /dev/urandom)" >&2; exit 1; }
+[ ${#DB_PASSWORD} -eq 48 ] && [ ${#JWT_SECRET} -eq 96 ] && [ ${#PASSWORD_RESET_CODE_SECRET} -eq 96 ] \
+  || { echo "สุ่มรหัสผ่านไม่สำเร็จ (ต้องมี openssl หรือ /dev/urandom)" >&2; exit 1; }
 
 umask 077
 cat > "$ENV_FILE" <<ENV
 # สร้างโดย deploy/make-env.sh เมื่อ $(date -u +%Y-%m-%dT%H:%M:%SZ) — ห้าม commit
 IMAGE_PREFIX=$IMAGE_PREFIX
+# latest = ตัวล่าสุดจาก deploy.yml | rollback ชั่วคราว: sha-<7 ตัวแรกของ commit> (แล้วอย่าลืมเปลี่ยนกลับ)
 IMAGE_TAG=latest
 APP_PORT=${APP_PORT:-8088}
 
@@ -75,7 +90,7 @@ CONTACT_EMAIL=${CONTACT_EMAIL:-}
 MAIL_USERNAME=$MAIL_USERNAME
 MAIL_PASSWORD=$MAIL_PASSWORD
 
-# รูปโปรไฟล์: cloudinary://<api_key>:<api_secret>@<cloud_name> (ว่าง = ปิดการอัปโหลดรูป)
+# รูปโปรไฟล์: cloudinary://<api_key>:<api_secret>@<cloud_name> (ว่าง = ปิดการอัปโหลดรูป) — docker-compose.yml ส่งต่อให้ backend
 CLOUDINARY_URL=${CLOUDINARY_URL:-}
 
 # AI แนะนำสินค้า (Ollama) — ปิดไว้ เปิดเมื่อมี Ollama ที่ backend เข้าถึงได้
