@@ -2,3 +2,5 @@
 database/test/** text eol=lf
 # fixture ที่ตั้งใจให้มี UTF-8 BOM: เก็บไบต์ตามจริง ห้ามแปลง
 database/test/fixtures/bom-mode/MODE -text
+# shell script รันบน Linux (VPS / CI / container) ต้องเป็น LF เสมอ — CRLF ทำให้ได้ error แบบ "sh\r: not found"
+*.sh text eol=lf
