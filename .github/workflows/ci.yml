@@ -1,4 +1,4 @@
-# CI: เทสต์ backend (กับ test DB แยก), build frontend, build Docker image (ไม่ push)
+# CI: เทสต์ backend (กับ test DB แยก), build + unit test frontend, build Docker image (ไม่ push)
 # deploy.yml จะรันต่อเมื่อ workflow นี้ผ่านบน deploy/docker-cicd (default branch)
 name: CI
 
@@ -76,6 +76,24 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npx ng build --configuration production
+
+  # Deploy (deploy.yml) รอผลรวมของ workflow นี้ (workflow_run.conclusion == 'success') -> job นี้ต้องผ่านด้วย
+  frontend-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      # Chrome มีใน runner ubuntu-latest อยู่แล้ว — launcher ChromeHeadlessCI อยู่ใน karma.conf.js
+      - run: npx ng test --watch=false --browsers=ChromeHeadlessCI
 
   docker-build:
     runs-on: ubuntu-latest

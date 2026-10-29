@@ -41,6 +41,14 @@ module.exports = function (config) {
     ],
     reporters: ['progress', 'kjhtml'],
     browsers: ['Chrome'],
+    // CI (.github/workflows/ci.yml): ng test --watch=false --browsers=ChromeHeadlessCI
+    // runner Ubuntu 24.04 จำกัด user namespace -> sandbox ของ Chrome เปิดไม่ได้ จึงปิด sandbox (เปิดแค่หน้าเทสต์ของ Karma เอง)
+    customLaunchers: {
+      ChromeHeadlessCI: {
+        base: 'ChromeHeadless',
+        flags: ['--no-sandbox', '--disable-dev-shm-usage']
+      }
+    },
     restartOnFileChange: true
   });
 };
