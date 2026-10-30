@@ -53,6 +53,8 @@
   }
   /* ออกจากระบบ: สีแดงเดียวกับ dropdown ผู้ใช้ + เส้นทึบบาง ๆ แยกจากสองรายการแรก */
   .drawer-account .drawer-logout { position: relative; margin-top: 9px; color: #e5343b; }
+  /* ไอคอนแดงตามตัวหนังสือ — ต้องเจาะจงกว่า .material-symbols-outlined ด้านบนที่ตั้งสีน้ำเงินให้ไอคอนทุกตัว */
+  .drawer-account .drawer-logout .material-symbols-outlined { color: currentColor; }
   .drawer-account .drawer-logout::before {
     content: ''; position: absolute; top: -7px; left: 0; right: 0; border-top: 1px solid #e3ddd0;
   }
