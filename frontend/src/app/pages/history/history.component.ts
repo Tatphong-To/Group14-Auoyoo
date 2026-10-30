@@ -8,7 +8,7 @@ import {
 } from '../../services/history/history.service';
 import { HistoryCalendarComponent } from './history-calendar.component';
 import { HistoryAnalysisComponent } from './history-analysis.component';
-import { ConfirmDialogComponent } from './confirm-dialog.component';
+import { ConfirmDialogComponent } from '../../components/confirm-dialog/confirm-dialog.component';
 import { addDays, formatThaiFullDate, formatThaiRange, isValidIsoDate, monthOf, todayInBangkok } from './history-dates';
 
 export interface FilterOption {
