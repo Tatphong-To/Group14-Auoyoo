@@ -1,0 +1,1225 @@
+﻿part,class_or_suite,test_name,result,time_seconds
+backend,com.itproject.backend.BackendApplicationTests,contextLoads,PASSED,0.325
+backend,com.itproject.backend.config.PasswordResetDevSettingsTest,devProfile_honoursBothSwitches,PASSED,0.061
+backend,com.itproject.backend.config.PasswordResetDevSettingsTest,otherProfile_suchAsProd_ignoresBothSwitches,PASSED,0.001
+backend,com.itproject.backend.config.PasswordResetDevSettingsTest,noProfile_ignoresBothSwitches_andKeepsSafeDefaults,PASSED,0.001
+backend,com.itproject.backend.config.PasswordResetDevSettingsTest,devProfile_withDefaults_staysSafe,PASSED,0.001
+backend,com.itproject.backend.controller.AccountDeletionTest,lastAdminCannotBeDeleted,PASSED,2.059
+backend,com.itproject.backend.controller.AccountDeletionTest,passwordUser_deletesAccountAndEveryRowTiedToIt_andNothingOfOtherUsers,PASSED,0.487
+backend,com.itproject.backend.controller.AccountDeletionTest,afterDeletion_oldAccessTokenAndRefreshCookieStopWorkingImmediately,PASSED,0.469
+backend,com.itproject.backend.controller.AccountDeletionTest,wrongPassword_deletesNothing_andRepeatedGuessesAreRateLimited,PASSED,0.497
+backend,com.itproject.backend.controller.AccountDeletionTest,confirmationWordMustMatch,PASSED,0.157
+backend,com.itproject.backend.controller.AccountDeletionTest,passwordUser_cannotAskForEmailCodeInsteadOfPassword,PASSED,0.13
+backend,com.itproject.backend.controller.AccountDeletionTest,cloudinaryAvatarIsDeletedAfterCommit_andAFailureThereDoesNotStopTheDeletion,PASSED,0.203
+backend,com.itproject.backend.controller.AccountDeletionTest,googleUserWithoutPassword_confirmsWithEmailCode_wrongCodeDeletesNothing,PASSED,0.164
+backend,com.itproject.backend.controller.AccountDeletionTest,sameEmailAndUsernameCanRegisterAgainAfterDeletion,PASSED,0.332
+backend,com.itproject.backend.controller.AuthControllerTest,register_withoutFullName_storesNull,PASSED,0.165
+backend,com.itproject.backend.controller.AuthControllerTest,register_success_returnsTokenAndLogsInWithRememberMeCookie,PASSED,0.192
+backend,com.itproject.backend.controller.AuthControllerTest,login_rememberMe_setsHttpOnlyRefreshCookieFor30Days,PASSED,0.17
+backend,com.itproject.backend.controller.AuthControllerTest,refresh_withUnknownCookie_returns401AndClearsCookie,PASSED,0.07
+backend,com.itproject.backend.controller.AuthControllerTest,login_blankFields_returns400,PASSED,0.063
+backend,com.itproject.backend.controller.AuthControllerTest,login_wrongPassword_returns401WithThaiMessageAndNoCookie,PASSED,0.11
+backend,com.itproject.backend.controller.AuthControllerTest,register_duplicateEmail_returns409WithEmailField,PASSED,0.064
+backend,com.itproject.backend.controller.AuthControllerTest,refresh_withoutCookie_returns401,PASSED,0.062
+backend,com.itproject.backend.controller.AuthControllerTest,register_withoutRememberMe_setsSessionCookie,PASSED,0.122
+backend,com.itproject.backend.controller.AuthControllerTest,login_unknownUser_returnsSame401Message,PASSED,0.108
+backend,com.itproject.backend.controller.AuthControllerTest,register_invalidData_returns400AndCreatesNothing,PASSED,0.07
+backend,com.itproject.backend.controller.AuthControllerTest,refresh_withValidCookie_returnsNewAccessTokenThatWorksOnProtectedEndpoint,PASSED,0.126
+backend,com.itproject.backend.controller.AuthControllerTest,login_withoutRememberMe_setsSessionCookieWithoutExpiry,PASSED,0.116
+backend,com.itproject.backend.controller.AuthControllerTest,logout_revokesRefreshTokenServerSideAndClearsCookie,PASSED,0.132
+backend,com.itproject.backend.controller.AuthControllerTest,protectedEndpoint_withoutToken_returns401NotForbidden,PASSED,0.059
+backend,com.itproject.backend.controller.AuthControllerTest,register_duplicateUsername_returns409WithUsernameField,PASSED,0.068
+backend,com.itproject.backend.controller.BrandFilterTest,storeBrandColumnIsUntouched,PASSED,0.009
+backend,com.itproject.backend.controller.CategoryCatalogTest,brands_areSortedByProductCount_withUnknownLast,SKIPPED,0.0
+backend,com.itproject.backend.controller.CategoryCatalogTest,noMatches_returnsAnEmptyPage,PASSED,0.104
+backend,com.itproject.backend.controller.CategoryCatalogTest,severalCategoriesInOneRequest_returnProductsFromEachOfThem,PASSED,0.035
+backend,com.itproject.backend.controller.CategoryCatalogTest,multipleBrands_matchIgnoringCase,SKIPPED,0.0
+backend,com.itproject.backend.controller.CompareEndpointsTest,analysis_guestAllowed_badAiTwice_502,PASSED,0.091
+backend,com.itproject.backend.controller.CompareEndpointsTest,table_tooManyIds_400,PASSED,0.017
+backend,com.itproject.backend.controller.CompareEndpointsTest,analysis_ollamaDown_502NotGeneric503,PASSED,0.021
+backend,com.itproject.backend.controller.CompareEndpointsTest,ask_returnsAnswer_andRejectsLongQuestion,PASSED,0.03
+backend,com.itproject.backend.controller.CompareTableBoundaryTest,sixDistinctProducts_areRejectedWith400,PASSED,0.012
+backend,com.itproject.backend.controller.CompareTableBoundaryTest,oneFourAndFiveProducts_areAccepted,PASSED,0.056
+backend,com.itproject.backend.controller.CompareTableBoundaryTest,duplicateIds_areCollapsed_soNoProductAppearsTwice,PASSED,0.016
+backend,com.itproject.backend.controller.CompareTableBoundaryTest,backendLimitIs5,PASSED,0.005
+backend,com.itproject.backend.controller.FavoriteControllerTest,savedAtInTheFuture_isIgnored,SKIPPED,0.0
+backend,com.itproject.backend.controller.FavoriteControllerTest,emptyList,PASSED,0.134
+backend,com.itproject.backend.controller.FavoriteControllerTest,undoAfterRemove_restoresTheOriginalSavedTime,SKIPPED,0.0
+backend,com.itproject.backend.controller.FavoriteControllerTest,favorites_includeSavedAtAndSpecHighlights,SKIPPED,0.0
+backend,com.itproject.backend.controller.FavoriteOwnershipTest,addingTheSameProductTwice_keepsOneRow,PASSED,0.307
+backend,com.itproject.backend.controller.FavoriteOwnershipTest,userB_cannotSeeOrRemoveFavoritesOfUserA,PASSED,0.316
+backend,com.itproject.backend.controller.GoogleSignInControllerTest,newGoogleUser_getsAccountWithoutPassword_sessionLikeNormalLogin_andProfileWorks,PASSED,0.071
+backend,com.itproject.backend.controller.GoogleSignInControllerTest,linkedAccount_canSetANewPasswordThroughTheEmailVerifiedFlow_andThenLoginWithIt,PASSED,0.377
+backend,com.itproject.backend.controller.GoogleSignInControllerTest,returningGoogleUser_isFoundBySub_evenAfterChangingEmail,PASSED,0.053
+backend,com.itproject.backend.controller.GoogleSignInControllerTest,invalidCode_returns401WithThaiMessage_andNoCookie,PASSED,0.007
+backend,com.itproject.backend.controller.GoogleSignInControllerTest,googleOnlyUser_cannotLoginWithAnyPassword_butCanSetOneThroughTheExistingPasswordChangeFlow,PASSED,0.211
+backend,com.itproject.backend.controller.GoogleSignInControllerTest,emailAlreadyLinkedToAnotherGoogleAccount_isConflict,PASSED,0.084
+backend,com.itproject.backend.controller.GoogleSignInControllerTest,existingAccountWithSameVerifiedEmail_isLinked_oldPasswordIsCleared_oldSessionsLoggedOut_andResponseSaysLinked,PASSED,0.183
+backend,com.itproject.backend.controller.GoogleSignInControllerTest,withoutXRequestedWithHeader_isRejectedBeforeTalkingToGoogle,PASSED,0.008
+backend,com.itproject.backend.controller.GoogleSignInControllerTest,blankCode_returns400,PASSED,0.006
+backend,com.itproject.backend.controller.GoogleSignInControllerTest,unverifiedGoogleEmail_isNeverLinkedNorCreated,PASSED,0.09
+backend,com.itproject.backend.controller.GoogleSignInControllerTest,usernameFromEmailAlreadyTaken_getsANumberSuffix,PASSED,0.101
+backend,com.itproject.backend.controller.HistoryControllerTest,aiSearch_withoutLogin_isNotRecorded,PASSED,0.204
+backend,com.itproject.backend.controller.HistoryControllerTest,categorySearch_isRecordedWithACategory,PASSED,0.179
+backend,com.itproject.backend.controller.HistoryControllerTest,everyEndpointRequiresLogin,PASSED,0.135
+backend,com.itproject.backend.controller.HistoryControllerTest,aiChat_isStoredWithAnswersAndProducts_shownAsOneItem_andReadableByOwnerOnly,PASSED,0.388
+backend,com.itproject.backend.controller.HistoryControllerTest,deletingAChatItem_removesTheChatAndAllItsQuestions,PASSED,0.212
+backend,com.itproject.backend.controller.HistoryControllerTest,aiChat_guestIsNotStored,PASSED,0.16
+backend,com.itproject.backend.controller.HistoryControllerTest,daysAreSplitInThaiTime_andItemsAreSortedByTime,PASSED,0.216
+backend,com.itproject.backend.controller.HistoryControllerTest,productView_isRecordedWithNameCategoryPrice_andOncePer30Minutes,PASSED,0.169
+backend,com.itproject.backend.controller.HistoryControllerTest,compare_isRecordedAsSearchWithIdsAndNames_andOncePer30Minutes,PASSED,0.184
+backend,com.itproject.backend.controller.HistoryControllerTest,compare_needsLogin_andAtLeastTwoProducts,PASSED,0.13
+backend,com.itproject.backend.controller.HistoryControllerTest,deleteOne_thenDeleteAll_updateListAndSummary,PASSED,0.167
+backend,com.itproject.backend.controller.HistoryControllerTest,filterByType,PASSED,0.148
+backend,com.itproject.backend.controller.HistoryControllerTest,summary_range7vs30_countsOnlyDaysInsideTheWindow_andPercentagesAddUp,PASSED,0.161
+backend,com.itproject.backend.controller.HistoryControllerTest,usersSeeAndDeleteOnlyTheirOwnHistory,PASSED,0.251
+backend,com.itproject.backend.controller.HistoryControllerTest,noData_emptyListAndEmptyCharts,PASSED,0.139
+backend,com.itproject.backend.controller.PasswordResetControllerTest,weakNewPassword_isRejectedByTheSameRulesAsRegister,PASSED,0.104
+backend,com.itproject.backend.controller.PasswordResetControllerTest,resendWithinCooldown_returns429WithRetryAfter_forUnknownEmailsToo,PASSED,0.074
+backend,com.itproject.backend.controller.PasswordResetControllerTest,fullFlow_code_resetToken_newPassword_thenTokenCannotBeReused,PASSED,0.436
+backend,com.itproject.backend.controller.PasswordResetControllerTest,malformedCode_returns400,PASSED,0.067
+backend,com.itproject.backend.controller.PasswordResetControllerTest,existingAndUnknownEmail_getTheExactSameResponse,PASSED,0.077
+backend,com.itproject.backend.controller.PasswordResetControllerTest,forgotPassword_doesNotWaitForTheEmail_whichIsSentOnTheMailExecutor,PASSED,0.072
+backend,com.itproject.backend.controller.PasswordResetSessionAndLockTest,resetPassword_revokesRefreshTokensOfEveryExistingSession_andWorksOnlyOnce,PASSED,0.398
+backend,com.itproject.backend.controller.PasswordResetSessionAndLockTest,fiveWrongCodes_lockTheCode_andAttemptsAreRecorded,PASSED,0.13
+backend,com.itproject.backend.controller.ProductCatalogApiTest,sortByUnknownField_returns400Not500,PASSED,0.016
+backend,com.itproject.backend.controller.ProductCatalogApiTest,searchWithoutQ_returns400,PASSED,0.005
+backend,com.itproject.backend.controller.ProductCatalogApiTest,pageSize1And100_areUsedAsIs,PASSED,0.025
+backend,com.itproject.backend.controller.ProductCatalogApiTest,sortByPriceOverHttp_putsProductsWithoutPriceLast_inBothDirections,PASSED,0.017
+backend,com.itproject.backend.controller.ProductCatalogApiTest,pageSize101_isCappedAt100,PASSED,0.008
+backend,com.itproject.backend.controller.ProductDeleteAuthorizationTest,browsingProducts_staysPublic,PASSED,0.009
+backend,com.itproject.backend.controller.ProductDeleteAuthorizationTest,deleteOnOtherProductPaths_isDeniedToo,PASSED,0.006
+backend,com.itproject.backend.controller.ProductDeleteAuthorizationTest,userRole_returns403_andDeletesNothing,PASSED,0.005
+backend,com.itproject.backend.controller.ProductDeleteAuthorizationTest,withoutToken_returns401_andDeletesNothing,PASSED,0.004
+backend,com.itproject.backend.controller.ProductDeleteAuthorizationTest,productDetail_staysPublic,PASSED,0.008
+backend,com.itproject.backend.controller.ProductDeleteAuthorizationTest,adminRole_isAlsoDenied_returns403_andDeletesNothing,PASSED,0.006
+backend,com.itproject.backend.controller.ProductPriceDateTest,productApi_returnsPriceAsOf_fromScrapeDatetime_asIsoDate,PASSED,0.018
+backend,com.itproject.backend.controller.ProductPriceDateTest,from_mapsDateOnly_andToleratesMissingDate,PASSED,0.002
+backend,com.itproject.backend.controller.ProfileControllerTest,emailChange_emailTakenWhileWaitingForTheCode_isCheckedAgainOnConfirm,PASSED,0.292
+backend,com.itproject.backend.controller.ProfileControllerTest,codesCannotBeUsedAcrossFlows,PASSED,0.162
+backend,com.itproject.backend.controller.ProfileControllerTest,changeUsername_keepsTheUserLoggedIn_withTheSameToken,PASSED,0.133
+backend,com.itproject.backend.controller.ProfileControllerTest,emailChange_wrongPassword_isCounted_thenLimited,PASSED,0.384
+backend,com.itproject.backend.controller.ProfileControllerTest,expiredOrWrongCode_onPasswordChange,PASSED,0.14
+backend,com.itproject.backend.controller.ProfileControllerTest,passwordChange_keepsThisDevice_andLogsOutEveryOtherDeviceImmediately,PASSED,1.551
+backend,com.itproject.backend.controller.ProfileControllerTest,avatar_upload_storesUrlAndPublicId_andDeletesThePreviousImage,PASSED,0.142
+backend,com.itproject.backend.controller.ProfileControllerTest,emailChange_sameOrTakenEmail_isRejected_andNeedsTheStepToken,PASSED,0.257
+backend,com.itproject.backend.controller.ProfileControllerTest,profile_requiresLogin_andShowsEmailButNeverThePassword,PASSED,0.119
+backend,com.itproject.backend.controller.ProfileControllerTest,emailChange_fullFlow_codeGoesToNewEmail_andOldEmailIsNotified,PASSED,0.215
+backend,com.itproject.backend.controller.ProfileControllerTest,avatar_withoutCloudinaryConfigured_returns503,PASSED,0.118
+backend,com.itproject.backend.controller.ProfileControllerTest,avatar_typeIsCheckedFromTheBytes_notTheName_andSizeIsLimited,PASSED,0.131
+backend,com.itproject.backend.controller.ProfileControllerTest,changeUsername_takenOrInvalid_isRejected,PASSED,0.193
+backend,com.itproject.backend.controller.RecategorizedHeadphonesTest,migration015_movedAllHeadsetsOutOfSpeaker,PASSED,0.007
+backend,com.itproject.backend.controller.RecommendationClarifyAndFilterTest,conflictingPersonas_askWhichOneInsteadOfGuessing,PASSED,0.018
+backend,com.itproject.backend.controller.RecommendationClarifyAndFilterTest,recommendationsOverHttp_skipUnpricedAndExcludedSyntheticProducts,PASSED,0.035
+backend,com.itproject.backend.controller.RecommendationClarifyAndFilterTest,autoRecommendations_skipUnpricedAndExcludedSyntheticProducts,PASSED,0.016
+backend,com.itproject.backend.controller.RecommendationControllerTest,query_budgetTierAndQuantity_usesRealPercentileAndSortsCheapestFirst,SKIPPED,0.0
+backend,com.itproject.backend.controller.RecommendationControllerTest,otherEndpointsKeepTheirOriginalValidationMessages,PASSED,0.005
+backend,com.itproject.backend.controller.RecommendationControllerTest,query_forgedContextPersona_isIgnored,PASSED,0.012
+backend,com.itproject.backend.controller.RecommendationControllerTest,query_blankMessage_returns400WithThaiMessage,PASSED,0.005
+backend,com.itproject.backend.controller.RecommendationControllerTest,recommendQueriesSkipProductsWithoutPrice_butBrowseStillShowsThem,SKIPPED,0.0
+backend,com.itproject.backend.controller.RecommendationControllerTest,query_bodyIsNotJson_returns400WithThaiMessage,PASSED,0.007
+backend,com.itproject.backend.controller.RecommendationControllerTest,query_worksWithoutLogin,PASSED,0.012
+backend,com.itproject.backend.controller.RecommendationControllerTest,query_forgedContextCategory_isIgnored,PASSED,0.011
+backend,com.itproject.backend.controller.RecommendationControllerTest,ollamaBusy_stillRecommends_withTemplatedNarration,PASSED,0.009
+backend,com.itproject.backend.controller.RecommendationControllerTest,compareExplain_duplicateIdsAreCollapsedBeforeTheLimit,PASSED,0.016
+backend,com.itproject.backend.controller.RecommendationControllerTest,ollamaDown_stillRecommends_withTemplatedNarration,PASSED,0.009
+backend,com.itproject.backend.controller.RecommendationControllerTest,query_maxQuantity_returns10ProductsAndNarrationBudgetCoversThem,SKIPPED,0.0
+backend,com.itproject.backend.controller.RecommendationControllerTest,query_messageOver300Chars_returns400WithThaiMessage,PASSED,0.003
+backend,com.itproject.backend.controller.RecommendationControllerTest,compareExplain_worksWithoutLogin,PASSED,0.011
+backend,com.itproject.backend.controller.RecommendationControllerTest,compareExplain_nonNumericId_returns400WithThaiMessage,PASSED,0.006
+backend,com.itproject.backend.controller.RecommendationControllerTest,otherEndpointsStillRequireLogin,PASSED,0.003
+backend,com.itproject.backend.controller.RecommendationControllerTest,auto_worksWithoutLogin,PASSED,0.01
+backend,com.itproject.backend.controller.RecommendationControllerTest,query_missingMessageField_returns400WithThaiMessage,PASSED,0.004
+backend,com.itproject.backend.controller.RecommendationControllerTest,query_budgetOnlyInNewChat_asksForProductType,PASSED,0.008
+backend,com.itproject.backend.controller.RecommendationControllerTest,compareExplain_unknownId_returns404WithThaiMessage,PASSED,0.009
+backend,com.itproject.backend.controller.RecommendationControllerTest,query_messageOf300Chars_isAccepted,PASSED,0.009
+backend,com.itproject.backend.controller.RecommendationControllerTest,query_brandWithoutThatCategory_explainsWhereTheBrandIs,SKIPPED,0.0
+backend,com.itproject.backend.controller.RecommendationControllerTest,compareExplain_moreThan5Ids_returns400WithThaiMessage,PASSED,0.004
+backend,com.itproject.backend.controller.RecommendationErrorResponseTest,databaseDown_returns503WithThaiMessage,PASSED,0.209
+backend,com.itproject.backend.controller.RecommendationErrorResponseTest,userBodyNotJson_stillReturns400,PASSED,0.011
+backend,com.itproject.backend.controller.RecommendationErrorResponseTest,ollamaMalformedJson_returns503NotBlamingUser,PASSED,0.019
+backend,com.itproject.backend.controller.RecommendationErrorResponseTest,cannotOpenTransaction_returns503WithThaiMessage,PASSED,0.013
+backend,com.itproject.backend.controller.RecommendationRateLimitTest,guestOverLimit_gets429WithRetryAfter_whileLoggedInUserHasOwnQuota,PASSED,0.031
+backend,com.itproject.backend.controller.RecommendationRateLimitTest,requestsEndingIn503AreNotCounted_successfulOnesStillHit429,PASSED,0.027
+backend,com.itproject.backend.controller.RegisterBoundaryTest,password8And73Chars_areRejected_evenWithAllCharacterClasses,PASSED,0.013
+backend,com.itproject.backend.controller.RegisterBoundaryTest,username2Chars_returns400OnUsername_andCreatesNoAccount,PASSED,0.007
+backend,com.itproject.backend.controller.RegisterBoundaryTest,password9And72Chars_areRejected_whenComplexityIsMissing,PASSED,0.015
+backend,com.itproject.backend.controller.RegisterBoundaryTest,password9And72Chars_areAccepted_whenComplexityIsMet,PASSED,0.14
+backend,com.itproject.backend.controller.SeoControllerTest,categorySlug_isStableAndUrlSafe,PASSED,0.002
+backend,com.itproject.backend.controller.SeoControllerTest,sitemapXml_listsStaticPagesIncludingPrivacyPolicy,PASSED,0.018
+backend,com.itproject.backend.controller.SeoControllerTest,robotsTxt_isPublic_blocksPrivatePagesAndApi_butKeepsPublicDataApis_andPointsToSitemap,PASSED,0.007
+backend,com.itproject.backend.controller.SiteControllerTest,siteConfig_isPublic_andTrimsTrailingSlash,PASSED,0.006
+backend,com.itproject.backend.llm.CodeFenceTest,"sameResultAsTheOldRegexes(String, String)[1]",PASSED,0.004
+backend,com.itproject.backend.llm.CodeFenceTest,"sameResultAsTheOldRegexes(String, String)[2]",PASSED,0.0
+backend,com.itproject.backend.llm.CodeFenceTest,"sameResultAsTheOldRegexes(String, String)[3]",PASSED,0.0
+backend,com.itproject.backend.llm.CodeFenceTest,"sameResultAsTheOldRegexes(String, String)[4]",PASSED,0.001
+backend,com.itproject.backend.llm.CodeFenceTest,"sameResultAsTheOldRegexes(String, String)[5]",PASSED,0.0
+backend,com.itproject.backend.llm.CodeFenceTest,"sameResultAsTheOldRegexes(String, String)[6]",PASSED,0.001
+backend,com.itproject.backend.llm.CodeFenceTest,"sameResultAsTheOldRegexes(String, String)[7]",PASSED,0.0
+backend,com.itproject.backend.llm.CodeFenceTest,"sameResultAsTheOldRegexes(String, String)[8]",PASSED,0.0
+backend,com.itproject.backend.llm.CodeFenceTest,"sameResultAsTheOldRegexes(String, String)[9]",PASSED,0.0
+backend,com.itproject.backend.llm.CompareAnalysisServiceTest,cache_perProductSet_anyOrder_untilTtl_orRefresh,PASSED,0.086
+backend,com.itproject.backend.llm.CompareAnalysisServiceTest,ask_answersFromDataOnly_andRejectsInventedPrice,PASSED,0.007
+backend,com.itproject.backend.llm.CompareAnalysisServiceTest,shortName_dropsTypePrefixAndColor,PASSED,0.001
+backend,com.itproject.backend.llm.CompareAnalysisServiceTest,analysis_mapsKeysToProductIds_andDropsUnknownScenario,PASSED,0.005
+backend,com.itproject.backend.llm.CompareAnalysisServiceTest,wrongStructureTwice_failsWithMessage,PASSED,0.003
+backend,com.itproject.backend.llm.CompareAnalysisServiceTest,invalidJson_retriesOnce_thenSucceeds,PASSED,0.004
+backend,com.itproject.backend.llm.CompareAnalysisServiceTest,ollamaDownTwice_fails,PASSED,0.003
+backend,com.itproject.backend.llm.CompareAnalysisServiceTest,differentKinds_noRecommendationEvenIfAiSendsOne,PASSED,0.002
+backend,com.itproject.backend.llm.CompareAnalysisServiceTest,inventedPrice_isRejected,PASSED,0.003
+backend,com.itproject.backend.llm.CompareAnalysisServiceTest,payload_isDbDataOnly_withShortNamesAndComputedFacts,PASSED,0.003
+backend,com.itproject.backend.llm.FeatureFallbackTest,sendsQuestionAndTheDictionaryOnly,PASSED,0.002
+backend,com.itproject.backend.llm.FeatureFallbackTest,picksOnlyFromDictionary_dropsUnknownKeys,PASSED,0.001
+backend,com.itproject.backend.llm.FeatureFallbackTest,errorsAndBadReplies_meanNoFeatures_notACrash,PASSED,0.002
+backend,com.itproject.backend.llm.FeatureFallbackTest,atMostThree,PASSED,0.001
+backend,com.itproject.backend.llm.LlmNarrationServiceTest,emptyPayload_stillCatchesInventedBrand,PASSED,0.081
+backend,com.itproject.backend.llm.LlmNarrationServiceTest,missingBrandMidSentence_triggersFallbackWithoutBrandWording,PASSED,0.003
+backend,com.itproject.backend.llm.LlmNarrationServiceTest,placeholderBrandUnknown_isNotSentToLlm,PASSED,0.003
+backend,com.itproject.backend.llm.LlmNarrationServiceTest,ollamaBusy_usesTemplatedText,PASSED,0.002
+backend,com.itproject.backend.llm.LlmNarrationServiceTest,brandWrittenLiterallyInPayload_isAllowed,PASSED,0.002
+backend,com.itproject.backend.llm.LlmNarrationServiceTest,wellKnownBrandNotInDbAtAll_triggersFallback,PASSED,0.002
+backend,com.itproject.backend.llm.LlmNarrationServiceTest,brandThatAppearsInPayloadSpec_isAllowed,PASSED,0.002
+backend,com.itproject.backend.llm.LlmNarrationServiceTest,fallbackWithoutBrand_doesNotMentionBrand,PASSED,0.002
+backend,com.itproject.backend.llm.LlmNarrationServiceTest,shortBrandHpOnlyMatchesWholeWord,PASSED,0.002
+backend,com.itproject.backend.llm.LlmNarrationServiceTest,microsoftWithoutAnyOfficeOrWindowsInPayload_triggersFallback,PASSED,0.002
+backend,com.itproject.backend.llm.LlmNarrationServiceTest,ollamaUnreachable_usesTemplatedText,PASSED,0.002
+backend,com.itproject.backend.llm.LlmNarrationServiceTest,cjkInAnswer_triggersFallbackWithoutCallingLlmAgain,PASSED,0.001
+backend,com.itproject.backend.llm.LlmNarrationServiceTest,brandFromDbThatIsNotInPayload_triggersFallback,PASSED,0.003
+backend,com.itproject.backend.llm.LlmNarrationServiceTest,llmDisabled_usesTemplatedTextWithoutCallingOllama,PASSED,0.001
+backend,com.itproject.backend.llm.LlmNarrationServiceTest,shortBrandHpAsWholeWordNotInPayload_triggersFallback,PASSED,0.002
+backend,com.itproject.backend.llm.LlmNarrationServiceTest,missingBrandNoteInParentheses_isRemovedAndRestOfAnswerKept,PASSED,0.002
+backend,com.itproject.backend.llm.LlmNarrationServiceTest,markdownIsStrippedFromAcceptedAnswer,PASSED,0.001
+backend,com.itproject.backend.llm.LlmProductFactTest,nullSpecification_staysNull,PASSED,0.001
+backend,com.itproject.backend.llm.LlmProductFactTest,from_rewritesOnlyTheLlmCopy,PASSED,0.0
+backend,com.itproject.backend.llm.LlmProductFactTest,"msSubscriptionYears_areSpelledOutAsSubscription(String, String)[1]",PASSED,0.0
+backend,com.itproject.backend.llm.LlmProductFactTest,"msSubscriptionYears_areSpelledOutAsSubscription(String, String)[2]",PASSED,0.001
+backend,com.itproject.backend.llm.LlmProductFactTest,"msSubscriptionYears_areSpelledOutAsSubscription(String, String)[3]",PASSED,0.0
+backend,com.itproject.backend.llm.LlmProductFactTest,"msSubscriptionYears_areSpelledOutAsSubscription(String, String)[4]",PASSED,0.0
+backend,com.itproject.backend.llm.LlmProductFactTest,"msSubscriptionYears_areSpelledOutAsSubscription(String, String)[5]",PASSED,0.0
+backend,com.itproject.backend.llm.LlmProductFactTest,otherSpecs_areUntouched(String)[1],PASSED,0.001
+backend,com.itproject.backend.llm.LlmProductFactTest,otherSpecs_areUntouched(String)[2],PASSED,0.0
+backend,com.itproject.backend.llm.LlmProductFactTest,otherSpecs_areUntouched(String)[3],PASSED,0.001
+backend,com.itproject.backend.llm.LlmProductFactTest,otherSpecs_areUntouched(String)[4],PASSED,0.0
+backend,com.itproject.backend.llm.NarrationSanitizerTest,detectsCjk(String)[1],PASSED,0.0
+backend,com.itproject.backend.llm.NarrationSanitizerTest,detectsCjk(String)[2],PASSED,0.0
+backend,com.itproject.backend.llm.NarrationSanitizerTest,detectsCjk(String)[3],PASSED,0.0
+backend,com.itproject.backend.llm.NarrationSanitizerTest,detectsCjk(String)[4],PASSED,0.0
+backend,com.itproject.backend.llm.NarrationSanitizerTest,detectsCjk(String)[5],PASSED,0.001
+backend,com.itproject.backend.llm.NarrationSanitizerTest,stripsMarkdownButKeepsContent,PASSED,0.0
+backend,com.itproject.backend.llm.NarrationSanitizerTest,thaiEnglishAndCommonSymbolsAreNotCjk(String)[1],PASSED,0.0
+backend,com.itproject.backend.llm.NarrationSanitizerTest,thaiEnglishAndCommonSymbolsAreNotCjk(String)[2],PASSED,0.001
+backend,com.itproject.backend.llm.NarrationSanitizerTest,thaiEnglishAndCommonSymbolsAreNotCjk(String)[3],PASSED,0.0
+backend,com.itproject.backend.llm.NarrationSanitizerTest,leavesPlainTextAndInlineHashesAlone,PASSED,0.0
+backend,com.itproject.backend.llm.NarrationSanitizerTest,realBrandMentionsAreKept(String)[1],PASSED,0.0
+backend,com.itproject.backend.llm.NarrationSanitizerTest,realBrandMentionsAreKept(String)[2],PASSED,0.0
+backend,com.itproject.backend.llm.NarrationSanitizerTest,realBrandMentionsAreKept(String)[3],PASSED,0.0
+backend,com.itproject.backend.llm.NarrationSanitizerTest,realBrandMentionsAreKept(String)[4],PASSED,0.0
+backend,com.itproject.backend.llm.NarrationSanitizerTest,detectsMissingBrandMidSentence(String)[1],PASSED,0.0
+backend,com.itproject.backend.llm.NarrationSanitizerTest,detectsMissingBrandMidSentence(String)[2],PASSED,0.0
+backend,com.itproject.backend.llm.NarrationSanitizerTest,detectsMissingBrandMidSentence(String)[3],PASSED,0.0
+backend,com.itproject.backend.llm.NarrationSanitizerTest,detectsMissingBrandMidSentence(String)[4],PASSED,0.0
+backend,com.itproject.backend.llm.NarrationSanitizerTest,detectsMissingBrandMidSentence(String)[5],PASSED,0.001
+backend,com.itproject.backend.llm.NarrationSanitizerTest,stripsMissingBrandNotesInParenthesesAndOnTheirOwnLine,PASSED,0.0
+backend,com.itproject.backend.llm.OllamaClientFailureModesTest,slowerThanTimeout_failsWithLlmUnavailable_withoutWaitingForTheAnswer,PASSED,0.577
+backend,com.itproject.backend.llm.OllamaClientFailureModesTest,http500_failsWithLlmUnavailable,PASSED,0.028
+backend,com.itproject.backend.llm.OllamaClientFailureModesTest,http404ModelNotFound_failsWithLlmUnavailable,PASSED,0.011
+backend,com.itproject.backend.llm.OllamaClientTest,truncatedAnswer_dropsTheUnfinishedLastLine,PASSED,0.001
+backend,com.itproject.backend.llm.OllamaClientTest,malformedJsonFromOllama_throwsLlmUnavailable,PASSED,0.011
+backend,com.itproject.backend.llm.OllamaClientTest,disabled_throwsWithoutCallingOllama,PASSED,0.005
+backend,com.itproject.backend.llm.OllamaClientTest,connectTimeout_isSeparateFromReadTimeout_soAnOffMachineFailsFast,PASSED,0.515
+backend,com.itproject.backend.llm.OllamaClientTest,sendsNumPredictAndTemperatureInOptions,PASSED,0.01
+backend,com.itproject.backend.llm.OllamaClientTest,whenAllSlotsBusyLongerThanQueueWait_failsWithLlmBusy_andSlotIsReleasedAfterwards,PASSED,0.319
+backend,com.itproject.backend.llm.OllamaClientTest,whenSlotFreesWhileWaiting_queuedRequestGetsItsTurn,PASSED,0.222
+backend,com.itproject.backend.llm.OllamaClientTest,unreachableOllama_throwsLlmUnavailable,PASSED,0.005
+backend,com.itproject.backend.llm.RecommendationContextResolverTest,personaInContext_isValidatedAsExactEnumNameExceptNone,PASSED,0.115
+backend,com.itproject.backend.llm.RecommendationContextResolverTest,messageWithoutCategory_inheritsCategoryPriceAndBrand,PASSED,0.003
+backend,com.itproject.backend.llm.RecommendationContextResolverTest,personaOnlyMessage_keepsCategoryPriceAndBrand_andSetsPersona,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationContextResolverTest,newCategory_doesNotCarryOldPersona,PASSED,0.0
+backend,com.itproject.backend.llm.RecommendationContextResolverTest,messageWithoutPersona_inheritsPersona,PASSED,0.0
+backend,com.itproject.backend.llm.RecommendationContextResolverTest,explicitCategory_startsNewTopic_withoutCarryingOldBudgetOrBrand,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationContextResolverTest,newPrice_replacesWholeOldPriceRange,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationContextResolverTest,newPersona_replacesOldPersona,PASSED,0.0
+backend,com.itproject.backend.llm.RecommendationContextResolverTest,multiKeyCategoryContext_isAccepted,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationContextResolverTest,brandOnlyContext_isValid_andKeepsSearchingAllCategories,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationContextResolverTest,noContext_returnsMessageConditionsUnchanged,PASSED,0.0
+backend,com.itproject.backend.llm.RecommendationContextResolverTest,contextIsValidatedAgainstRealData,PASSED,0.0
+backend,com.itproject.backend.llm.RecommendationContextResolverTest,priceTier_categoryWithoutPriceData_onlySortsAndDoesNotKeepOldBudget,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationContextResolverTest,priceTier_isRecomputedForInheritedCategory,PASSED,0.0
+backend,com.itproject.backend.llm.RecommendationContextResolverTest,newBrand_overridesOldBrand,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationContextResolverTest,unknownBrandRequested_dropsOldBrand_soNoticeAboutOtherBrandsIsTrue,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,parsesPriceRange,PASSED,0.003
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"colloquialCheapWords_areBudgetTier(String, String)[1]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"colloquialCheapWords_areBudgetTier(String, String)[2]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"colloquialCheapWords_areBudgetTier(String, String)[3]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,aliasMapsToBrandName,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"unknownWords_detection(String, boolean)[1]",PASSED,0.007
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"unknownWords_detection(String, boolean)[2]",PASSED,0.003
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"unknownWords_detection(String, boolean)[3]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"unknownWords_detection(String, boolean)[4]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"unknownWords_detection(String, boolean)[5]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"unknownWords_detection(String, boolean)[6]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,lightWork_isNotLightweight,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,lookalikeWords_areNotPersonas(String)[1],PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,lookalikeWords_areNotPersonas(String)[2],PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,lookalikeWords_areNotPersonas(String)[3],PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,lookalikeWords_areNotPersonas(String)[4],PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,lookalikeWords_areNotPersonas(String)[5],PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,lookalikeWords_areNotPersonas(String)[6],PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,lookalikeWords_areNotPersonas(String)[7],PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,lookalikeWords_areNotPersonas(String)[8],PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,ramMoreThan16_isASpec_notAPrice,PASSED,0.003
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesEnglishQuantity(String, int)[1]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesEnglishQuantity(String, int)[2]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesEnglishQuantity(String, int)[3]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesEnglishQuantity(String, int)[4]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesEnglishQuantity(String, int)[5]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,matchesCategoryBySynonym,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,relativeWordWithExplicitBudget_usesTheNumber,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[1]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[2]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[3]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[4]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[5]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[6]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[7]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[8]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[9]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[10]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[11]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[12]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[13]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[14]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[15]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[16]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[17]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[18]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[19]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[20]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[21]",PASSED,0.005
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[22]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[23]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[24]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[25]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[26]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[27]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[28]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[29]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[30]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[31]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[32]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[33]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[34]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[35]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[36]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[37]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[38]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[39]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[40]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[41]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[42]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[43]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[44]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[45]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesCommonSpellingsAndSynonyms(String, String)[46]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesEnglishAndUnitBudget(String, String, String)[1]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesEnglishAndUnitBudget(String, String, String)[2]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesEnglishAndUnitBudget(String, String, String)[3]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesEnglishAndUnitBudget(String, String, String)[4]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesEnglishAndUnitBudget(String, String, String)[5]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesEnglishAndUnitBudget(String, String, String)[6]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesEnglishAndUnitBudget(String, String, String)[7]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesEnglishAndUnitBudget(String, String, String)[8]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesEnglishAndUnitBudget(String, String, String)[9]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesEnglishAndUnitBudget(String, String, String)[10]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesEnglishAndUnitBudget(String, String, String)[11]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesEnglishAndUnitBudget(String, String, String)[12]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,programmer_isNotAPriceTier,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,programmerIsPersona_notPriceTier,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,quantityAndPriceRangeInSameMessage_bothParsed,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[1]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[2]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[3]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[4]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[5]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[6]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[7]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[8]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[9]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[10]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[11]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[12]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[13]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[14]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[15]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[16]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[17]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[18]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[19]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[20]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[21]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[22]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[23]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[24]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[25]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[26]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[27]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsAllFourPersonas(String, Persona)[28]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,personaCombinesWithBudgetTierAndExplicitPrice,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,noUnsupportedFeatures_inOrdinaryRequests,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,brandInCatalog_isAFilterNotUnknown,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,influencerAndVideoEditor_isAlsoAConflict,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,productLineIsNotReportedAsUnknownBrand,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,quantityIsClampedTo1to10,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,laptopWordContainingTop_isNotPremium,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,screenSizeRange_isNotAPriceRange,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,specWithAtMost_doesNotBecomeBudget_butRealBudgetStillWorks,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,parsesPriceRangeWithThaiConnector,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,unsupportedFeatureAlone_isNotUnderstoodByItself,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,parsesEnglishPriceRangeAndMinimum,PASSED,0.003
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,wirelessSynonym_stillMapsToHeadphone,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,explicitNumberBeatsTier,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,englishTierWords_andExplicitNumberStillWins,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,parsesMinPriceOnly,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,cheapTierWord_isStillBudgetTier,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,parsesToneMarkVariant_regression,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,modelNumberBeforeCountWord_isNotAQuantity,PASSED,0.004
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,brandInsideLongerBrandName_isNotAConflict,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,brandNotSoldInShop_isReportedAsUnknownAndNotUsedAsFilter,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,savingPhraseNotAboutPrice_isNotBudget,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"modelNumberRange_isNotAPriceRange(String, String)[1]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"modelNumberRange_isNotAPriceRange(String, String)[2]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"modelNumberRange_isNotAPriceRange(String, String)[3]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,cheaperThanBefore_isRelativePrice_notBudgetTier,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsPersona(String, Persona)[1]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsPersona(String, Persona)[2]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsPersona(String, Persona)[3]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsPersona(String, Persona)[4]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsPersona(String, Persona)[5]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsPersona(String, Persona)[6]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsPersona(String, Persona)[7]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsPersona(String, Persona)[8]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsPersona(String, Persona)[9]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"detectsPersona(String, Persona)[10]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,productTypeWeDoNotSell_isUnsupported,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,mousePadIsNeverTreatedAsMouse_evenWhenShopHasNoMousePadCategory,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,parsesPriceRangeWithBahtSuffixOrPriceWord,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,personaAloneIsNotEnoughToUnderstand,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,unrelatedTextIsNotUnderstood(String)[1],PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,unrelatedTextIsNotUnderstood(String)[2],PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,unrelatedTextIsNotUnderstood(String)[3],PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"unsupportedFeatures_areDetected(String, String)[1]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"unsupportedFeatures_areDetected(String, String)[2]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,noQuantityMentioned_isNull,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,bothTiersMentioned_isAmbiguous,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,originalFollowUpMessage_hasBudgetNoCategory_andFlagsSpecAsUnsupported,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,monitorSpecs_withoutBudget,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,parsesCategoryAndMaxBudget_existingPattern,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,studentPrice_isBudgetTier_usesCategoryP30AsMax,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,parsesExistingBudgetPhrasings_regression,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,englishWordsInsideOtherWordsOrUnitsAreNotPrices,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,shortBrandOnlyMatchesWholeWord,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,twoCatalogBrands_areReportedAsConflict_withoutPickingOne,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,premium_isPremiumTier_usesCategoryP70AsMin,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"rankableFeatures_areDetected(String, String)[1]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"rankableFeatures_areDetected(String, String)[2]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"rankableFeatures_areDetected(String, String)[3]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"rankableFeatures_areDetected(String, String)[4]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"rankableFeatures_areDetected(String, String)[5]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"rankableFeatures_areDetected(String, String)[6]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"rankableFeatures_areDetected(String, String)[7]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"rankableFeatures_areDetected(String, String)[8]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"rankableFeatures_areDetected(String, String)[9]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"rankableFeatures_areDetected(String, String)[10]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"rankableFeatures_areDetected(String, String)[11]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"rankableFeatures_areDetected(String, String)[12]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesRequestedQuantity(String, int)[1]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesRequestedQuantity(String, int)[2]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesRequestedQuantity(String, int)[3]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesRequestedQuantity(String, int)[4]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesRequestedQuantity(String, int)[5]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesRequestedQuantity(String, int)[6]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesRequestedQuantity(String, int)[7]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"parsesRequestedQuantity(String, int)[8]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,brandAndBudgetWithoutCategory_isUnderstood,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesEnglishPlurals(String, String)[1]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesEnglishPlurals(String, String)[2]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesEnglishPlurals(String, String)[3]",PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesEnglishPlurals(String, String)[4]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesEnglishPlurals(String, String)[5]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesEnglishPlurals(String, String)[6]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesEnglishPlurals(String, String)[7]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesEnglishPlurals(String, String)[8]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesEnglishPlurals(String, String)[9]",PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,"recognisesEnglishPlurals(String, String)[10]",PASSED,0.0
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,budgetOnlyOrTierOnly_isUnderstood,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,quantityRange_isNotReadAsPriceRange,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,samePersonaMentionedTwice_isNotAConflict,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,extractsBrandWithoutCategoryMatch,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,sameBrandInDifferentCase_isOneBrand,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,tierWithoutCategoryData_keepsTierButNoPriceFilter,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,colloquialCheapWord_explicitNumberStillWins,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,multiplePersonas_areReportedAsConflict_withoutPickingOne,PASSED,0.002
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,specPhrases_areNotUnknownWords,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,tierThresholdDependsOnCategory,PASSED,0.001
+backend,com.itproject.backend.llm.RecommendationQueryParserTest,singleBrand_isStillUsedAsFilter,PASSED,0.001
+backend,com.itproject.backend.llm.SpecQueryTest,ipxPattern_findsTheSameMatchesAsTheOldRegex,PASSED,0.002
+backend,com.itproject.backend.llm.SpecQueryTest,specNumbers_areRemovedBeforeBudgetParsing,PASSED,0.0
+backend,com.itproject.backend.llm.SpecQueryTest,comparatorWords_mapToOperators,PASSED,0.001
+backend,com.itproject.backend.llm.SpecQueryTest,gbAfterGraphicsCard_isVramNotRam,PASSED,0.001
+backend,com.itproject.backend.llm.SpecQueryTest,speakerWaterproofLevel,PASSED,0.001
+backend,com.itproject.backend.llm.SpecQueryTest,bareCapacity_smallIsRam_largeIsStorage,PASSED,0.001
+backend,com.itproject.backend.llm.SpecQueryTest,printerTypeWifiAndFunctions,PASSED,0.0
+backend,com.itproject.backend.llm.SpecQueryTest,gpuContextPattern_staysLinearOnAbnormallyLongText,PASSED,0.021
+backend,com.itproject.backend.llm.SpecQueryTest,mouseHz_isPollingRate_notRefreshRate,PASSED,0.001
+backend,com.itproject.backend.llm.SpecQueryTest,headphoneBatteryAndType,PASSED,0.001
+backend,com.itproject.backend.llm.SpecQueryTest,storageInTb_isConvertedToGb,PASSED,0.0
+backend,com.itproject.backend.llm.SpecQueryTest,moneyWithK_isNotAResolution,PASSED,0.0
+backend,com.itproject.backend.llm.SpecQueryTest,plainBudgetQuestion_hasNoSpecs,PASSED,0.001
+backend,com.itproject.backend.llm.SpecQueryTest,ramMoreThan16_isStrictlyGreater,PASSED,0.0
+backend,com.itproject.backend.llm.SpecQueryTest,keyboardLayoutAndSwitch,PASSED,0.001
+backend,com.itproject.backend.llm.SpecQueryTest,cpuNames,PASSED,0.001
+backend,com.itproject.backend.llm.SpecQueryTest,gpuContextPattern_givesTheSameAnswerAsTheOldRegexMeaning_onThousandsOfGeneratedTexts,PASSED,0.043
+backend,com.itproject.backend.llm.SpecQueryTest,monitorSizeRefreshPanelResolution,PASSED,0.002
+backend,com.itproject.backend.llm.SpecQueryTest,computerHardwareSpecs,PASSED,0.002
+backend,com.itproject.backend.llm.SpecQueryTest,adversarialMessages_atAndBeyondTheLengthLimit_finishQuickly,PASSED,1.545
+backend,com.itproject.backend.llm.SpecQueryTest,notebookWeight_inKg_isStoredInGrams,PASSED,0.001
+backend,com.itproject.backend.security.GoogleSignInVerifierTest,tokenForAnotherClientId_isRejected,PASSED,0.097
+backend,com.itproject.backend.security.GoogleSignInVerifierTest,tokenSignedByAnotherKey_isRejected,PASSED,0.165
+backend,com.itproject.backend.security.GoogleSignInVerifierTest,googleRejectsTheCode_isAuthFailed,PASSED,0.007
+backend,com.itproject.backend.security.GoogleSignInVerifierTest,validCode_exchangesWithPostmessageRedirect_andReturnsIdentityFromVerifiedToken,PASSED,0.003
+backend,com.itproject.backend.security.GoogleSignInVerifierTest,responseWithoutIdToken_isAuthFailed,PASSED,0.001
+backend,com.itproject.backend.security.GoogleSignInVerifierTest,unverifiedEmail_isReportedAsUnverified,PASSED,0.005
+backend,com.itproject.backend.security.GoogleSignInVerifierTest,expiredToken_isRejected,PASSED,0.002
+backend,com.itproject.backend.security.GoogleSignInVerifierTest,tokenFromAnotherIssuer_isRejected,PASSED,0.003
+backend,com.itproject.backend.security.GoogleSignInVerifierTest,notConfigured_isServiceUnavailable_andHidesClientId,PASSED,0.002
+backend,com.itproject.backend.security.JwtAuthFilterTest,usersWhoNeverChangedTheirPassword_acceptAnyValidToken,PASSED,0.0
+backend,com.itproject.backend.security.JwtAuthFilterTest,tokensIssuedBeforeThePasswordChange_areRejected,PASSED,0.0
+backend,com.itproject.backend.security.JwtSecretTest,configuredSecret_isUsedAsIs,PASSED,0.003
+backend,com.itproject.backend.security.JwtSecretTest,missingSecret_inDev_generatesARandomKeyPerStart,PASSED,0.0
+backend,com.itproject.backend.security.JwtSecretTest,theOldPublicExampleValue_isRejected,PASSED,0.0
+backend,com.itproject.backend.security.JwtSecretTest,tooShortSecret_isRejectedInEveryProfile,PASSED,0.001
+backend,com.itproject.backend.security.JwtSecretTest,missingSecret_outsideDev_refusesToStartWithAClearMessage,PASSED,0.0
+backend,com.itproject.backend.security.JwtSecretTest,tokensSignedWithOneSecret_areRejectedWithAnother,PASSED,0.005
+backend,com.itproject.backend.security.JwtSecretTestConfigTest,contextUsesTheTestOnlySecret,PASSED,0.002
+backend,com.itproject.backend.security.LoginRateLimitMockMvcTest,successBeforeTheLimit_resetsTheUsernameIpCounter,PASSED,0.133
+backend,com.itproject.backend.security.LoginRateLimitMockMvcTest,thirtyFailuresAcrossAccountsFromOneIp_blockThatIp,PASSED,0.024
+backend,com.itproject.backend.security.LoginRateLimitMockMvcTest,otherErrors_areNotCountedAsFailures,PASSED,0.018
+backend,com.itproject.backend.security.LoginRateLimitMockMvcTest,sameAccountFromAnotherIp_isNotBlocked,PASSED,0.014
+backend,com.itproject.backend.security.LoginRateLimitMockMvcTest,sixthAttemptAfterFiveFailures_gets429WithRetryAfter_andNeverReachesAuthentication,PASSED,0.013
+backend,com.itproject.backend.security.LoginRateLimitMockMvcTest,successfulLogins_doNotCountTowardsTheIpLimit,PASSED,0.021
+backend,com.itproject.backend.security.LoginRateLimitMockMvcTest,spoofedForwardedFor_doesNotChangeTheCountedIp,PASSED,0.009
+backend,com.itproject.backend.security.LoginRateLimitMockMvcTest,afterFifteenMinutes_loginCanBeTriedAgain,PASSED,0.009
+backend,com.itproject.backend.security.LoginRateLimitMockMvcTest,unknownUserAndWrongPassword_getIdenticalResponses_beforeAndAfterTheLimit,PASSED,0.011
+backend,com.itproject.backend.security.LoginRateLimitMockMvcTest,validationErrors_areNotCountedAsFailures,PASSED,0.012
+backend,com.itproject.backend.security.LoginRateLimiterTest,enabledFalse_isIgnoredOutsideDevProfile,PASSED,0.0
+backend,com.itproject.backend.security.LoginRateLimiterTest,thirtyFailuresAcrossManyUsernamesFromOneIp_blockThatIp,PASSED,0.0
+backend,com.itproject.backend.security.LoginRateLimiterTest,retryAfterShrinksAsTimePasses_andLoginIsAllowedAgainAfterTheWindow,PASSED,0.002
+backend,com.itproject.backend.security.LoginRateLimiterTest,successfulLogins_doNotAddToTheIpCounter,PASSED,0.001
+backend,com.itproject.backend.security.LoginRateLimiterTest,expiredKeys_areSweptAway,PASSED,0.0
+backend,com.itproject.backend.security.LoginRateLimiterTest,outcomeIsAppliedOnlyOnce,PASSED,0.0
+backend,com.itproject.backend.security.LoginRateLimiterTest,successBeforeTheLimit_resetsTheUsernameIpCounter_butNotTheIpCounter,PASSED,0.0
+backend,com.itproject.backend.security.LoginRateLimiterTest,forwardedForHeader_isIgnoredUnlessTrusted,PASSED,0.0
+backend,com.itproject.backend.security.LoginRateLimiterTest,abortedAttempt_isNotCounted,PASSED,0.0
+backend,com.itproject.backend.security.LoginRateLimiterTest,usernameIsUsedExactlyAsSent_likeTheAuthenticationLookup,PASSED,0.0
+backend,com.itproject.backend.security.LoginRateLimiterTest,concurrentAttempts_neverExceedTheLimit_becauseSlotsAreReservedBeforeAuthentication,PASSED,0.003
+backend,com.itproject.backend.security.LoginRateLimiterTest,fiveFailuresForSameUsernameAndIp_blockTheSixthWithRetryAfter,PASSED,0.001
+backend,com.itproject.backend.security.LoginRateLimiterTest,limitBelowOne_orEmptyWindow_isRejectedAtStartup_soRetryAfterAlwaysHasAnAttemptToWaitFor,PASSED,0.001
+backend,com.itproject.backend.security.LoginRateLimiterTest,sameUsernameFromAnotherIp_isNotBlockedByTheUsernameIpCounter,PASSED,0.0
+backend,com.itproject.backend.security.LoginRateLimiterTest,retryAfter_countsFromTheOldestFailureThatMustExpire_whenFailuresAreSpreadOut,PASSED,0.0
+backend,com.itproject.backend.security.RecommendRateLimiterTest,expiredKeysAreSweptSoMemoryDoesNotGrowForever,PASSED,0.001
+backend,com.itproject.backend.security.RecommendRateLimiterTest,keysAreCountedSeparately,PASSED,0.0
+backend,com.itproject.backend.security.RecommendRateLimiterTest,windowResetsAfterItExpires,PASSED,0.0
+backend,com.itproject.backend.security.RecommendRateLimiterTest,allowsUpToLimitThenBlocksWithRetryAfter,PASSED,0.0
+backend,com.itproject.backend.security.VerificationCodeRateLimiterTest,eachPurposeIsCountedSeparately,PASSED,0.0
+backend,com.itproject.backend.security.VerificationCodeRateLimiterTest,disabled_neverLimits,PASSED,0.0
+backend,com.itproject.backend.security.VerificationCodeRateLimiterTest,moreThanFivePerHour_isRejectedUntilTheOldestLeavesTheWindow,PASSED,0.001
+backend,com.itproject.backend.security.VerificationCodeRateLimiterTest,emailIsNormalised_andEachEmailIsCountedSeparately,PASSED,0.001
+backend,com.itproject.backend.security.VerificationCodeRateLimiterTest,secondRequestWithin60Seconds_isRejectedWithRetryAfter,PASSED,0.001
+backend,com.itproject.backend.service.AccountMailerTest,sendFailure_isLoggedNotThrown,PASSED,0.002
+backend,com.itproject.backend.service.AccountMailerTest,maskEmail_hidesMostOfTheLocalPart,PASSED,0.0
+backend,com.itproject.backend.service.AccountMailerTest,emailChangedNoticeFailure_isLoggedNotThrown,PASSED,0.001
+backend,com.itproject.backend.service.ActivityAnalyticsTest,majorityCategory_picksTheMostFrequent_tiesGoToTheFirstSeen,PASSED,0.001
+backend,com.itproject.backend.service.ActivityAnalyticsTest,percentages_alwaysSumTo100_andGiveTheRemainderToTheLargestFraction,PASSED,0.002
+backend,com.itproject.backend.service.ActivityAnalyticsTest,budgetPoint_usesMidpointWhenBothBoundsElseTheOneGiven,PASSED,0.0
+backend,com.itproject.backend.service.ActivityAnalyticsTest,priceRanges_upperBoundBelongsToTheLowerRange_andOnlyNonEmptyRangesAreReturned,PASSED,0.001
+backend,com.itproject.backend.service.ActivityAnalyticsTest,categories_sortedByCount_withThaiLabels_andIgnoreMissingCategory,PASSED,0.001
+backend,com.itproject.backend.service.ActivityAnalyticsTest,normalise_trimsAndCollapsesSpaces,PASSED,0.0
+backend,com.itproject.backend.service.ActivityAnalyticsTest,categories_showAtMostFour_andGroupTheRestAsOther,PASSED,0.0
+backend,com.itproject.backend.service.ActivityAnalyticsTest,noData_givesNoSlices,PASSED,0.002
+backend,com.itproject.backend.service.AvatarFileCheckTest,rejectsOtherContent_evenIfNamedLikeAnImage,PASSED,0.0
+backend,com.itproject.backend.service.AvatarFileCheckTest,recognisesJpegPngWebp_fromTheirFirstBytes,PASSED,0.0
+backend,com.itproject.backend.service.BrandResolverTest,productResponse_beforeBackfill_fallsBackToStoreBrand,PASSED,0.002
+backend,com.itproject.backend.service.BrandResolverTest,productResponse_usesDisplayBrand_andKeepsStoreBrandUntouched,PASSED,0.0
+backend,com.itproject.backend.service.BrandResolverTest,isKnown,PASSED,0.0
+backend,com.itproject.backend.service.CompareServiceTest,gpuTable_priceBrandCategory_bestValues,PASSED,0.002
+backend,com.itproject.backend.service.CompareServiceTest,normalizeIds_dedupeAndLimit,PASSED,0.001
+backend,com.itproject.backend.service.CompareServiceTest,differentKinds_notSameKind,PASSED,0.001
+backend,com.itproject.backend.service.CompareServiceTest,equalValues_noHighlight_andEqualPrices_noCheapest,PASSED,0.001
+backend,com.itproject.backend.service.CompareServiceTest,extraRows_onlyWhenSharedByTwoProducts,PASSED,0.002
+backend,com.itproject.backend.service.CompareServiceTest,missingProduct_404Message,PASSED,0.001
+backend,com.itproject.backend.service.FeatureRankerTest,ranking_featureScoreFirst_thenPriceNearBudget_thenOriginalOrder,PASSED,0.003
+backend,com.itproject.backend.service.FeatureRankerTest,budgetBonus_fullBetween60And100Percent,PASSED,0.0
+backend,com.itproject.backend.service.FeatureRankerTest,wirelessFromConnectionRow_orName,PASSED,0.001
+backend,com.itproject.backend.service.FeatureRankerTest,wireless_fewerThanFiveMatches_keepsTheRestAsFill,PASSED,0.0
+backend,com.itproject.backend.service.FeatureRankerTest,wireless_atLeastFiveMatches_dropsTheRest,PASSED,0.001
+backend,com.itproject.backend.service.FeatureRankerTest,featureMatch_nameOrSpecRow_isFull_descriptionOnly_isPartial,PASSED,0.0
+backend,com.itproject.backend.service.FeatureRankerTest,officeNotebook_meansOfficeBundled,PASSED,0.001
+backend,com.itproject.backend.service.FeatureRankerTest,ancMeansActiveNoiseCancelling_notMicEnc,PASSED,0.0
+backend,com.itproject.backend.service.PasswordResetServiceTest,resetPassword_validToken_updatesPassword_logsOutEverywhere,PASSED,0.375
+backend,com.itproject.backend.service.PasswordResetServiceTest,requestCode_tooSoon_isRejectedByRateLimiterBeforeTouchingUsers,PASSED,0.001
+backend,com.itproject.backend.service.PasswordResetServiceTest,resetPassword_tokenUsedOrExpiredOrUnknown_isRejected,PASSED,0.002
+backend,com.itproject.backend.service.PasswordResetServiceTest,verifyCode_wrong_reportsAttemptsLeft,PASSED,0.001
+backend,com.itproject.backend.service.PasswordResetServiceTest,verifyCode_unknownEmail_looksLikeAWrongCode,PASSED,0.001
+backend,com.itproject.backend.service.PasswordResetServiceTest,verifyCode_correct_issuesResetTokenStoredAsHash,PASSED,0.001
+backend,com.itproject.backend.service.PasswordResetServiceTest,requestCode_existingEmail_storesHashOnly_andEmailsSixDigitCode,PASSED,0.003
+backend,com.itproject.backend.service.PasswordResetServiceTest,requestCode_unknownEmail_returnsSameResponse_withoutCreatingCodeOrEmail,PASSED,0.0
+backend,com.itproject.backend.service.PasswordResetServiceTest,resetPassword_sameAsOldPassword_isRejected_withoutBurningToken,PASSED,0.001
+backend,com.itproject.backend.service.PasswordResetServiceTest,resetPassword_withAPasswordChangeToken_isRejected,PASSED,0.001
+backend,com.itproject.backend.service.ProductServiceSortTest,sortByPriceDesc_putsProductsWithoutPriceLast,SKIPPED,0.0
+backend,com.itproject.backend.service.ProductServiceSortTest,sortByPriceAsc_alsoKeepsProductsWithoutPriceLast,SKIPPED,0.0
+backend,com.itproject.backend.service.RecommendationServiceTest,followUp_explicitNewCategory_switchesCategory_andDropsOldConditions,PASSED,0.209
+backend,com.itproject.backend.service.RecommendationServiceTest,brandHasCategoryButNothingInBudget_noMismatchNotice,PASSED,0.002
+backend,com.itproject.backend.service.RecommendationServiceTest,brandWithoutProductsInCategory_saysWhereTheBrandIs_andDoesNotSwitchCategory,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,query_premiumTier_sortsByPriceDescending_defaultSizeIs5,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,query_nothingToFilterOn_isNotUnderstoodAndSkipsLlm,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,followUp_withoutFeatures_keepsFeaturesFromContext,PASSED,0.003
+backend,com.itproject.backend.service.RecommendationServiceTest,multiplePersonas_askToChoose_withoutSearching_withOrWithoutContext,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,query_specThatThisCategoryCannotRead_isReported_notUsedToFilter,PASSED,0.007
+backend,com.itproject.backend.service.RecommendationServiceTest,brandWithNoRecommendableProductsAnywhere_saysSoWithoutCategoryList,PASSED,0.002
+backend,com.itproject.backend.service.RecommendationServiceTest,auto_guest_returnsNewestProducts,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,followUp_budgetOnly_keepsInheritedPersonaRanking,PASSED,0.005
+backend,com.itproject.backend.service.RecommendationServiceTest,query_unsupportedProductType_answersPolitelyWithoutCallingLlm,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,followUp_noProductsInBudget_saysNotFound_andKeepsCriteria,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,multipleBrands_askToChoose_withoutSearching,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,query_brandAndBudgetTierWithoutCategory_stillSearchesAndExplainsWhyNoPriceRange,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,auto_loggedInWithFavorites_usesFavoritedCategoriesAndExcludesFavorites,PASSED,0.002
+backend,com.itproject.backend.service.RecommendationServiceTest,followUp_newPersona_replacesOldPersona_keepsCategoryAndBudget,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,query_ramMoreThan16_filtersBySpec_andNeverAsksAiToGuessFeatures,PASSED,0.005
+backend,com.itproject.backend.service.RecommendationServiceTest,followUp_budgetOnly_keepsHeadphoneCategoryFromContext,PASSED,0.002
+backend,com.itproject.backend.service.RecommendationServiceTest,ruleFeaturesFound_orNoUnknownWords_doesNotAskAi,PASSED,0.002
+backend,com.itproject.backend.service.RecommendationServiceTest,newChat_personaOnly_asksForProductType,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,query_videoEditor_ranksByRamAndGpu_fullMatchFirstThenPartial,PASSED,0.002
+backend,com.itproject.backend.service.RecommendationServiceTest,query_brandAndBudgetWithoutCategory_searchesAllCategoriesAndCallsLlm,PASSED,0.002
+backend,com.itproject.backend.service.RecommendationServiceTest,invalidContextPersona_discardsWholeContext,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,newChat_budgetOnly_asksForProductType_insteadOfSearchingAllCategories,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,query_noMatchingProducts_answersFixedTextWithoutLlm_andKeepsNotices,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,query_requestedQuantityAndBudgetTier_setPageSizeSortAndNotice,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,switchCategoryWithPersona_usesNewCategoryAndPersona_andSaysNoRankingForMouse,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,followUp_unrelatedMessage_withPersonaContext_isNotUnderstood,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,candidatesOutsideCategoryOrBudget_areDroppedBeforeLlmPayload,PASSED,0.002
+backend,com.itproject.backend.service.RecommendationServiceTest,query_specWithNoMatchingProduct_saysSoWithoutCallingLlm,PASSED,0.002
+backend,com.itproject.backend.service.RecommendationServiceTest,followUp_officeWorkerOnHeadphone_rankedByMicrophone_noDataSaysSo,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,followUp_programmer_keepsNotebookAndBudget_andRanksByRam,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,multiKeyCategory_keepsProductsFromEveryPartOfTheKey,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,auto_doesNotReturnCriteria_soChatStartsFreshAfterAuto,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,followUp_cheaperThanThis_asksForNumber_withoutSearchingOrGuessingBudget,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,followUp_influencerOnNotebook_notRanked_andSaysSo,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,query_personaOnCategoryWithoutRamOrGpu_isNotRanked_andSaysSo,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,query_videoEditorNoFullMatch_closestSpecComesFirst_notJustCheapest,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,query_budgetTierWithoutCategoryOrContext_asksForProductType,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,query_unknownBrand_addsFixedNoticeAndDoesNotFilterByBrand,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,aiFallbackFindsNothing_orFails_chatStillAnswers,PASSED,0.002
+backend,com.itproject.backend.service.RecommendationServiceTest,followUp_officeWorker_keepsNotebook_rankedByOfficeFeature,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,followUp_wirelessWithBudget_keepsCategory_andRanksWirelessFirst,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,followUp_goodSpec_keepsCategory_andSaysItCannotFilterBySpec,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,switchCategoryWithoutPersona_doesNotCarryOldPersona,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,unknownWords_noRuleFeatures_asksAiFallback_andSaysItWasInterpreted,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,query_personaWithNoMatchingProducts_stillReturnsProductsAndSaysSo,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,allCandidatesOutsideCriteria_answersNotFound_withoutCallingLlm,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,query_programmer_putsRam16PlusFirst_butKeepsOthersInResult,PASSED,0.002
+backend,com.itproject.backend.service.RecommendationServiceTest,invalidContext_isIgnored_andNeverUsedAsSearchCondition,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,compareExplain_missingId_throwsThaiNotFound,PASSED,0.002
+backend,com.itproject.backend.service.RecommendationServiceTest,multiKeyCategory_brandInAnyPart_isNotAMismatch,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,followUp_unrelatedMessage_isNotUnderstood_evenWithContext,PASSED,0.001
+backend,com.itproject.backend.service.RecommendationServiceTest,query_persona_fetchesLargerPoolThenCutsToRequestedSize,PASSED,0.001
+backend,com.itproject.backend.service.SeoServiceTest,sitemap_isCachedForTenMinutes_thenRebuiltFromDb,PASSED,0.001
+backend,com.itproject.backend.service.SpecExtractorTest,ramKitWithBulletSpec_fallsBackToProductName,PASSED,0.001
+backend,com.itproject.backend.service.SpecExtractorTest,notebookSpecWithBothIntegratedAndDiscrete_usesDiscrete,PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[1]",PASSED,0.001
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[2]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[3]",PASSED,0.001
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[4]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[5]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[6]",PASSED,0.001
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[7]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[8]",PASSED,0.001
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[9]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[10]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[11]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[12]",PASSED,0.001
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[13]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[14]",PASSED,0.001
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[15]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[16]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[17]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[18]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"mapsGpuModelsToTiers(String, int)[19]",PASSED,0.001
+backend,com.itproject.backend.service.SpecExtractorTest,jibComputerSetReadsSpecFromProductNameAndSkipsVram,PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,unknownDiscreteModelIsLowestTier_butLookalikesAreIgnored,PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[1]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[2]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[3]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[4]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[5]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[6]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[7]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[8]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[9]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[10]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[11]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[12]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[13]",PASSED,0.001
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[14]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[15]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[16]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[17]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,"extractsRamFromEveryFormatSeenInDb(String, int)[18]",PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,integratedGraphicsAreTierZero,PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,noSpecInformation_returnsUnknownRamAndNoGpu,PASSED,0.001
+backend,com.itproject.backend.service.SpecExtractorTest,vramAndStorageAreNotMistakenForRam,PASSED,0.0
+backend,com.itproject.backend.service.SpecExtractorTest,spacingAndCaseDoNotMatter,PASSED,0.001
+backend,com.itproject.backend.service.SpecFieldsTest,gpuJib_bulletPairsAfterMarketingText,PASSED,0.002
+backend,com.itproject.backend.service.SpecFieldsTest,headphoneAdvice_pairsInsideSlashList,PASSED,0.001
+backend,com.itproject.backend.service.SpecFieldsTest,notebookAdvice_slashSeparated,PASSED,0.001
+backend,com.itproject.backend.service.SpecFieldsTest,mouseBanana_sensorResolutionIsDpiNotSensor,PASSED,0.001
+backend,com.itproject.backend.service.SpecFieldsTest,ramAndCpuNumbers,PASSED,0.0
+backend,com.itproject.backend.service.SpecFieldsTest,gpuAdvice_shortPortNotation,PASSED,0.0
+backend,com.itproject.backend.service.SpecFieldsTest,mouseJib_pairsKeepSlashValues,PASSED,0.001
+backend,com.itproject.backend.service.SpecFieldsTest,headphone_encIsNotAnc_andBluetoothNotDuplicated,PASSED,0.0
+backend,com.itproject.backend.service.SpecFieldsTest,kindFromNamePrefix,PASSED,0.0
+backend,com.itproject.backend.service.SpecFieldsTest,notebookJib_pipeSeparated,PASSED,0.0
+backend,com.itproject.backend.service.SpecFieldsTest,emptySpec_noGuessing,PASSED,0.001
+backend,com.itproject.backend.service.SpecFilterTest,ramAtLeast16_keeps16And32GB,PASSED,0.002
+backend,com.itproject.backend.service.SpecFilterTest,notebookScreenSizeAndRefresh_areReadFromScreenText,PASSED,0.002
+backend,com.itproject.backend.service.SpecFilterTest,severalSpecs_mustAllMatch,PASSED,0.004
+backend,com.itproject.backend.service.SpecFilterTest,storageAtLeast1TB,PASSED,0.0
+backend,com.itproject.backend.service.SpecFilterTest,ramMoreThan16_keepsOnly32GB_andCountsUnreadable,PASSED,0.001
+backend,com.itproject.backend.service.SpecFilterTest,noConstraints_returnsInputUnchanged,PASSED,0.0
+backend,com.itproject.backend.service.SpecFilterTest,gpuModel_matchesThatModelOnly,PASSED,0.002
+backend,com.itproject.backend.service.SpecFilterTest,monitorSizeAndPanel,PASSED,0.003
+backend,com.itproject.backend.service.SpecFilterTest,specThatNoProductCanBeRead_isReportedInsteadOfEmptyingTheResult,PASSED,0.002
+backend,com.itproject.backend.service.SpecFilterTest,ramAtMost8_keeps8GBOnly,PASSED,0.001
+backend,com.itproject.backend.service.SpecFilterTest,cpuFamily,PASSED,0.002
+backend,com.itproject.backend.service.SpecFilterTest,hardwareCategory_otherKindsAreSkipped_notCountedAsUnreadable,PASSED,0.001
+backend,com.itproject.backend.service.SpecHighlightsTest,missingSpecsAreSkipped_neverEmptyLabels_atMostThree,PASSED,0.0
+backend,com.itproject.backend.service.SpecHighlightsTest,notebook_storage_ssdType_cpu,PASSED,0.0
+backend,com.itproject.backend.service.SpecHighlightsTest,keyboard_model_keys_connection,PASSED,0.001
+backend,com.itproject.backend.service.SpecHighlightsTest,mouse_dpi_buttons_connection,PASSED,0.0
+backend,com.itproject.backend.service.SpecHighlightsTest,otherCategories,PASSED,0.001
+backend,com.itproject.backend.service.UserActivityChatTest,sameQuestionInADifferentChat_isANewHistoryRow,PASSED,0.006
+backend,com.itproject.backend.service.UserActivityChatTest,guest_isNeverRecorded,PASSED,0.0
+backend,com.itproject.backend.service.UserActivityChatTest,questionsOfOneChat_areOneHistoryItem_titledByTheFirstQuestion,PASSED,0.003
+backend,com.itproject.backend.service.UserActivityChatTest,botText_matchesWhatTheChatPageShows,PASSED,0.001
+backend,com.itproject.backend.service.UserActivityChatTest,deletingSomeoneElsesItem_isNotFound,PASSED,0.002
+backend,com.itproject.backend.service.UserActivityChatTest,brokenProductsJson_showsTheTextWithoutProducts,PASSED,0.003
+backend,com.itproject.backend.service.UserActivityChatTest,deletingAChatItem_deletesTheWholeChat,PASSED,0.0
+backend,com.itproject.backend.service.UserActivityChatTest,chat_isReadBackWithProductsAsTheyWere,PASSED,0.005
+backend,com.itproject.backend.service.UserActivityChatTest,deletingAnOrdinaryItem_deletesOnlyThatRow,PASSED,0.001
+backend,com.itproject.backend.service.UserActivityChatTest,firstQuestion_createsChat_andStoresQuestionAnswerAndProductsAsTheyWere,PASSED,0.003
+backend,com.itproject.backend.service.UserActivityChatTest,sameQuestionWithinAMinute_inTheSameChat_isOneHistoryRow_butBothAnswersAreKept,PASSED,0.001
+backend,com.itproject.backend.service.UserActivityChatTest,nextQuestion_sameChatKey_appendsToTheSameChat,PASSED,0.001
+backend,com.itproject.backend.service.UserActivityChatTest,deleteAll_removesChatsToo,PASSED,0.001
+backend,com.itproject.backend.service.UserActivityChatTest,autoRecommend_isRecordedOnlyWithAChat,PASSED,0.001
+backend,com.itproject.backend.service.UserActivityChatTest,withoutChatKey_orMalformedKey_onlyTheSearchIsRecorded,PASSED,0.001
+backend,com.itproject.backend.service.UserActivityChatTest,someoneElsesChat_isNotFound,PASSED,0.001
+backend,com.itproject.backend.service.VerificationCodeServiceTest,issue_invalidatesOnlyThatPurpose_andStoresTargetEmail,PASSED,0.002
+backend,com.itproject.backend.service.VerificationCodeServiceTest,verify_correct_isSingleUse,PASSED,0.001
+backend,com.itproject.backend.service.VerificationCodeServiceTest,codeHash_differsPerUser_soACodeCannotBeReplayedOnAnotherAccount,PASSED,0.0
+backend,com.itproject.backend.service.VerificationCodeServiceTest,actionToken_ofOnePurpose_isRejectedByAnother,PASSED,0.002
+backend,com.itproject.backend.service.VerificationCodeServiceTest,verify_looksUpTheLatestCodeOfTheRequestedPurposeOnly,PASSED,0.001
+backend,com.itproject.backend.service.VerificationCodeServiceTest,verify_expired_and_locked,PASSED,0.002
+backend,com.itproject.backend.testsupport.GuardSocketFactoryTest,ord11d_poolNameDoesNotGrantAccess,PASSED,1.027
+backend,com.itproject.backend.testsupport.GuardSocketFactoryTest,ord11a_unsealedHikariPoolCannotConnectEvenToTheAllowedUrl,PASSED,1.008
+backend,com.itproject.backend.testsupport.GuardSocketFactoryTest,decide_allowsOnlyRegisteredTokenToTheTestDatabaseEndpoint,PASSED,0.001
+backend,com.itproject.backend.testsupport.GuardSocketFactoryTest,ord11b_driverManagerCannotConnectEvenToTheAllowedUrl,PASSED,0.001
+backend,com.itproject.backend.testsupport.GuardSocketFactoryTest,harnessDetectsReach_whenGuardIsNotUsed,PASSED,0.324
+backend,com.itproject.backend.testsupport.GuardSocketFactoryTest,l0RefusesBeforeTcp_driverDefaultsHaveNoToken,PASSED,0.329
+backend,com.itproject.backend.testsupport.GuardSocketFactoryTest,factory_rejectsOverloadsThatConnectInsideTheFactory,PASSED,0.002
+backend,com.itproject.backend.testsupport.GuardSocketFactoryTest,ord11c_unregisteredTokenIsRefused,PASSED,1.005
+backend,com.itproject.backend.testsupport.GuardSocketFactoryTest,socket_refusesBindAndUnknownDestinationsWithoutCallingSuperConnect,PASSED,0.001
+backend,com.itproject.backend.testsupport.GuardSqlTest,buildRejectsValuesThatCouldBreakOutOfTheSqlLiteral,PASSED,0.0
+backend,com.itproject.backend.testsupport.GuardSqlTest,guardSqlChecksEveryIdentityAndHasNoResultSetToPassWithZeroRows,PASSED,0.0
+backend,com.itproject.backend.testsupport.GuardSqlTest,driverConfigMakesTheGuardFactoryTheDefaultForEveryPgjdbcConnection,PASSED,0.003
+backend,com.itproject.backend.testsupport.GuardSqlTest,testConfigAndComposePointAtTheSameIsolatedDatabase,PASSED,0.001
+backend,com.itproject.backend.testsupport.GuardSqlTest,markerTokenMatchesTheInitScripts,PASSED,0.001
+backend,com.itproject.backend.testsupport.GuardSqlTest,appUserIsANonPrivilegedRoleCreatedByInit_withOnlyDmlGrants,PASSED,0.001
+backend,com.itproject.backend.testsupport.StoreHostGuardTest,httpClientCallToAStore_failsBeforeAnyRequestLeaves,PASSED,0.005
+backend,com.itproject.backend.testsupport.StoreHostGuardTest,storeHosts_areBlockedAtDnsLookup_andRecorded,PASSED,0.001
+backend,com.itproject.backend.testsupport.StoreHostGuardTest,otherHostsStillResolve,PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseGuardListenerTest,runsAfterDependencyInjection,PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseGuardListenerTest,fails_whenDataSourcesExistButNothingWasSealed,PASSED,0.062
+backend,com.itproject.backend.testsupport.TestDatabaseGuardListenerTest,fails_whenADataSourceCannotBeUnwrappedToHikari,PASSED,0.002
+backend,com.itproject.backend.testsupport.TestDatabaseGuardListenerTest,passes_whenADelegatingWrapperUnwrapsToTheSealedPool,PASSED,0.001
+backend,com.itproject.backend.testsupport.TestDatabaseGuardListenerTest,passes_whenTheOnlyDataSourceIsTheSealedPool,PASSED,0.001
+backend,com.itproject.backend.testsupport.TestDatabaseGuardListenerTest,passes_whenTheContextHasNoDataSourceAtAll,PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseGuardListenerTest,fails_whenADataSourceIsNotTheSealedInstance,PASSED,0.001
+backend,com.itproject.backend.testsupport.TestDatabaseGuardListenerTest,fails_whenTheGuardStateIsMissing,PASSED,0.001
+backend,com.itproject.backend.testsupport.TestDatabaseIdentityIT,l3t1_testDatabasePasses_andIsTheSeededIsolatedDatabase,PASSED,0.016
+backend,com.itproject.backend.testsupport.TestDatabaseIdentityIT,l3t2_wrongDatabaseIsRejectedEvenWithAValidMarker,PASSED,0.019
+backend,com.itproject.backend.testsupport.TestDatabaseIdentityIT,l3t3_wrongClusterIsRejected,PASSED,0.017
+backend,com.itproject.backend.testsupport.TestDatabaseIdentityIT,l3t7_unseededDatabaseIsRejected,PASSED,0.019
+backend,com.itproject.backend.testsupport.TestDatabaseIdentityIT,l3t5_missingMarkerIsRejected,PASSED,0.013
+backend,com.itproject.backend.testsupport.TestDatabaseIdentityIT,l3t6_tokenMismatchIsRejected,PASSED,0.014
+backend,com.itproject.backend.testsupport.TestDatabaseIdentityIT,l3t4_wrongUserIsRejected,PASSED,0.013
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,acceptsOnlyTheCanonicalTestDatabase,PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,problemMessagesNeverEchoTheConfiguredUrl,PASSED,0.001
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,rejectsEverythingElse(String)[1],PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,rejectsEverythingElse(String)[2],PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,rejectsEverythingElse(String)[3],PASSED,0.001
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,rejectsEverythingElse(String)[4],PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,rejectsEverythingElse(String)[5],PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,rejectsEverythingElse(String)[6],PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,rejectsEverythingElse(String)[7],PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,rejectsEverythingElse(String)[8],PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,rejectsEverythingElse(String)[9],PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,rejectsEverythingElse(String)[10],PASSED,0.001
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,rejectsEverythingElse(String)[11],PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,rejectsEverythingElse(String)[12],PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,rejectsEverythingElse(String)[13],PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,rejectsEverythingElse(String)[14],PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,rejectsEverythingElse(String)[15],PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,rejectsWhenDevDatabaseCollidesWithTestDatabase,PASSED,0.0
+backend,com.itproject.backend.testsupport.TestDatabaseUrlValidatorTest,rejectsMissingUrlAndWrongUser,PASSED,0.0
+backend,com.itproject.backend.util.TextCutsTest,sameResultAsTheOldRegexesOnRandomText,PASSED,0.025
+backend,com.itproject.backend.util.TextCutsTest,beforeSpacedDash_examples,PASSED,0.001
+backend,com.itproject.backend.util.TextCutsTest,withoutTrailingParenthesis_examples,PASSED,0.0
+frontend,ProductDetailComponent,เปิดหน้าสินค้า -> บันทึกประวัติการเข้าชม (service ข้ามเองถ้าไม่ได้ล็อกอิน),PASSED,0.060
+frontend,ProductDetailComponent,"ปุ่มไปร้านระบุชื่อร้าน เปิดแท็บใหม่ และมี rel=""noopener""",PASSED,0.003
+frontend,ProductDetailComponent,แสดงวันที่ของราคา และรูป mockup ตามหมวด (ไม่มีลิงก์รูป),PASSED,0.003
+frontend,ProductDetailComponent,title/description เฉพาะสินค้า และ canonical เป็นหน้าสินค้านั้น,PASSED,0.004
+frontend,GoogleSignInService,เปิด popup แบบ authorization code ขอแค่ openid email profile ด้วย Client ID จาก backend -> ได้ code,PASSED,0.002
+frontend,GoogleSignInService,ไม่มี Client ID จาก backend -> ปิดปุ่ม และ requestCode ไม่เปิด popup,PASSED,0.001
+frontend,GoogleSignInService,เบราว์เซอร์บล็อก popup -> popup_blocked,PASSED,0.001
+frontend,GoogleSignInService,ยังไม่มีสคริปต์ -> โหลดสคริปต์ทางการของ Google ครั้งเดียว; โหลดไม่ได้ -> unavailable,PASSED,0.001
+frontend,GoogleSignInService,ผู้ใช้ปิด popup หรือกดปฏิเสธ -> cancelled,PASSED,0.001
+frontend,AiChatPanelComponent: ตรวจแป้นพิมพ์มือถือ,iOS: แป้นพิมพ์บังส่วนล่างของจอ (layout เท่าเดิม) -> เปิด แล้วยกช่องพิมพ์ขึ้น; ปิดแป้นพิมพ์ -> ปิด,PASSED,0.047
+frontend,AiChatPanelComponent: ตรวจแป้นพิมพ์มือถือ,Android (resizes-content): ทั้งหน้าเตี้ยลง keyboardOffset = 0 แต่ยังนับว่าแป้นพิมพ์เปิด,PASSED,0.005
+frontend,AiChatPanelComponent: ตรวจแป้นพิมพ์มือถือ,จอเตี้ยลงนิดเดียว (แถบ address bar) หรือไม่ได้โฟกัสช่องพิมพ์ -> ไม่นับเป็นแป้นพิมพ์,PASSED,0.003
+frontend,FavoriteService,loading$ เป็นจริงระหว่างโหลดรายการ,PASSED,0.001
+frontend,FavoriteService,เพิ่มปกติไม่ส่ง savedAt; เลิกทำส่งเวลาบันทึกเดิมไปด้วย,PASSED,0.001
+frontend,FavoriteService,ลบ -> รายการลดทันที (ตัวเลข navbar) ล้มเหลวก็คืนค่าเดิม,PASSED,0.001
+frontend,OtpInputComponent,วางรหัส 6 หลักได้ในครั้งเดียว (ตัดอักขระอื่นทิ้ง) และ emit completed,PASSED,0.008
+frontend,OtpInputComponent,มือถือเติมรหัสทั้งชุดลงช่องแรก (one-time-code) -> กระจายครบทุกช่อง,PASSED,0.003
+frontend,OtpInputComponent,พิมพ์ตัวเลขแล้วเลื่อนไปช่องถัดไปอัตโนมัติ,PASSED,0.003
+frontend,OtpInputComponent,ไม่รับตัวอักษรที่ไม่ใช่ตัวเลข,PASSED,0.002
+frontend,OtpInputComponent,พิมพ์ครบ 6 หลักทีละตัว -> emit completed ครั้งเดียว,PASSED,0.003
+frontend,OtpInputComponent,clear() ล้างทุกช่อง,PASSED,0.003
+frontend,OtpInputComponent,"มี 6 ช่อง แต่ละช่องมี aria-label ""หลักที่ n"" และช่องแรกรองรับ one-time-code",PASSED,0.001
+frontend,OtpInputComponent,Backspace ในช่องว่าง -> ลบช่องก่อนหน้าแล้วถอยกลับไปช่องนั้น,PASSED,0.003
+frontend,OtpInputComponent,ลูกศรซ้าย/ขวาเลื่อนช่องได้,PASSED,0.003
+frontend,RecommendationsComponent,auto recommend sends the chat id of the current chat,PASSED,0.047
+frontend,RecommendationsComponent,shows the backend 429 message in the chat and stops loading,PASSED,0.004
+frontend,RecommendationsComponent,new chat clears the persona together with the rest of the context,PASSED,0.008
+frontend,RecommendationsComponent,newChatId falls back to a valid UUID when crypto.randomUUID is unavailable,PASSED,0.004
+frontend,RecommendationsComponent,opens the login modal when a guest has used up the free quota,PASSED,0.004
+frontend,RecommendationsComponent,sends no context on the first message of a chat,PASSED,0.006
+frontend,RecommendationsComponent,shows the backend notice before the AI narration,PASSED,0.004
+frontend,RecommendationsComponent,replaces the context with the newest criteria from the backend,PASSED,0.004
+frontend,RecommendationsComponent,keeps the persona context when the backend asks the user to choose between personas,PASSED,0.004
+frontend,RecommendationsComponent,auto recommend clears the context,PASSED,0.004
+frontend,RecommendationsComponent,sends the persona back as part of the context on the next message,PASSED,0.003
+frontend,RecommendationsComponent,"sends the same chat id for every message of one chat, and a new one after ""new chat""",PASSED,0.004
+frontend,RecommendationsComponent,new chat clears messages and context,PASSED,0.004
+frontend,RecommendationsComponent,แป้นพิมพ์มือถือเปิด (ai-chat-panel แจ้ง) -> พับแถบหัวหน้า; ปิดแล้วกางกลับ,PASSED,0.005
+frontend,RecommendationsComponent,should create,PASSED,0.004
+frontend,RecommendationsComponent,new chat is ignored while a request is still loading,PASSED,0.003
+frontend,RecommendationsComponent,shows a polite message on 503 without a body and stops loading,PASSED,0.003
+frontend,RecommendationsComponent,keeps the previous context when the backend asks back instead of searching,PASSED,0.003
+frontend,RecommendationsComponent,sends the previous criteria as context on the follow-up message,PASSED,0.004
+frontend,PrivacyPolicyComponent,อีเมลติดต่อมาจาก CONTACT_EMAIL ของ backend (ที่เดียวกับ footer); ยังไม่ตั้ง -> บอกว่ายังไม่ได้ระบุ,PASSED,0.051
+frontend,PrivacyPolicyComponent,อยู่ที่ route /privacy และมี SEO ของตัวเอง,PASSED,0.009
+frontend,PrivacyPolicyComponent,เปิดหน้าแล้วเริ่มที่บนสุด (มาจากลิงก์ใน footer ท้ายหน้า),PASSED,0.013
+frontend,PrivacyPolicyComponent,ลิงก์จัดการข้อมูลด้วยตัวเอง: โปรไฟล์ ประวัติ รายการโปรด และลบบัญชีเองได้ที่หน้าโปรไฟล์ (ขอสำเนายังส่งอีเมล),PASSED,0.007
+frontend,PrivacyPolicyComponent,สารบัญเลื่อนไปหัวข้อในหน้าเดียวกัน (ไม่เปลี่ยนหน้า) และย้ายโฟกัสไปหัวข้อ,PASSED,0.011
+frontend,PrivacyPolicyComponent,"ตรงกับที่ระบบทำจริง: ชื่อ cookie/localStorage, ไม่เก็บรูปจาก Google, AI รันเอง",PASSED,0.008
+frontend,PrivacyPolicyComponent,ระยะเก็บ log ตรงกับ logging ใน docker-compose.yml (10 MB x 10 ไฟล์ ≈ 100 MB ต่อส่วน),PASSED,0.007
+frontend,PrivacyPolicyComponent,กรอกรายละเอียดครบแล้ว — ไม่มี [ช่องว่าง] เหลือ,PASSED,0.007
+frontend,PrivacyPolicyComponent,มีหัวข้อครบตามที่ต้องการ และวันที่ปรับปรุงล่าสุด,PASSED,0.007
+frontend,HistoryService,ไม่ได้ล็อกอิน -> ไม่ส่งอะไรไปบันทึกเลย,PASSED,0.001
+frontend,HistoryService,อ่าน/ลบ ใช้ endpoint ตามวันที่และช่วงที่เลือก,PASSED,0.002
+frontend,HistoryService,ล็อกอินอยู่ -> บันทึกคำค้น (ตัดช่องว่าง) และการเข้าชม; คำค้นว่างไม่ส่ง; error ไม่หลุดออกมา,PASSED,0.000
+frontend,CompareBarComponent,ไม่มีสินค้า -> ไม่แสดงแถบและไม่มีที่ว่างท้ายหน้า,PASSED,0.006
+frontend,CompareBarComponent,การ์ดในแถบ: รูป 64px ชื่อเต็ม (ตัด 2 บรรทัดด้วย CSS) ราคา และปุ่ม X อยู่ในการ์ดพร้อม aria-label,PASSED,0.008
+frontend,CompareBarComponent,มีที่ว่างท้ายหน้าเท่าความสูงแถบ เนื้อหาท้ายหน้าจึงเลื่อนพ้นแถบได้,PASSED,0.054
+frontend,CompareBarComponent,ย่อแถบ -> ซ่อนการ์ดและปุ่ม เหลือหัวแถบ,PASSED,0.002
+frontend,CompareBarComponent,กด X -> เอาชิ้นนั้นออก; ล้างทั้งหมด -> แถบหาย,PASSED,0.003
+frontend,CompareBarComponent,ปุ่มเปรียบเทียบกดได้เมื่อมีอย่างน้อย 2 ชิ้น แล้วไปหน้าเปรียบเทียบ,PASSED,0.003
+frontend,CompareBarComponent > หน้าแชท AI (ChatDockService.active$),เพิ่มสินค้าระหว่างอยู่หน้าแชท -> ไม่กางเอง (ไม่บังแชท) แต่จำนวนเปลี่ยน,PASSED,0.002
+frontend,CompareBarComponent > หน้าแชท AI (ChatDockService.active$),"ออกจากหน้าแชท -> กลับเป็นแบบเดิมทุกอย่าง (กาง, ล่างจอ, มีที่ว่างท้ายหน้า)",PASSED,0.003
+frontend,CompareBarComponent > หน้าแชท AI (ChatDockService.active$),"หุบเป็นแบบย่อ: ""เปรียบเทียบ 2/4"" + ปุ่มเปรียบเทียบ ไม่มีการ์ด/ล้างทั้งหมด และวางเหนือช่องพิมพ์ ไม่มีที่ว่างท้ายหน้าซ้ำ",PASSED,0.004
+frontend,CompareBarComponent > หน้าแชท AI (ChatDockService.active$),แบบย่อกดเปรียบเทียบได้เลย; กดหัวแถบแล้วกางเต็ม (การ์ด + ล้างทั้งหมด),PASSED,0.003
+frontend,DeleteAccountComponent,ระหว่างลบ: ปุ่มแสดงสถานะ และปิด dialog/แก้ช่องไม่ได้,PASSED,0.023
+frontend,DeleteAccountComponent,ยกเลิก -> ปิด dialog ไม่เรียก API,PASSED,0.002
+frontend,DeleteAccountComponent,บัญชี Google (ไม่มีรหัสผ่าน): ขอรหัสทางอีเมล แล้วยืนยันด้วยรหัส 6 หลัก,PASSED,0.006
+frontend,DeleteAccountComponent,"ConfirmDialog ตัวเดิม: อธิบายว่าจะลบอะไร กู้คืนไม่ได้ — ปุ่มยืนยันกดได้เมื่อพิมพ์ ""ลบบัญชี"" และกรอกรหัสผ่านแล้ว",PASSED,0.003
+frontend,DeleteAccountComponent,รหัสผ่านผิด: ข้อความภาษาไทยพร้อมจำนวนครั้งที่เหลือ ไม่ออกจากระบบ และล้างช่องรหัสผ่านให้กรอกใหม่,PASSED,0.003
+frontend,DeleteAccountComponent,ลบสำเร็จ: ส่งคำยืนยัน+รหัสผ่าน แล้วออกจากระบบ ล้างรายการเปรียบเทียบ กลับหน้าแรก และแจ้งว่าลบเรียบร้อย,PASSED,0.002
+frontend,DeleteAccountComponent,โซนอันตรายบอกว่าจะลบอะไร ปุ่มสีแดง และยังไม่เปิด dialog,PASSED,0.001
+frontend,DeleteAccountComponent,หมดเวลา / ต่อเซิร์ฟเวอร์ไม่ได้ / เซิร์ฟเวอร์ error -> ข้อความภาษาไทย,PASSED,0.003
+frontend,ProductCardComponent,กดเปรียบเทียบ -> toggle ในแถบเปรียบเทียบ; แถบเต็มและยังไม่อยู่ในแถบ -> ปุ่มกดไม่ได้พร้อมบอกเหตุผล,PASSED,0.002
+frontend,ProductCardComponent,กดรายการโปรดตอนล็อกอิน -> toggle ในระบบเดิม; ยังไม่ล็อกอิน -> popup ล็อกอิน,PASSED,0.001
+frontend,ProductCardComponent,ปุ่มทั้งสองมี aria-label และ tooltip บอกว่าทำอะไร และเปลี่ยนตามสถานะ,PASSED,0.002
+frontend,ProductCardComponent,"สินค้าไม่มีราคา -> ""ไม่มีข้อมูลราคา"" แทน ฿0",PASSED,0.001
+frontend,ProductCardComponent,ไม่แสดงวันที่ราคาบนการ์ด (ย้ายไปหน้ารายละเอียดสินค้า),PASSED,0.001
+frontend,ProductCardComponent,"แสดงตามดีไซน์: ป้ายหมวดภาษาไทย ชื่อ ""ราคาเฉพาะออนไลน์"" ราคา และปุ่มดูรายละเอียดไปหน้าสินค้า",PASSED,0.002
+frontend,AuthService,restoreSession(): ไม่มี cookie (401) -> ไม่ error แค่เริ่มแบบยังไม่ login,PASSED,0.001
+frontend,AuthService,refresh() ที่ถูกเรียกพร้อมกันหลายครั้ง ยิง /refresh แค่ครั้งเดียว,PASSED,0.001
+frontend,AuthService,refresh() ล้มเพราะเน็ต/backend ล่ม (ไม่ใช่ 401) -> ไม่ล้างสถานะ login,PASSED,0.001
+frontend,AuthService,ลบ token เก่าจากระบบเดิมที่ค้างใน localStorage/sessionStorage ทิ้งตอนเริ่ม,PASSED,0.001
+frontend,AuthService,logout(): ล้างสถานะทันทีและเรียก /logout พร้อม cookie ให้ backend revoke refresh token,PASSED,0.001
+frontend,AuthService,logout() ขณะอยู่หน้าที่ต้อง login -> พากลับหน้าหลัก,PASSED,0.005
+frontend,AuthService,register(): auto-login และส่ง withCredentials (backend ตั้ง session cookie),PASSED,0.001
+frontend,AuthService,loginWithGoogle() ไม่ผ่าน -> ยังไม่ login และส่ง error ต่อให้ฟอร์ม,PASSED,0.001
+frontend,AuthService,loginWithGoogle(): ส่งแค่ code + rememberMe พร้อม X-Requested-With และ withCredentials แล้ว login แบบเดียวกับ login(),PASSED,0.001
+frontend,AuthService,เริ่มต้นยังไม่ login,PASSED,0.001
+frontend,AuthService,login ไม่ผ่าน (401) -> ยังไม่ login และส่ง error ต่อให้ฟอร์มแสดงข้อความ,PASSED,0.000
+frontend,AuthService,login() ไม่ระบุ rememberMe -> ส่ง false,PASSED,0.001
+frontend,AuthService,login() ส่ง rememberMe ไป backend พร้อม withCredentials (ให้ browser รับ refresh cookie),PASSED,0.001
+frontend,AuthService,restoreSession(): cookie ยังใช้ได้ -> ได้ access token ใหม่และ login อยู่ (กรณี Remember me เปิดเบราว์เซอร์ใหม่),PASSED,0.000
+frontend,AuthService,login สำเร็จ: เก็บ access token ใน memory และอัปเดต user$/loggedIn$ — ไม่เขียน token/รหัสผ่านลง storage,PASSED,0.001
+frontend,ProductService,getById เรียก /products/{id},PASSED,0.001
+frontend,ProductService,should be created,PASSED,0.000
+frontend,ProductService,search ส่งตัวกรองครบเป็น query param (แบรนด์หลายตัว = param ซ้ำ) และใช้หน้า 0 / 9 ชิ้นเป็นค่าเริ่มต้น,PASSED,0.001
+frontend,ProductService,search ไม่ส่งตัวกรองที่ไม่ได้ระบุ,PASSED,0.000
+frontend,AiChatPanelComponent: ช่องพิมพ์กะทัดรัดบนมือถือ,"จอ < 600px: 1 บรรทัด, placeholder สั้น, ขยายตามข้อความได้ไม่เกิน 4 บรรทัด",PASSED,0.003
+frontend,AiChatPanelComponent: ช่องพิมพ์กะทัดรัดบนมือถือ,"จอใหญ่: 2 บรรทัด, placeholder เต็ม, ขยายได้ไม่เกิน 5 บรรทัดเหมือนเดิม",PASSED,0.003
+frontend,DrawerMenuComponent > เมนูบัญชีในแผง,กดโปรไฟล์ -> ไป /profile และแผงปิด,PASSED,0.018
+frontend,DrawerMenuComponent > เมนูบัญชีในแผง,ล็อกอินแล้ว -> โปรไฟล์ / ประวัติ (ลิงก์) + ออกจากระบบ (ปุ่ม) ต่อท้ายเมนูหลัก,PASSED,0.003
+frontend,DrawerMenuComponent > เมนูบัญชีในแผง,"ยังไม่ล็อกอิน -> มีแค่ลิงก์ ""เข้าสู่ระบบ"" ไป /login",PASSED,0.004
+frontend,DrawerMenuComponent > ยืนยันก่อนออกจากระบบ,กดยืนยัน -> เรียก AuthService.logout() ตัวเดิมครั้งเดียว แล้วปิด popup,PASSED,0.005
+frontend,DrawerMenuComponent > ยืนยันก่อนออกจากระบบ,กดพื้นหลังมืด -> ปิด popup ไม่ออกจากระบบ,PASSED,0.004
+frontend,DrawerMenuComponent > ยืนยันก่อนออกจากระบบ,กด Esc -> ปิด popup ไม่ออกจากระบบ,PASSED,0.003
+frontend,DrawerMenuComponent > ยืนยันก่อนออกจากระบบ,กดออกจากระบบ -> ปิดแผงก่อน แล้วแสดง popup ยืนยัน (ยังไม่ออก) โฟกัสปุ่มยกเลิก,PASSED,0.003
+frontend,DrawerMenuComponent > ยืนยันก่อนออกจากระบบ,กดยกเลิก -> ปิด popup ไม่ออกจากระบบ โฟกัสกลับปุ่ม ☰,PASSED,0.003
+frontend,DrawerMenuComponent,เลือกเมนู -> ไปหน้านั้นและแผงปิดเอง,PASSED,0.003
+frontend,DrawerMenuComponent,ปิดด้วยปุ่ม X -> แจ้ง open=false ให้ host และโฟกัสกลับปุ่มที่เปิด,PASSED,0.003
+frontend,DrawerMenuComponent,เปลี่ยนหน้าด้วยวิธีอื่น (เช่น ปุ่มย้อนกลับ) ระหว่างแผงเปิด -> ปิด,PASSED,0.002
+frontend,DrawerMenuComponent,กด Esc -> ปิด,PASSED,0.002
+frontend,DrawerMenuComponent,"เปิด -> มี หน้าหลัก / หมวดหมู่ / แนะนำ, โฟกัสไปปุ่ม X, หน้าข้างหลังไม่เลื่อน",PASSED,0.003
+frontend,DrawerMenuComponent,คลิกนอกแผง (ฉากหลัง) -> ปิด,PASSED,0.001
+frontend,DrawerMenuComponent,ปิดอยู่ตอนแรก: ซ่อนจาก screen reader และกดไม่ได้ (inert),PASSED,0.004
+frontend,UserMenuComponent: ยืนยันก่อนออกจากระบบ,กดออกจากระบบใน dropdown -> ปิด dropdown แล้วแสดง popup ยืนยัน โฟกัสปุ่มยกเลิก,PASSED,0.007
+frontend,UserMenuComponent: ยืนยันก่อนออกจากระบบ,กด Esc -> ปิด popup ไม่ออกจากระบบ,PASSED,0.003
+frontend,UserMenuComponent: ยืนยันก่อนออกจากระบบ,กดยกเลิก -> ยังล็อกอินอยู่ (ไม่เรียก logout) และโฟกัสกลับปุ่มผู้ใช้,PASSED,0.002
+frontend,UserMenuComponent: ยืนยันก่อนออกจากระบบ,กดยืนยัน -> เรียก AuthService.logout() ตัวเดิมครั้งเดียว,PASSED,0.003
+frontend,ProductDetailComponent: แถบหัว + ปุ่มรายการโปรด/เปรียบเทียบ,ครบ 4 ชิ้นแล้ว -> ปุ่มเปรียบเทียบกดไม่ได้ + tooltip; ชิ้นที่อยู่ในรายการแล้วยังกดเอาออกได้,PASSED,0.002
+frontend,ProductDetailComponent: แถบหัว + ปุ่มรายการโปรด/เปรียบเทียบ,"แถบหัว: breadcrumb ""หมวดหมู่ / รายละเอียด"", หัวข้อชื่อหมวดภาษาไทย และไอคอนหมวดเดียวกับเมนู",PASSED,0.002
+frontend,ProductDetailComponent: แถบหัว + ปุ่มรายการโปรด/เปรียบเทียบ,โหลดเมนูไม่ได้ -> ใช้ชื่อ/ไอคอน/slug สำรองของหมวดเดียวกัน,PASSED,0.001
+frontend,ProductDetailComponent: แถบหัว + ปุ่มรายการโปรด/เปรียบเทียบ,"เปรียบเทียบ: กดแล้ว ""อยู่ในรายการเปรียบเทียบ"" และเข้าแถบเปรียบเทียบ; กดอีกครั้งเอาออก",PASSED,0.001
+frontend,ProductDetailComponent: แถบหัว + ปุ่มรายการโปรด/เปรียบเทียบ,guest กดรายการโปรด -> เปิด popup ล็อกอิน ไม่บันทึก,PASSED,0.002
+frontend,ProductDetailComponent: แถบหัว + ปุ่มรายการโปรด/เปรียบเทียบ,"กด ""หมวดหมู่"" ใน breadcrumb -> ไปหน้าหมวดของสินค้านั้น (/category/headphone)",PASSED,0.001
+frontend,ProductDetailComponent: แถบหัว + ปุ่มรายการโปรด/เปรียบเทียบ,"รายการโปรด: กดแล้วหัวใจทึบ ""อยู่ในรายการโปรด"" + ตัวเลข navbar เพิ่มทันที; กดอีกครั้งเอาออก",PASSED,0.001
+frontend,ProductDetailComponent: แถบหัว + ปุ่มรายการโปรด/เปรียบเทียบ,ตำแหน่ง: ราคา ณ วันที่ -> รายการโปรด | เปรียบเทียบ -> ปุ่มดูที่ร้าน,PASSED,0.001
+frontend,CategoryService,getCategoryTree เรียก /categories,PASSED,0.000
+frontend,CategoryService,getBrands ส่ง categoryKey เป็น query param,PASSED,0.001
+frontend,CategoryService,should be created,PASSED,0.001
+frontend,PriceRangeComponent,พิมพ์ -> หัวจับขยับตามทันที แต่กรองหลังหยุดพิมพ์ 0.4 วิ ครั้งเดียว,PASSED,0.005
+frontend,PriceRangeComponent,ลากแถบ -> ช่องกรอกเปลี่ยนตาม; หัวต่ำสุดลากเกินหัวสูงสุดไม่ได้,PASSED,0.001
+frontend,PriceRangeComponent,ไม่มีราคาในหมวด (floor = ceiling) -> ปิดการใช้งาน,PASSED,0.000
+frontend,PriceRangeComponent,ค่าเริ่มต้น = ราคาต่ำสุด/สูงสุดจริงของหมวด และแถบเลื่อนมีชื่อสำหรับ screen reader,PASSED,0.001
+frontend,PriceRangeComponent,ค่าจาก URL แสดงในช่องและตำแหน่งหัวจับ,PASSED,0.001
+frontend,PriceRangeComponent,parseAmount รับตัวเลขมีจุลภาค/สัญลักษณ์บาท,PASSED,0.000
+frontend,PriceRangeComponent,กรอกต่ำสุดมากกว่าสูงสุด -> สลับให้ถูก; ค่าที่ขอบช่วง = ไม่กรอง (null),PASSED,0.002
+frontend,AccountService,แต่ละงานยิง endpoint ของตัวเอง,PASSED,0.000
+frontend,AccountService,เปลี่ยนรหัสผ่านสำเร็จ -> ใช้ token ใหม่ของเครื่องนี้ทันที,PASSED,0.001
+frontend,store-domain guard,หน้าเทสต์บล็อกรูปจากโดเมนภายนอก (CSP ทำงาน) — ทดสอบด้วยโดเมนปลอม ไม่แตะเว็บร้านค้าจริง,PASSED,0.000
+frontend,store-domain guard,รู้จักโดเมนร้านค้าทั้ง 3 ร้าน รวม subdomain,PASSED,0.000
+frontend,EmailChangeModalComponent,รหัสผิด / หมดอายุ -> ข้อความตามกรณี และล้างช่อง,PASSED,0.035
+frontend,EmailChangeModalComponent,ส่งรหัสอีกครั้งหลังนับถอยหลังจบ,PASSED,0.009
+frontend,EmailChangeModalComponent,บัญชี Google ที่ยังไม่มีรหัสผ่าน: ไม่ถามรหัสผ่าน แต่พาไปตั้งรหัสผ่านก่อน,PASSED,0.003
+frontend,EmailChangeModalComponent,หมดเวลายืนยันตัวตน -> กลับขั้น 0 พร้อมข้อความ,PASSED,0.007
+frontend,EmailChangeModalComponent,เปิดมาเริ่มที่ขั้นยืนยันตัวตน: ภาพประกอบ ข้อความ ช่องรหัสผ่าน และไม่มี stepper,PASSED,0.002
+frontend,EmailChangeModalComponent,ยกเลิก -> ปิด popup,PASSED,0.004
+frontend,EmailChangeModalComponent,ส่งรหัสแล้ว -> ขั้น 2 แสดงอีเมลใหม่ตัวหนา และนับถอยหลังส่งใหม่,PASSED,0.007
+frontend,EmailChangeModalComponent,รหัสผ่านว่าง: error ขึ้นหลังกดปุ่ม และไม่เรียก API,PASSED,0.003
+frontend,EmailChangeModalComponent,"""ย้อนกลับ"" -> ขั้น 1 โดยอีเมลที่กรอกยังอยู่",PASSED,0.008
+frontend,EmailChangeModalComponent,"รหัสถูก -> เสร็จสิ้น อัปเดตอีเมลหน้าโปรไฟล์ทันที ไม่มีปุ่มย้อนกลับ และ ""เรียบร้อย"" ปิด popup",PASSED,0.009
+frontend,EmailChangeModalComponent,"รหัสผ่านผิด -> ""รหัสผ่านไม่ถูกต้อง"", ใกล้ครบกำหนดบอกจำนวนครั้งที่เหลือ, ครบแล้ว (429) บอกให้รอ",PASSED,0.004
+frontend,EmailChangeModalComponent,"ยืนยันตัวตนผ่าน -> ขั้น 1 พร้อม stepper อยู่ที่ ""อีเมลใหม่""",PASSED,0.005
+frontend,EmailChangeModalComponent,กำลังตรวจสอบ: ปุ่มหมุนและกดซ้ำไม่ได้,PASSED,0.003
+frontend,EmailChangeModalComponent,อีเมลเดียวกับปัจจุบัน -> error โดยไม่เรียก API,PASSED,0.004
+frontend,EmailChangeModalComponent,"""ลืมรหัสผ่าน?"" -> สลับไป popup ลืมรหัสผ่าน (ไม่ซ้อน)",PASSED,0.002
+frontend,EmailChangeModalComponent,backend ตอบ SAME_EMAIL / EMAIL_TAKEN -> ข้อความตามกรณี,PASSED,0.004
+frontend,ForgotPasswordModalComponent,รหัสผ่านไม่ผ่านกฎเดียวกับ register -> แจ้งข้อแรกที่ไม่ผ่าน,PASSED,0.021
+frontend,ForgotPasswordModalComponent,รหัสใหม่ซ้ำรหัสเดิม -> error ใต้ช่องรหัสผ่านใหม่,PASSED,0.005
+frontend,ForgotPasswordModalComponent,"รหัสผ่านไม่ตรงกัน -> ""รหัสผ่านไม่ตรงกัน"" และไม่เรียก API",PASSED,0.005
+frontend,ForgotPasswordModalComponent,ระหว่างรอ API ปุ่มยืนยันตัวตน disabled และกดซ้ำไม่ยิงซ้ำ,PASSED,0.003
+frontend,ForgotPasswordModalComponent,"รหัสหมดอายุ -> ""รหัสหมดอายุแล้ว กรุณาขอรหัสใหม่""",PASSED,0.004
+frontend,ForgotPasswordModalComponent,ขั้นที่ 2 -> 3: รหัสถูกแล้วไปหน้าสร้างรหัสผ่านใหม่,PASSED,0.005
+frontend,ForgotPasswordModalComponent,กดยืนยันตัวตนทั้งที่ยังกรอกไม่ครบ -> ไม่เรียก API,PASSED,0.003
+frontend,ForgotPasswordModalComponent,"นับถอยหลัง: ทุกวินาทีลดลง ครบ 60 วินาทีแล้วกด ""ส่งรหัสอีกครั้ง"" ได้",PASSED,0.003
+frontend,ForgotPasswordModalComponent,"รหัสผิด -> ช่องเป็นสีแดง แสดง ""รหัสยืนยันไม่ถูกต้อง"" ล้างช่อง และ focus ช่องแรก",PASSED,0.003
+frontend,ForgotPasswordModalComponent,"reset token หมดอายุ -> แจ้งและกด ""เริ่มใหม่"" กลับขั้นที่ 1 โดยเก็บอีเมลไว้",PASSED,0.005
+frontend,ForgotPasswordModalComponent,ขั้นที่ 1 โดน 429 (เพิ่งขอไป) -> ยังไปขั้นที่ 2 และนับถอยหลังตาม Retry-After,PASSED,0.003
+frontend,ForgotPasswordModalComponent,"ขั้นที่ 2: กด ""ยืนยันตัวตน"" ก่อนกรอกครบ 6 หลัก -> ไม่ submit แบบ native (หน้าไม่โหลดใหม่) และแจ้งให้กรอกให้ครบ",PASSED,0.003
+frontend,ForgotPasswordModalComponent,ทุกขั้น (อีเมล / รหัส / รหัสผ่านใหม่) submit แล้วไม่ submit แบบ native,PASSED,0.006
+frontend,ForgotPasswordModalComponent,ยกเลิก ตอนล็อกอินอยู่ (เช่น มาจากหน้าโปรไฟล์) -> แค่ปิด popup ไม่พาไป login,PASSED,0.001
+frontend,ForgotPasswordModalComponent,ยกเลิก (ยังไม่ล็อกอิน มาจาก popup login) -> กลับไป popup login,PASSED,0.001
+frontend,ForgotPasswordModalComponent,ขั้นที่ 1 -> 2: ส่งอีเมลแล้วไปขั้นกรอกรหัส แสดงอีเมลที่กรอก และเริ่มนับถอยหลัง 60 วินาที,PASSED,0.003
+frontend,ForgotPasswordModalComponent,สำเร็จ -> ใช้ resetToken (ไม่ส่งรหัส 6 หลักซ้ำ) แล้วกลับ popup login พร้อม username และข้อความสำเร็จ,PASSED,0.005
+frontend,ForgotPasswordModalComponent,ขั้นที่ 1: error อีเมลขึ้นหลังกดปุ่มเท่านั้น และไม่เรียก API ถ้าอีเมลผิดรูป,PASSED,0.003
+frontend,brandLabel,"Unknown/ว่าง = ""ไม่ระบุแบรนด์""; แบรนด์จริงแสดงตามเดิม",PASSED,0.000
+frontend,AiChatPanelComponent,ล็อกอินแล้วไม่เห็นข้อความโควตา,PASSED,0.002
+frontend,AiChatPanelComponent,เปิดหน้าแชท = ใส่ class บน <body> (ทั้งหน้าไม่เลื่อน + ซ่อน footer); ปิดแล้วถอดออก,PASSED,0.001
+frontend,AiChatPanelComponent,ระหว่าง AI ตอบ: จุด 3 จุด และส่งไม่ได้,PASSED,0.003
+frontend,AiChatPanelComponent,ปุ่มส่ง: กดได้เมื่อมีข้อความ (ไม่จาง) จางเมื่อช่องว่างหรือ AI กำลังตอบ,PASSED,0.002
+frontend,AiChatPanelComponent,"Enter = ส่ง, Shift+Enter = ขึ้นบรรทัดใหม่, ช่องว่างส่งไม่ได้; ปุ่มส่งมี aria-label",PASSED,0.002
+frontend,AiChatPanelComponent,"guest เห็นโควตาที่เหลือ (เหลือ 1 = สีแดงเลือดหมู) และกด ""เข้าสู่ระบบ"" ได้",PASSED,0.001
+frontend,AiChatPanelComponent,ยังไม่เริ่มแชท: โลโก้ หัวข้อ คำอธิบาย ปุ่มแนะนำอัตโนมัติ และไม่มีฟองทักทายซ้ำ,PASSED,0.001
+frontend,AiChatPanelComponent,กำลังแชท: ฟองทักทาย + ข้อความผู้ใช้ใช้รูปโปรไฟล์ของผู้ใช้; รายการข้อความเป็น aria-live,PASSED,0.002
+frontend,AiChatPanelComponent,guest หมดโควตา: ช่องพิมพ์ ปุ่มส่ง และปุ่มแนะนำอัตโนมัติกดไม่ได้ พร้อมข้อความให้เข้าสู่ระบบ,PASSED,0.001
+frontend,SiteFooterComponent + SiteConfigService,backend ไม่ตอบ -> ใช้ URL ที่เปิดอยู่ และไม่มีลิงก์อีเมล,PASSED,0.003
+frontend,SiteFooterComponent + SiteConfigService,แสดงข้อความโปรเจกต์การศึกษา/ไม่ขายสินค้า/ลิขสิทธิ์ร้านค้าต้นทาง,PASSED,0.001
+frontend,SiteFooterComponent + SiteConfigService,"มีลิงก์ ""นโยบายความเป็นส่วนตัว"" ไป /privacy",PASSED,0.001
+frontend,SiteFooterComponent + SiteConfigService,อีเมลมาจากค่าตั้งของ backend และเป็นลิงก์ mailto,PASSED,0.001
+frontend,ComparePageComponent (/recommendations?ids=),ถามเพิ่ม: ปุ่มคำถามแนะนำ 3 ปุ่ม คำตอบเป็นฟองใต้ช่องพิมพ์; พิมพ์แล้ว Enter ส่ง,PASSED,0.045
+frontend,ComparePageComponent (/recommendations?ids=),"การ์ด: ป้าย AI แนะนำ + กรอบ, คุ้มค่าที่สุด/สเปกสูงสุดจาก AI, ราคาถูกสุดจากราคาจริง; คอลัมน์ที่แนะนำพื้นเหลือง",PASSED,0.004
+frontend,ComparePageComponent (/recommendations?ids=),X บนการ์ด: เอาออกจาก ?ids= และจากแถบเปรียบเทียบ (ถ้ามี),PASSED,0.005
+frontend,ComparePageComponent (/recommendations?ids=),"หัวหน้า: breadcrumb + ""เปรียบเทียบสินค้า 2 รายการ"" และบันทึกประวัติการเปรียบเทียบ",PASSED,0.004
+frontend,ComparePageComponent (/recommendations?ids=),"ตาราง: ราคาแถวเดียว ไม่มีแถว ""สเปกเต็ม""/""สเปก #1"", ค่าดีสุดพื้นเขียว, ไม่มีค่า = ""ไม่มีข้อมูล""",PASSED,0.003
+frontend,ComparePageComponent (/recommendations?ids=),"""แสดงเฉพาะที่ต่างกัน"" ซ่อนแถวที่ค่าเหมือนกัน; รายละเอียดเพิ่มเติมยุบไว้ก่อน กดแล้วแสดงสเปกเต็ม",PASSED,0.004
+frontend,ComparePageComponent (/recommendations?ids=),"ระหว่างรอ AI: ""AI กำลังวิเคราะห์..."" + skeleton แต่ตารางแสดงแล้ว",PASSED,0.003
+frontend,ComparePageComponent (/recommendations?ids=),"AI ล้ม: ""วิเคราะห์ไม่สำเร็จ"" + ลองใหม่ (ตารางยังอยู่) — ลองใหม่สำเร็จแสดงผล",PASSED,0.005
+frontend,ComparePageComponent (/recommendations?ids=),"""วิเคราะห์ใหม่"" ข้ามผลที่เก็บไว้ (refresh=true)",PASSED,0.004
+frontend,ComparePageComponent (/recommendations?ids=),สินค้าต่างประเภท: แจ้งว่าเทียบตรง ๆ ไม่ได้ ไม่มีป้าย AI แนะนำ,PASSED,0.004
+frontend,ComparePageComponent (/recommendations?ids=),แสดงผลวิเคราะห์: ภาพรวม จุดเด่น/ข้อควรรู้ เหมาะกับ คำแนะนำ กรณีเลือก และวันที่ข้อมูล,PASSED,0.008
+frontend,AppComponent: ปุ่ม ☰ และโลโก้,แผงปิด (ปุ่ม X) -> ปุ่ม ☰ กลับเป็นสถานะปิดและได้โฟกัสคืน,PASSED,0.033
+frontend,AppComponent: ปุ่ม ☰ และโลโก้,ปิดอยู่ตอนแรก: ซ่อนจาก screen reader และกดไม่ได้ (inert); ปุ่ม ☰ บอกสถานะ,PASSED,0.005
+frontend,AppComponent: ปุ่ม ☰ และโลโก้,header ติดบนจอ (sticky) มีเงาเฉพาะตอนเลื่อนลงจากบนสุด และแจ้งความสูงจริงเป็น --site-header-h,PASSED,0.055
+frontend,AppComponent: ปุ่ม ☰ และโลโก้,"โลโก้เป็นลิงก์กลับหน้าหลัก (routerLink, มี aria-label/alt)",PASSED,0.006
+frontend,AppComponent: ปุ่ม ☰ และโลโก้,กดโลโก้ขณะอยู่หน้าหลัก -> เลื่อนขึ้นบนสุดแบบ smooth,PASSED,0.004
+frontend,AppComponent: ปุ่ม ☰ และโลโก้,"กด ☰ -> แผงเปิด, ปุ่ม ☰ บอกสถานะ, โฟกัสไปปุ่ม X, หน้าข้างหลังไม่เลื่อน",PASSED,0.007
+frontend,StepperComponent,"ขั้นปัจจุบัน = วงทึบตัวเลข (aria-current), ขั้นก่อนหน้า = เครื่องหมายถูก, ขั้นถัดไป = วงขอบตัวเลข",PASSED,0.001
+frontend,StepperComponent,current >= จำนวนขั้น -> ผ่านครบทุกขั้น,PASSED,0.001
+frontend,Navbar search -> AI chat,กดไอคอนแว่นขยายก็ส่งเหมือนกัน,PASSED,0.014
+frontend,Navbar search -> AI chat,ลบ ?q= ออกจาก URL หลังส่ง -> รีเฟรชหน้าแชทแล้วไม่ส่งคำค้นเดิมซ้ำ,PASSED,0.015
+frontend,Navbar search -> AI chat,ลิงก์เดิม /recommendations?q=... (เช่น จากหน้าประวัติ) -> เปิดหน้าแชทแล้วถามคำนั้นครั้งเดียว ไม่มีหน้า stub,PASSED,0.012
+frontend,Navbar search -> AI chat,อยู่หน้าแชทอยู่แล้ว ค้นจาก navbar อีก -> ต่อท้ายแชทเดิม ไม่ล้าง และส่ง context ของคำตอบก่อนหน้าไปด้วย,PASSED,0.015
+frontend,Navbar search -> AI chat,ช่องว่างหรือมีแต่เว้นวรรค -> ไม่ไปไหน ไม่ส่งอะไร,PASSED,0.006
+frontend,Navbar search -> AI chat,guest ใช้โควตาหมดแล้ว -> เปิด popup ล็อกอิน เก็บคำค้นไว้ในช่องพิมพ์ ไม่ส่ง,PASSED,0.012
+frontend,Navbar search -> AI chat,ค้นระหว่าง AI ยังตอบข้อความก่อนหน้าไม่เสร็จ -> รอคิว แล้วส่งต่อทันทีที่ตอบเสร็จ (ลำดับ ถาม-ตอบ-ถาม),PASSED,0.012
+frontend,Navbar search -> AI chat,?ids= (เปรียบเทียบ) ยังเป็นโหมดเปรียบเทียบเหมือนเดิม ไม่ถาม AI,PASSED,0.006
+frontend,Navbar search -> AI chat,ค้นคำเดิมซ้ำจาก navbar ก็ถามใหม่ได้ (URL ไม่มี ?q= ค้างแล้ว),PASSED,0.010
+frontend,Navbar search -> AI chat,Enter ในช่องค้นหา -> ไปหน้าแชท คำค้นขึ้นเป็นข้อความผู้ใช้ AI เริ่มตอบทันที และล้างช่องค้นหา,PASSED,0.010
+frontend,Navbar search -> AI chat,ค้นจาก navbar แล้วเข้าหน้าแชท -> เลื่อนรายการข้อความไปข้อความล่าสุด (ทั้งตอนส่งและตอน AI ตอบ),PASSED,0.009
+frontend,PasswordChangeModalComponent,"สำเร็จ -> ส่ง reset token + รหัสใหม่ แสดงข้อความสำเร็จ และ ""เรียบร้อย"" ปิด popup (ไม่ออกจากระบบ)",PASSED,0.013
+frontend,PasswordChangeModalComponent,"รหัสผิด -> ""รหัสยืนยันไม่ถูกต้อง"" อยู่ขั้น 2",PASSED,0.007
+frontend,PasswordChangeModalComponent,"ขั้น 1: หัวข้อ ""เปลี่ยนรหัสผ่าน"" แสดงอีเมลปัจจุบันแบบแก้ไม่ได้ และ stepper อยู่ขั้นแรก",PASSED,0.002
+frontend,PasswordChangeModalComponent,ย้อนกลับจากขั้น 2 -> ขั้น 1,PASSED,0.006
+frontend,PasswordChangeModalComponent,ขั้น 3: กฎรหัสผ่านเหมือนสมัคร และต้องตรงกับช่องยืนยัน (error ขึ้นหลังกดปุ่ม),PASSED,0.007
+frontend,PasswordChangeModalComponent,รหัสใหม่ซ้ำรหัสเดิม -> แจ้งใต้ช่องรหัสผ่านใหม่,PASSED,0.006
+frontend,PasswordChangeModalComponent,"token หมดอายุ -> ปุ่ม ""ขอรหัสใหม่"" กลับขั้น 1",PASSED,0.006
+frontend,PasswordChangeModalComponent,กดปุ่มส่งในฟอร์มที่ไม่มี formGroup -> ไม่ submit แบบ native (หน้าไม่โหลดใหม่),PASSED,0.004
+frontend,PasswordChangeModalComponent,ขั้น 1 -> 2: ส่งรหัสไปอีเมลปัจจุบัน,PASSED,0.004
+frontend,PasswordChangeModalComponent,ขอรหัสถี่เกิน (429) ครั้งแรก -> แสดงข้อความ อยู่ขั้นเดิม,PASSED,0.002
+frontend,ComparePageComponent: โควตา guest,วิเคราะห์อัตโนมัติครั้งแรกไม่นับ; ถามเพิ่มนับ 1; หมดแล้วช่องพิมพ์ปิด กดคำถามแนะนำ/วิเคราะห์ใหม่ = popup ล็อกอิน,PASSED,0.004
+frontend,AppComponent,should have the 'frontend' title,PASSED,0.002
+frontend,AppComponent,should create the app,PASSED,0.002
+frontend,ProductImageDirective,error ซ้ำไม่วนไม่รู้จบ: mockup หมวด -> mockup กลาง แล้วหยุด,PASSED,0.001
+frontend,ProductImageDirective,สินค้าไม่มีลิงก์รูป -> mockup ของหมวดแม้เปิดรูปจากร้าน,PASSED,0.000
+frontend,ProductImageDirective,หมวดที่ไม่รู้จัก -> mockup กลาง,PASSED,0.000
+frontend,ProductImageDirective,ปิดรูปจากร้าน: ใช้ mockup ตั้งแต่แรก ไม่ใส่ลิงก์ร้านเลย,PASSED,0.001
+frontend,ProductImageDirective,"เปิดรูปจากร้าน: ใช้ลิงก์ของสินค้า พร้อม loading=""lazy"" และ referrerpolicy=""no-referrer""",PASSED,0.000
+frontend,ProductImageDirective,รูปร้านโหลดไม่ได้ -> เปลี่ยนเป็น mockup ของหมวดแทนไอคอนรูปแตก,PASSED,0.001
+frontend,ProductImageDirective,ค่าเริ่มต้นตอนเทสต์ (environment.test) ปิดรูปจากร้านค้า,PASSED,0.003
+frontend,LoginComponent,มีลิงก์นโยบายความเป็นส่วนตัว (แม้ปิดปุ่ม Google) — กดแล้วปิด modal และไป /privacy,PASSED,0.004
+frontend,LoginComponent,เพิ่งเปิด / คลิกหรือ Tab ผ่านช่อง (ยังไม่กด Login) -> ไม่แสดง error,PASSED,0.006
+frontend,LoginComponent > ผูก Google เข้าบัญชีเดิมครั้งแรก,ล็อกอินด้วย Google ครั้งต่อไป (ไม่มี googleLinked) -> ปิด modal ทันทีเหมือนเดิม,PASSED,0.003
+frontend,LoginComponent > ผูก Google เข้าบัญชีเดิมครั้งแรก,"ปุ่ม ""ไปตั้งรหัสผ่านที่หน้าโปรไฟล์"" -> ปิด modal แล้วไปหน้าโปรไฟล์",PASSED,0.005
+frontend,LoginComponent > ผูก Google เข้าบัญชีเดิมครั้งแรก,"แจ้งเป็นภาษาไทยว่าผูกแล้วและรหัสผ่านเดิมถูกยกเลิก — ยังไม่ปิด modal จนกด ""ตกลง""",PASSED,0.002
+frontend,LoginComponent,submit ฟอร์ม -> ไม่ submit แบบ native (หน้าไม่โหลดใหม่),PASSED,0.002
+frontend,LoginComponent,submit ฟอร์มว่าง -> แสดง error ภาษาไทยใต้ช่อง และไม่เรียก API,PASSED,0.003
+frontend,LoginComponent,label ผูกกับ input,PASSED,0.002
+frontend,LoginComponent > เข้าสู่ระบบด้วย Google,เบราว์เซอร์บล็อก popup / โหลดสคริปต์ไม่ได้ -> ข้อความบอกวิธีแก้,PASSED,0.003
+frontend,LoginComponent > เข้าสู่ระบบด้วย Google,ผู้ใช้ปิด popup -> ข้อความภาษาไทย ไม่เรียก backend และกดใหม่ได้,PASSED,0.002
+frontend,LoginComponent > เข้าสู่ระบบด้วย Google,กดแล้ว: แสดงสถานะกำลังโหลด -> ส่ง code ให้ backend พร้อม Remember me -> สำเร็จแล้วปิด modal,PASSED,0.002
+frontend,LoginComponent > เข้าสู่ระบบด้วย Google,"มี Client ID -> ปุ่มอยู่ใต้ฟอร์มเดิม คั่นด้วย ""หรือ"", เป็นปุ่ม type=button กว้างเต็มฟอร์ม สูงอย่างน้อย 44px; โหลดสคริปต์ไว้ก่อน",PASSED,0.008
+frontend,LoginComponent > เข้าสู่ระบบด้วย Google,backend ปฏิเสธ (เช่น อีเมลยังไม่ยืนยัน) -> แสดงข้อความภาษาไทยจาก backend; ต่อเซิร์ฟเวอร์ไม่ได้ -> ข้อความ network,PASSED,0.003
+frontend,LoginComponent > เข้าสู่ระบบด้วย Google,backend ยังไม่ตั้ง Client ID -> ไม่มีปุ่ม Google และเส้นคั่น,PASSED,0.002
+frontend,LoginComponent,หลังกด Login แล้ว แก้ช่องไหนถูก error ช่องนั้นหายทันที,PASSED,0.002
+frontend,LoginComponent,ปุ่มรูปตาสลับแสดง/ซ่อนรหัสผ่าน,PASSED,0.002
+frontend,LoginComponent,ระหว่างรอ API ปุ่ม Login disabled และกดซ้ำไม่ยิงซ้ำ,PASSED,0.002
+frontend,LoginComponent,login ไม่ผ่าน (401) -> แสดงข้อความในกล่อง คงชื่อผู้ใช้ไว้ และไม่ปิด popup,PASSED,0.003
+frontend,LoginComponent,"สลับมาจาก ""Back to Login"" -> เติม username ที่กรอกไว้ในฟอร์มสมัคร",PASSED,0.003
+frontend,LoginComponent,หลังตั้งรหัสผ่านใหม่สำเร็จ -> แสดงข้อความสีเขียวและเติม username,PASSED,0.002
+frontend,FavoritesComponent,ลบ -> ตัวเลขลดทันที การ์ดค่อย ๆ หายไป มีแถบเลิกทำ 5 วิ; เลิกทำ -> กลับมาพร้อมเวลาบันทึกเดิม,PASSED,0.014
+frontend,FavoritesComponent,ลบไม่สำเร็จ -> service คืนรายการเดิม การ์ดกลับมา,PASSED,0.003
+frontend,FavoritesComponent,ระหว่างโหลด -> การ์ดโครงสีเทา,PASSED,0.002
+frontend,FavoritesComponent,"หัวข้อ ""คุณบันทึกไว้ N รายการ"" นับจริง",PASSED,0.003
+frontend,FavoritesComponent,ชื่อแท็บแสดงเป็นภาษาไทย แท็บที่เลือกถูกไฮไลต์,PASSED,0.003
+frontend,FavoritesComponent,เมนูเรียงลำดับ: เปิดด้วยคีย์บอร์ด เลื่อน ↑↓ เลือกแล้วเก็บใน URL; Esc ปิด,PASSED,0.009
+frontend,FavoritesComponent,ยังไม่ล็อกอิน -> ชวนเข้าสู่ระบบพร้อมเหตุผล (พฤติกรรมเดิม),PASSED,0.002
+frontend,FavoritesComponent,เรียงตาม: ล่าสุด / ราคาต่ำ -> สูง / สูง -> ต่ำ จาก URL (?sort=) สินค้าไม่มีราคาอยู่ท้าย,PASSED,0.004
+frontend,FavoritesComponent,ไม่มีรายการ -> ไอคอน + ข้อความ + ปุ่มไปดูสินค้า,PASSED,0.001
+frontend,FavoritesComponent,should create,PASSED,0.002
+frontend,FavoritesComponent,แท็บหมวด = ทั้งหมด + หมวดที่มีในรายการโปรด และเลือกแท็บแล้วกรองตามหมวด,PASSED,0.003
+frontend,FavoritesComponent,แถบเลิกทำหายเองหลัง 5 วินาที,PASSED,0.002
+frontend,FavoritesComponent,ลบชิ้นสุดท้ายของแท็บที่เลือก -> กลับไปแท็บทั้งหมด,PASSED,0.003
+frontend,AiChatPanelComponent: เลื่อนอัตโนมัติ + ปุ่มไปข้อความล่าสุด,"แถบเปรียบเทียบซ้อนเหนือช่องพิมพ์: แจ้งความสูงช่องพิมพ์ให้แถบ, ยกปุ่มไปข้อความล่าสุด + ที่ว่างท้ายหน้าตามความสูงแถบ",PASSED,0.060
+frontend,AiChatPanelComponent: เลื่อนอัตโนมัติ + ปุ่มไปข้อความล่าสุด,เลื่อนขึ้นไปอ่านข้อความเก่า -> ข้อความใหม่ไม่ดึงลง แต่แสดงปุ่ม; กดปุ่มแล้วเลื่อนลงล่างสุดและปุ่มหาย,PASSED,0.006
+frontend,AiChatPanelComponent: เลื่อนอัตโนมัติ + ปุ่มไปข้อความล่าสุด,ข้อความใหม่ตอนอยู่ล่างสุด -> เลื่อนรายการข้อความลงล่างสุดเอง ไม่มีปุ่มไปข้อความล่าสุด (หน้าเว็บไม่เลื่อน),PASSED,0.004
+frontend,AiChatPanelComponent: เลื่อนอัตโนมัติ + ปุ่มไปข้อความล่าสุด,ยังไม่เริ่มแชท -> ไม่เลื่อนหน้า,PASSED,0.002
+frontend,AiChatPanelComponent: เลื่อนอัตโนมัติ + ปุ่มไปข้อความล่าสุด,ส่งข้อความเองระหว่างเลื่อนขึ้นไปอ่าน -> ตามลงไปล่างสุดเมื่อข้อความใหม่เข้ามา,PASSED,0.006
+frontend,productMockupUrl,ไฟล์ mockup ทุกไฟล์มีอยู่จริง (โหลดจากเครื่องเราเอง),PASSED,0.016
+frontend,productMockupUrl,ทุกหมวดใน DB มี mockup ของตัวเอง (ไม่ตกไป mockup กลาง),PASSED,0.001
+frontend,authInterceptor,แนบ Bearer token และ withCredentials กับ request ไป backend,PASSED,0.001
+frontend,authInterceptor,ไม่แตะ request ที่ไปโดเมนอื่น,PASSED,0.001
+frontend,authInterceptor,เจอ 401 -> refresh 1 ครั้ง แล้วยิง request เดิมซ้ำด้วย token ใหม่,PASSED,0.001
+frontend,authInterceptor,refresh ไม่ผ่าน (session หมดอายุ) -> บังคับ logout และส่ง error เดิมต่อ,PASSED,0.001
+frontend,authInterceptor,retry แล้วยัง 401 -> ไม่ refresh วนซ้ำ,PASSED,0.000
+frontend,authInterceptor,login ผิดรหัส (401) ไม่ถูกตีความว่า token หมดอายุ,PASSED,0.001
+frontend,HomeComponent,รูปการ์ดทั้งหมดเป็นไฟล์ในเว็บเราเอง,PASSED,0.007
+frontend,HomeComponent,"ตำแหน่งชื่อการ์ดตาม mockup: Laptops/Headphone ซ้ายล่าง, Printer/Keyboard/Mouse ขวาบน",PASSED,0.002
+frontend,HomeComponent,Gadget: 5 การ์ดเฉพาะหมวดที่มีสินค้า (ไม่มี Power Bank / Tablets) และ Keyboard / Mouse / Headphone ไปหมวดเดี่ยวของตัวเอง,PASSED,0.002
+frontend,HomeComponent > แถวหมวดหมู่เลื่อนแนวนอน,การ์ดทั้งหมดพอดีจอ -> ซ่อนลูกศรทั้งสองข้าง,PASSED,0.007
+frontend,HomeComponent > แถวหมวดหมู่เลื่อนแนวนอน,ต้นแถว: ซ่อนลูกศรซ้าย แสดงลูกศรขวา; ท้ายแถว: กลับกัน,PASSED,0.003
+frontend,HomeComponent > แถวหมวดหมู่เลื่อนแนวนอน,"ปุ่มลูกศรเป็น <button type=""button""> มี aria-label",PASSED,0.001
+frontend,HomeComponent > แถวหมวดหมู่เลื่อนแนวนอน,กดลูกศรขวา -> scrollBy ประมาณ 80% ของความกว้างที่เห็น,PASSED,0.002
+frontend,HomeComponent,should create,PASSED,0.001
+frontend,HomeComponent,ปุ่มหมวดหมู่ 5 อันใช้ slug ภาษาอังกฤษเดียวกับหน้าหมวดหมู่,PASSED,0.001
+frontend,favorite-utils,เวลาที่บันทึก: สักครู่ / นาที / ชั่วโมง / วัน / เกิน 30 วันเป็นวันที่ไทย / ไม่มีเวลาซ่อน,PASSED,0.000
+frontend,favorite-utils,ค่า sort ใน URL ที่ไม่รู้จัก = ล่าสุด,PASSED,0.000
+frontend,favorite-utils,ล่าสุด = ลำดับจาก backend (บันทึกล่าสุดก่อน),PASSED,0.000
+frontend,favorite-utils,ราคาต่ำ -> สูง / สูง -> ต่ำ: ไม่มีราคาอยู่ท้ายทั้งสองแบบ ราคาเท่ากันคงลำดับเดิม,PASSED,0.000
+frontend,CategoryPageComponent,เลขหน้าใน URL เกินจำนวนหน้า -> ไปหน้าสุดท้าย,PASSED,0.020
+frontend,CategoryPageComponent,/category/audio -> /category/headphone,PASSED,0.008
+frontend,CategoryPageComponent,เปลี่ยน URL แบบ replace -> กดย้อนกลับไม่เด้งกลับมา URL เก่า,PASSED,0.004
+frontend,CategoryPageComponent,เปลี่ยนหน้า -> page ใน URL (หน้า 1 ไม่ใส่); ก่อนหน้า/ถัดไปกดไม่ได้ที่หน้าแรก/สุดท้าย,PASSED,0.030
+frontend,CategoryPageComponent,ระหว่างโหลด -> การ์ดโครงสีเทา 9 ใบ,PASSED,0.005
+frontend,CategoryPageComponent,slug ที่ยังไม่มีหมวด (แบตสำรอง) -> คง URL เดิม แสดงทุกหมวด,PASSED,0.010
+frontend,CategoryPageComponent,/category/ลำโพง -> /category/speaker,PASSED,0.006
+frontend,CategoryPageComponent,เลขหน้าแบบจุดไข่ปลา (มือถือแสดงน้อยลง),PASSED,0.001
+frontend,CategoryPageComponent,/category/keyboard-mouse -> /category/keyboard,PASSED,0.006
+frontend,CategoryPageComponent,/category/โน้ตบุ๊ค -> /category/notebook,PASSED,0.005
+frontend,CategoryPageComponent,/category?q=คำค้น -> ค้นคำนั้นทันที,PASSED,0.005
+frontend,CategoryPageComponent,/category/โน้ตบุ๊ก -> /category/notebook,PASSED,0.006
+frontend,CategoryPageComponent,ไม่พบสินค้า -> ข้อความ + ปุ่มล้างตัวกรอง,PASSED,0.004
+frontend,CategoryPageComponent,ทุกหมวด: หน้าละ 9 ชิ้น หน้า 1 และไม่ส่งตัวกรองที่ไม่ได้ตั้ง,PASSED,0.005
+frontend,CategoryPageComponent,should create,PASSED,0.005
+frontend,CategoryPageComponent,เลือกหมวดใหม่ -> ล้างแบรนด์/ราคา/หน้าของหมวดเดิม แต่คงคำค้น,PASSED,0.007
+frontend,CategoryPageComponent,/category/อุปกรณ์เสริม -> /category/accessories,PASSED,0.005
+frontend,CategoryPageComponent,ค้นหาจากหน้าหมวด (/category/notebook) -> กลับไปทุกหมวดพร้อมคำค้น,PASSED,0.008
+frontend,CategoryPageComponent,/category/speaker -> กรองหมวดลำโพงอย่างเดียว โหลดแบรนด์และช่วงราคาของหมวด,PASSED,0.004
+frontend,CategoryPageComponent,กดค้นหา -> บันทึกประวัติ และใส่คำค้นใน URL,PASSED,0.005
+frontend,CategoryPageComponent,ตัวกรองทั้งหมดอ่านจาก URL (รีเฟรช/แชร์ลิงก์แล้วได้ผลเดิม),PASSED,0.005
+frontend,CategoryPageComponent,ชื่อหมวดในเมนู (/category/จอมอนิเตอร์) ก็พาไป slug ของหมวดนั้น และคงตัวกรองใน URL,PASSED,0.006
+frontend,CategoryPageComponent,/category/เครื่องพิมพ์ -> /category/printer,PASSED,0.006
+frontend,CategoryPageComponent,ติ๊กแบรนด์ -> เพิ่มใน URL และกลับหน้า 1; เอาออก -> ลบจาก URL,PASSED,0.011
+frontend,CategoryPageComponent,min มากกว่า max ใน URL -> สลับให้ถูก,PASSED,0.005
+frontend,CategoryPageComponent,เปลี่ยนช่วงราคา -> min/max ใน URL กลับหน้า 1; ค่าเต็มช่วง (null) -> เอาออก,PASSED,0.008
+frontend,CategoryPageComponent,/category/เครื่องเสียง -> /category/headphone,PASSED,0.006
+frontend,CategoryPageComponent,ล้างตัวกรอง -> เหลือแค่หมวด; ปุ่มแสดงเฉพาะตอนมีการกรอง,PASSED,0.012
+frontend,CategoryPageComponent,"แผงตัวกรอง: เปิดจากปุ่ม ""ตัวกรอง"" และปิดด้วย Esc / ปุ่มปิด",PASSED,0.020
+frontend,CategoryPageComponent,/category/คีย์บอร์ด-เมาส์ -> /category/keyboard,PASSED,0.006
+frontend,formatThaiDate / ThaiDatePipe,รับรูปแบบมีเวลาต่อท้ายได้ และไม่เลื่อนวันตาม timezone,PASSED,0.000
+frontend,formatThaiDate / ThaiDatePipe,pipe ใช้ฟังก์ชันเดียวกัน,PASSED,0.000
+frontend,formatThaiDate / ThaiDatePipe,ค่าว่าง/ผิดรูปแบบ -> ข้อความว่าง,PASSED,0.000
+frontend,formatThaiDate / ThaiDatePipe,แปลงเป็นวัน เดือนย่อ ปี พ.ศ.,PASSED,0.000
+frontend,RegisterComponent,"ตรวจตามกฎ backend: อีเมลผิดรูป, username สั้น/มีอักขระพิเศษ, รหัสผ่านแจ้งข้อแรกที่ไม่ผ่านแบบบรรทัดเดียว",PASSED,0.006
+frontend,RegisterComponent,error อื่น -> ข้อความรวมในกล่อง,PASSED,0.003
+frontend,RegisterComponent,กด Register ฟอร์มว่าง -> error ภาษาไทยทุกช่อง และไม่เรียก API,PASSED,0.002
+frontend,RegisterComponent,Back to Login -> สลับไป login ใน modal เดิม พร้อม username ที่กรอกไว้,PASSED,0.003
+frontend,RegisterComponent,409 อีเมลซ้ำ -> error ใต้ช่อง Email โดยไม่ล้างข้อมูล และหายเมื่อแก้ค่า,PASSED,0.005
+frontend,RegisterComponent,409 username ซ้ำ -> error ใต้ช่อง Username,PASSED,0.004
+frontend,RegisterComponent,เพิ่งเปิด popup / คลิกหรือ Tab ผ่านช่อง (ยังไม่กด Register) -> ไม่แสดง error,PASSED,0.002
+frontend,RegisterComponent,สมัครสำเร็จ -> ส่งข้อมูล + rememberMe แล้ว emit registerSuccess (host ปิด popup),PASSED,0.003
+frontend,RegisterComponent,"รหัสผ่านไม่ตรงกัน -> แสดง ""รหัสผ่านไม่ตรงกัน"" และไม่เรียก API",PASSED,0.003
+frontend,RegisterComponent,คำแนะนำกฎรหัสผ่านขึ้น ✓ ทีละข้อเมื่อผ่าน,PASSED,0.002
+frontend,RegisterComponent,checklist กฎรหัสผ่านแสดงเฉพาะตอน focus ช่อง Password,PASSED,0.002
+frontend,RegisterComponent,หลังกด Register แล้ว แก้ช่องไหนถูก error ช่องนั้นหายทันที (ช่องอื่นยังแสดงอยู่),PASSED,0.002
+frontend,RegisterComponent,submit ฟอร์ม -> ไม่ submit แบบ native (หน้าไม่โหลดใหม่),PASSED,0.002
+frontend,RegisterComponent,ระหว่างรอ API ปุ่ม disabled และกดซ้ำไม่ยิงซ้ำ,PASSED,0.003
+frontend,RegisterComponent,"ช่องเรียง Email, Username, Password, Confirm Password และ label ผูกกับ input",PASSED,0.002
+frontend,history-dates,วันที่ไทยเต็ม ปี พ.ศ.,PASSED,0.000
+frontend,history-dates,ช่วงวันแบบสั้น,PASSED,0.000
+frontend,history-dates,บวก/ลบวันข้ามเดือน/ปี และตรวจรูปแบบวันที่,PASSED,0.000
+frontend,history-dates,ปฏิทินเริ่มวันจันทร์ หัวปฏิทินใช้ปี ค.ศ.,PASSED,0.001
+frontend,history-dates,วันนี้ตามเวลาไทย (ไม่ใช่เวลาเครื่อง),PASSED,0.000
+frontend,stores,ร้านที่ไม่รู้จัก -> ข้อความกลาง,PASSED,0.000
+frontend,stores,แปลง source ใน DB เป็นชื่อร้านที่ชัดเจน,PASSED,0.000
+frontend,history-insights,สรุปหมวดอันดับ 1–3 ตามเปอร์เซ็นต์จาก backend,PASSED,0.001
+frontend,history-insights,"อันดับ 1 เท่ากัน / มีหมวดเดียว / ""อื่น ๆ"" ไม่ถูกนับเป็นหมวดที่สนใจ",PASSED,0.000
+frontend,history-insights,สรุปช่วงราคา: ช่วงที่มากที่สุดก่อน แม้ backend เรียงจากถูกไปแพง,PASSED,0.000
+frontend,history-insights,ข้อมูลน้อยกว่าเกณฑ์ -> ไม่สรุป และอ่านกราฟว่าข้อมูลไม่พอ,PASSED,0.000
+frontend,CategoryTreeComponent,หมวดในกลุ่มหมวดเดียว (คอมพิวเตอร์เซ็ต) ที่ถูกเลือก -> แคปซูลเหลืองและแบรนด์อยู่ใต้แคปซูล,PASSED,0.001
+frontend,CategoryTreeComponent,ติ๊กแบรนด์ -> แจ้งชื่อตัวพิมพ์เล็ก; แบรนด์ใน URL ถูกติ๊กไว้ และแบรนด์ที่ติ๊กเกิน 8 อันแรกทำให้แสดงทั้งหมด,PASSED,0.002
+frontend,CategoryTreeComponent,API ไม่ส่ง icon (backend เก่า) -> ใช้ไอคอนตามหมวดใน DB แต่ละหมวดไม่ซ้ำกัน,PASSED,0.000
+frontend,CategoryTreeComponent,เลือกหมวดอยู่ -> กดอุปกรณ์ทั้งหมด = กลับไปดูทุกหมวด,PASSED,0.000
+frontend,CategoryTreeComponent,"หมวดที่เลือก: แคปซูลเหลือง + checkbox แบรนด์ (8 อันแรก, ""ไม่ระบุแบรนด์"" ท้ายสุดเมื่อกดดูเพิ่มเติม)",PASSED,0.001
+frontend,CategoryTreeComponent,ยังไม่เลือกหมวด: กางกลุ่มแรก แสดงหมวดย่อยพร้อมไอคอน และกลุ่มหมวดเดียวเป็นแคปซูล,PASSED,0.001
+frontend,CategoryTreeComponent,กดหมวดย่อย -> แจ้ง slug; กดกลุ่มหมวดเดียว -> แจ้ง slug ของหมวดนั้น,PASSED,0.001
+frontend,CategoryTreeComponent,กาง/หุบกลุ่มด้วยปุ่ม (คีย์บอร์ดกด Enter/Space ได้เพราะเป็น <button>),PASSED,0.001
+frontend,FavoriteCardComponent,ไม่มีสเปก/เวลา -> ไม่แสดงป้ายและซ่อนบรรทัดเวลา; ปุ่มลบมี aria-label และ tooltip,PASSED,0.002
+frontend,FavoriteCardComponent,ชื่อ ป้ายสเปก (ไม่เกิน 3 ข้ามป้ายว่าง) เวลาที่บันทึก ราคา และลิงก์ดูรายละเอียด — ไม่มีป้ายหมวด/ปุ่มนิ้วโป้ง,PASSED,0.001
+frontend,RecommendationsComponent: รูปผู้ใช้ในแชท,ใช้รูปเดียวกับ navbar และเปลี่ยนตามทันที; ไม่มีรูป = รูปเริ่มต้น,PASSED,0.002
+frontend,ProfileComponent,บันทึก -> อัปโหลด (ปุ่มกดซ้ำไม่ได้ระหว่างรอ) แล้วแสดงรูปใหม่จาก service (navbar ใช้ค่าเดียวกัน),PASSED,0.014
+frontend,ProfileComponent,ไฟล์ถูกต้อง -> พรีวิววงกลมพร้อม บันทึก/ยกเลิก; ยกเลิกกลับรูปเดิม,PASSED,0.004
+frontend,ProfileComponent,ไฟล์ผิดชนิด / ใหญ่เกิน 5MB -> ข้อความภาษาไทย ไม่พรีวิว ไม่อัปโหลด,PASSED,0.005
+frontend,ProfileComponent,"ชื่อผิดกฎ -> error ตามกฎสมัคร ไม่เรียก API; ชื่อซ้ำ -> ""ชื่อผู้ใช้นี้ถูกใช้แล้ว"" ใต้ช่อง",PASSED,0.005
+frontend,ProfileComponent,Enter บันทึก -> ชื่อใหม่ขึ้นทันที (ผ่าน service ที่ navbar ใช้),PASSED,0.004
+frontend,ProfileComponent,"""แก้ไข"" -> ช่องกรอกพร้อมชื่อเดิม, Esc ยกเลิกโดยไม่บันทึก",PASSED,0.003
+frontend,ProfileComponent,อัปโหลดไม่สำเร็จ -> แสดงข้อความจาก backend และยังพรีวิวอยู่ให้ลองใหม่,PASSED,0.002
+frontend,ProfileComponent,ปุ่มดินสอเปิดตัวเลือกไฟล์ (รับเฉพาะ JPG/PNG/WebP),PASSED,0.001
+frontend,ProfileComponent,โซนลบบัญชีอยู่ล่างสุดของหน้า; บัญชี Google ที่ไม่มีรหัสผ่านใช้รหัสทางอีเมล,PASSED,0.004
+frontend,ProfileComponent,แสดงรูป ชื่อ อีเมล และรหัสผ่านเป็นจุด (ไม่มีรหัสจริง),PASSED,0.002
+frontend,ProfileComponent,"""แก้ไข"" ของ Email เปิด popup แก้ไขอีเมล, ""Change Password"" เปิด popup เปลี่ยนรหัสผ่าน",PASSED,0.001
+frontend,ProfileComponent,ชื่อเดิม -> ปิดช่องแก้โดยไม่เรียก API,PASSED,0.003
+frontend,ProfileComponent,ยังไม่มีรูป -> รูปเริ่มต้น,PASSED,0.001
+frontend,DonutChartComponent,แต่ละชิ้นยาวตามสัดส่วน และไม่มีข้อมูล = วงเทาอย่างเดียว พร้อมข้อความสำหรับ screen reader,PASSED,0.002
+frontend,UserProfileService,เปลี่ยนชื่อสำเร็จ -> currentUser$ (navbar/เมนู) และชื่อใน AuthService เปลี่ยนทันที,PASSED,0.001
+frontend,UserProfileService,อัปโหลดรูปสำเร็จ -> avatarUrl ใหม่ใน currentUser$ ทันที (ไม่ยิงไป Cloudinary ตรง ส่งผ่าน backend),PASSED,0.000
+frontend,UserProfileService,setEmail -> อีเมลหน้าโปรไฟล์เปลี่ยนทันที,PASSED,0.000
+frontend,HistoryComponent,"แชท AI ที่เก็บบทสนทนาไว้: ป้าย ""แชท AI"" + จำนวนคำถาม กดแล้วเปิดอ่านแชทเดิม (/history/chat/:id) ไม่ค้นใหม่",PASSED,0.020
+frontend,HistoryComponent,"ตัวกรอง: เปิดด้วยคีย์บอร์ด เลือก ""การเข้าชม"" ชื่อปุ่มเปลี่ยนตาม และแสดงเฉพาะการเข้าชม",PASSED,0.011
+frontend,HistoryComponent,ลบรายการไม่สำเร็จ -> แจ้ง error และรายการยังอยู่,PASSED,0.004
+frontend,HistoryComponent,"การเปรียบเทียบ: ป้าย ""เปรียบเทียบ"" กดแล้วเปิดชุดเดิม (/recommendations?ids=) และมีชื่อสินค้าใน tooltip",PASSED,0.002
+frontend,HistoryComponent,ปฏิทิน: เปิดจากไอคอน โหลดจุดของเดือน เลือกวันแล้วปิด; Esc / คลิกด้านนอกก็ปิด,PASSED,0.016
+frontend,HistoryComponent,"วันที่ไม่มีประวัติ -> ""ไม่มีประวัติในวันนี้""",PASSED,0.002
+frontend,HistoryComponent,"ปุ่ม < > เปลี่ยนวันใน URL และ ""วันนี้"" กลับวันปัจจุบัน",PASSED,0.005
+frontend,HistoryComponent,ลบรายการเดียว -> หายจากรายการ และกราฟโหลดใหม่,PASSED,0.006
+frontend,HistoryComponent,"กดรายการ: ค้นหาผ่าน AI -> /recommendations?q, ค้นจากหน้าหมวด -> /category?q, เข้าชม -> หน้าสินค้า",PASSED,0.004
+frontend,HistoryComponent,ข้อมูลไม่พอ -> วงเทาและข้อความแทนคำอธิบายสี,PASSED,0.003
+frontend,HistoryComponent,"แต่ละแถว: ข้อความ ป้าย ""ค้นหา""/""เข้าชม"" และเวลา",PASSED,0.003
+frontend,HistoryComponent,สลับเป็น 30 วัน -> เก็บใน URL โหลดกราฟใหม่ แต่รายการฝั่งซ้ายไม่โหลดซ้ำ,PASSED,0.004
+frontend,HistoryComponent,หัวหน้า breadcrumb + หัวข้อ และไม่มี ?date = วันนี้ (เวลาไทย),PASSED,0.003
+frontend,HistoryComponent,ลบทั้งหมดต้องยืนยันก่อน: ยกเลิกไม่ลบ / ยืนยันแล้วรายการและกราฟว่าง,PASSED,0.011
+frontend,HistoryComponent,?date วันอนาคต/ผิดรูป -> ใช้วันนี้และแก้ URL,PASSED,0.006
+frontend,HistoryComponent,ค่าเริ่มต้น 7 วัน แสดงช่วงวันที่ กราฟ คำอธิบายสี และข้อความสรุป,PASSED,0.014
+frontend,HistoryComponent,?date ใน URL -> แสดงวันนั้นแบบไทยเต็ม (รีเฟรชแล้วอยู่วันเดิม),PASSED,0.005
+frontend,HistoryChatComponent,แสดงบทสนทนาเดิมครบ (คำถาม คำตอบ สินค้า ณ ตอนนั้น) ตามลำดับ,PASSED,0.010
+frontend,HistoryChatComponent,โหลดไม่สำเร็จ -> กดลองใหม่ได้,PASSED,0.003
+frontend,HistoryChatComponent,รหัสแชทไม่ใช่ตัวเลข -> ไม่พบ โดยไม่เรียก API,PASSED,0.001
+frontend,HistoryChatComponent,อ่านอย่างเดียว: ไม่มีช่องพิมพ์ มีป้ายบอก และปุ่มเริ่มแชทใหม่/กลับหน้าประวัติ,PASSED,0.003
+frontend,HistoryChatComponent,แชทถูกลบ / ไม่ใช่ของเรา (404) -> บอกว่าไม่พบ และมีลิงก์กลับ,PASSED,0.001
+frontend,PasswordInputComponent,invalid -> aria-invalid และกรอบแดง,PASSED,0.002
+frontend,PasswordInputComponent,ซ่อนรหัสผ่านเป็นค่าเริ่มต้น ปุ่มตาสลับแสดง/ซ่อน,PASSED,0.001
+frontend,PasswordInputComponent,ผูกค่ากับ FormControl ได้ทั้งสองทาง,PASSED,0.002
+frontend,AuthModalHostComponent (popup หน้าโปรไฟล์),แก้ไขอีเมล: กรอบฟ้าอ่อน มีชื่อ dialog และมี popup เดียว,PASSED,0.005
+frontend,AuthModalHostComponent (popup หน้าโปรไฟล์),"""ลืมรหัสผ่าน?"" สลับเป็น popup ลืมรหัสผ่าน (กรอบเดิมของมัน) โดยไม่ซ้อน",PASSED,0.006
+frontend,AuthModalHostComponent (popup หน้าโปรไฟล์),ปิดกลางทางแล้วเปิดใหม่ -> เริ่มขั้นแรกเสมอ,PASSED,0.009
+frontend,AuthModalHostComponent (popup หน้าโปรไฟล์),เปลี่ยนรหัสผ่าน: กรอบฟ้าอ่อน และปิดเองเมื่อออกจากระบบ,PASSED,0.003
+frontend,AuthModalHostComponent (popup หน้าโปรไฟล์),view login: aria-labelledby ชี้ทั้งหัวข้อฟอร์มและหัวข้อหน้าแจ้งผูก Google — ในหน้ามีอยู่ทีละอัน ชื่อ dialog จึงถูกเสมอ,PASSED,0.004
+frontend,HistoryCalendarComponent,"คีย์บอร์ด: ลูกศรเลื่อนวัน/สัปดาห์ (ไม่เกินวันนี้), Enter เลือก, Esc ปิด",PASSED,0.007
+frontend,HistoryCalendarComponent,คลิกวัน -> แจ้งวันที่เลือก; เปลี่ยนเดือน -> แจ้งเดือนใหม่ให้โหลดจุด,PASSED,0.003
+frontend,HistoryCalendarComponent,วันอนาคตเลือกไม่ได้ และเลื่อนไปเดือนอนาคตไม่ได้,PASSED,0.002
+frontend,HistoryCalendarComponent,แสดงเดือนของวันที่เลือก เริ่มวันจันทร์ วันนี้สีแดง และมีจุดใต้วันที่มีประวัติ,PASSED,0.002
+frontend,SeoService (title/meta ตาม route),"หน้าหลัก: title/description ภาษาไทย, index, canonical และ og ใช้ URL จริงของเว็บ",PASSED,0.004
+frontend,SeoService (title/meta ตาม route),หน้าส่วนตัว (/favorites) ใส่ noindex,PASSED,0.003
+frontend,SeoService (title/meta ตาม route),og:image เป็นรูปของเว็บเราเอง ไม่ใช่รูปจากร้านค้า,PASSED,0.009
+frontend,SeoService (title/meta ตาม route),หน้าหมวดตาม slug: title เป็นชื่อหมวด เลือกหมวดนั้นจริง และ canonical ไม่มี query,PASSED,0.006
+frontend,SeoService (title/meta ตาม route),คลิกหมวดใน sidebar -> URL เปลี่ยนเป็น /category/{slug},PASSED,0.007
+frontend,SeoService (title/meta ตาม route),หมวดต่างกันได้ title/description ไม่ซ้ำกัน,PASSED,0.004
+frontend,SeoService (title/meta ตาม route),ตัด description ยาวให้ไม่เกิน 160 ตัวอักษร,PASSED,0.001
+frontend,SeoService (title/meta ตาม route),slug ที่ไม่รู้จัก -> แสดงทุกหมวด และ canonical ชี้ /category,PASSED,0.002
+scraper,tests.test_brand_resolver.DisplayBrandTest,test_not_found_is_unknown,PASSED,
+scraper,tests.test_brand_resolver.DisplayBrandTest,test_store_brand_wins,PASSED,
+scraper,tests.test_brand_resolver.DisplayBrandTest,test_unknown_brand_found_from_name,PASSED,
+scraper,tests.test_brand_resolver.FromNameTest,test_ambiguous_words_only_at_the_start,PASSED,
+scraper,tests.test_brand_resolver.FromNameTest,test_finds_brand_in_name,PASSED,
+scraper,tests.test_brand_resolver.FromNameTest,test_ignores_brands_after_spaced_dash,PASSED,
+scraper,tests.test_brand_resolver.FromNameTest,test_store_computer_sets_have_no_brand,PASSED,
+scraper,tests.test_classify.LeadingTypeWinsTest,test_headset_with_speaker_in_spec_is_headphone,PASSED,
+scraper,tests.test_classify.LeadingTypeWinsTest,test_monitor_with_speakers_mouse_or_keyboard_words_is_monitor,PASSED,
+scraper,tests.test_classify.LeadingTypeWinsTest,test_notebook_2_in_1_with_detachable_keyboard_is_notebook,PASSED,
+scraper,tests.test_classify.LeadingTypeWinsTest,test_notebook_adapter_is_accessory,PASSED,
+scraper,tests.test_classify.UnchangedRulesTest,test_cases,PASSED,
