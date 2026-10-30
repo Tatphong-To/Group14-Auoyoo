@@ -20,6 +20,19 @@
 .ai-hero { flex-shrink: 0; }
 .ai-page { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 
+/* แป้นพิมพ์มือถือเปิด (ai-chat-panel แจ้ง) -> พับแถบหัวหน้า ให้เห็นข้อความแชทมากขึ้น; ปิดแป้นพิมพ์แล้วกางกลับ
+   (max-height มากกว่าความสูงจริงของแถบเสมอ -> ตอนกางอยู่หน้าตาเท่าเดิม) */
+@media (max-width: 1023px) {
+  .rec-page--chat .ai-hero { max-height: 120px; overflow: hidden; transition: max-height 0.22s ease, opacity 0.18s ease; }
+  .rec-page--chat.kb-open .ai-hero {
+    max-height: 0; opacity: 0; visibility: hidden;
+    transition: max-height 0.22s ease, opacity 0.18s ease, visibility 0s linear 0.22s;
+  }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+  .rec-page--chat .ai-hero, .rec-page--chat.kb-open .ai-hero { transition: none; }
+}
+
 /* จอสัมผัส: ลิงก์ breadcrumb มีพื้นที่กดสูง 44px (ขยายแบบมองไม่เห็น ไม่เปลี่ยนหน้าตา) */
 @media (max-width: 1023px) {
   .crumbs a { position: relative; }

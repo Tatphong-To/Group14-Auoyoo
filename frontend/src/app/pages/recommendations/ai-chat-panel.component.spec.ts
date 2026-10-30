@@ -4,7 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { BehaviorSubject, of } from 'rxjs';
 
-import { AiChatPanelComponent, CHAT_DOCK_BODY_CLASS, NEAR_BOTTOM_PX } from './ai-chat-panel.component';
+import { AiChatPanelComponent, CHAT_DOCK_BODY_CLASS, KEYBOARD_MIN_PX, NEAR_BOTTOM_PX } from './ai-chat-panel.component';
 import { ChatDockService } from '../../services/chat-dock/chat-dock.service';
 import { RecommendationsComponent, ChatMessage } from './recommendations.component';
 import { CurrentUser, UserProfileService } from '../../services/user-profile/user-profile.service';
@@ -259,5 +259,76 @@ describe('RecommendationsComponent: รูปผู้ใช้ในแชท',
     expect(component.userAvatar).toBe('https://cdn.example.invalid/b.png');
     user$.next(null);
     expect(component.userAvatar).toBe('/images/default-avatar.svg');
+  });
+});
+
+/** แป้นพิมพ์มือถือ: ตรวจจาก visualViewport ตัวเดิม -> keyboardChange (หน้าแชทพับแถบหัวหน้า) */
+describe('AiChatPanelComponent: ตรวจแป้นพิมพ์มือถือ', () => {
+  let fixture: ComponentFixture<AiChatPanelComponent>;
+  let el: HTMLElement;
+  let events: boolean[];
+  let vvHeight: number;
+  let innerH: number;
+  const vv = window.visualViewport!;
+  const base = vv.height;
+
+  /** จอเปลี่ยน -> ให้ visualViewport แจ้ง resize เหมือนบนมือถือ */
+  function viewport(visual: number, layout: number): void {
+    vvHeight = visual;
+    innerH = layout;
+    vv.dispatchEvent(new Event('resize'));
+  }
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [AiChatPanelComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
+    }).compileComponents();
+    vvHeight = base;
+    innerH = base;
+    spyOnProperty(vv, 'height').and.callFake(() => vvHeight);
+    spyOnProperty(vv, 'offsetTop').and.returnValue(0);
+    spyOnProperty(window, 'innerHeight').and.callFake(() => innerH);
+    fixture = TestBed.createComponent(AiChatPanelComponent);
+    el = fixture.nativeElement;
+    document.body.appendChild(el);
+    events = [];
+    fixture.componentInstance.keyboardChange.subscribe((open: boolean) => events.push(open));
+    fixture.componentRef.setInput('messages', [GREETING]);
+    fixture.componentRef.setInput('isLoggedIn', true); // guest โควตาหมด = ช่องพิมพ์ปิด โฟกัสไม่ได้
+    fixture.detectChanges();
+    (el.querySelector('textarea') as HTMLTextAreaElement).focus();
+    expect(document.activeElement).toBe(el.querySelector('textarea'));
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+    el.remove();
+  });
+
+  it('iOS: แป้นพิมพ์บังส่วนล่างของจอ (layout เท่าเดิม) -> เปิด แล้วยกช่องพิมพ์ขึ้น; ปิดแป้นพิมพ์ -> ปิด', () => {
+    viewport(base - 300, base);
+    fixture.detectChanges();
+    expect(events).toEqual([true]);
+    expect(el.style.getPropertyValue('--kb-offset')).toBe('300px');
+    viewport(base, base);
+    expect(events).toEqual([true, false]);
+  });
+
+  it('Android (resizes-content): ทั้งหน้าเตี้ยลง keyboardOffset = 0 แต่ยังนับว่าแป้นพิมพ์เปิด', () => {
+    viewport(base - 300, base - 300);
+    fixture.detectChanges();
+    expect(events).toEqual([true]);
+    expect(el.style.getPropertyValue('--kb-offset')).toBe('0px');
+    viewport(base, base);
+    expect(events).toEqual([true, false]);
+  });
+
+  it('จอเตี้ยลงนิดเดียว (แถบ address bar) หรือไม่ได้โฟกัสช่องพิมพ์ -> ไม่นับเป็นแป้นพิมพ์', () => {
+    viewport(base - (KEYBOARD_MIN_PX - 1), base - (KEYBOARD_MIN_PX - 1));
+    expect(events).toEqual([]);
+    (document.activeElement as HTMLElement).blur();
+    viewport(base - 300, base - 300);
+    expect(events).toEqual([]);
   });
 });

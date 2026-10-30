@@ -32,6 +32,20 @@ describe('RecommendationsComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('แป้นพิมพ์มือถือเปิด (ai-chat-panel แจ้ง) -> พับแถบหัวหน้า; ปิดแล้วกางกลับ', () => {
+    const page = () => fixture.nativeElement.querySelector('.rec-page') as HTMLElement;
+    expect(page().classList).toContain('rec-page--chat');
+    expect(page().classList).not.toContain('kb-open');
+
+    fixture.debugElement.query(el => el.name === 'app-ai-chat-panel').triggerEventHandler('keyboardChange', true);
+    fixture.detectChanges();
+    expect(page().classList).toContain('kb-open');
+
+    fixture.debugElement.query(el => el.name === 'app-ai-chat-panel').triggerEventHandler('keyboardChange', false);
+    fixture.detectChanges();
+    expect(page().classList).not.toContain('kb-open');
+  });
+
   it('opens the login modal when a guest has used up the free quota', () => {
     const authModal = TestBed.inject(AuthModalService);
     spyOn(authModal, 'open');

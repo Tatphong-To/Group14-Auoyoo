@@ -13,6 +13,8 @@ import { Subscription } from 'rxjs';
 const MAX_INPUT_LINES = 5;
 /** อยู่ห่างก้นรายการข้อความไม่เกินนี้ (px) = ถือว่ากำลังดูข้อความล่าสุด -> เลื่อนตามข้อความใหม่ */
 export const NEAR_BOTTOM_PX = 120;
+/** จอเตี้ยลงอย่างน้อยเท่านี้ (px) ขณะโฟกัสช่องพิมพ์ = แป้นพิมพ์เปิด (แถบ address bar มือถือยุบ/โผล่ ~60px ไม่นับ) */
+export const KEYBOARD_MIN_PX = 120;
 /** class บน <body> ตอนหน้าแชทเปิด — ทั้งหน้าสูงพอดีจอ ไม่เลื่อน และซ่อน footer (styles.css) */
 export const CHAT_DOCK_BODY_CLASS = 'ai-chat-docked';
 
@@ -24,7 +26,7 @@ export const CHAT_DOCK_BODY_CLASS = 'ai-chat-docked';
  *  - แถบกรมท่าท้ายจอ + ช่องพิมพ์ล็อกกับจอ (position: fixed) ข้อความเลื่อนผ่านใต้ช่องพิมพ์
  *    ช่องพิมพ์ textarea: Enter = ส่ง, Shift+Enter = ขึ้นบรรทัดใหม่, ขยายขึ้นด้านบนได้ไม่เกิน 5 บรรทัด
  *  - ข้อความใหม่ -> เลื่อนลงล่างสุด เว้นแต่ผู้ใช้เลื่อนขึ้นไปอ่านอยู่ (มีปุ่ม "ไปข้อความล่าสุด" แทน)
- *  - มือถือ: แป้นพิมพ์เปิด -> ยกช่องพิมพ์ขึ้นเหนือแป้นพิมพ์ (visualViewport)
+ *  - มือถือ: แป้นพิมพ์เปิด -> ยกช่องพิมพ์ขึ้นเหนือแป้นพิมพ์ (visualViewport) และแจ้ง keyboardChange ให้หน้าแชทซ่อนแถบหัวหน้า
  *  - มีสินค้าในแถบเปรียบเทียบ: แถบย้ายมาอยู่เหนือช่องพิมพ์ (ChatDockService) — ปุ่ม "ไปข้อความล่าสุด"
  *    และที่ว่างท้ายหน้ายกขึ้นตามความสูงแถบ
  */
@@ -54,6 +56,8 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
   @Output() auto = new EventEmitter<void>();
   @Output() newChat = new EventEmitter<void>();
   @Output() login = new EventEmitter<void>();
+  /** แป้นพิมพ์มือถือเปิด/ปิด (ส่งเฉพาะตอนเปลี่ยน) */
+  @Output() keyboardChange = new EventEmitter<boolean>();
 
   @ViewChild('box') private box?: ElementRef<HTMLTextAreaElement>;
   @ViewChild('wrap') private set wrapRef(ref: ElementRef<HTMLElement> | undefined) {
@@ -79,6 +83,11 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
   /** ข้อความโควตาที่ลอยเหนือกรอบช่องพิมพ์ (จอใหญ่) สูงเกินขอบบนกรอบเท่าไร — แถบเปรียบเทียบอยู่เหนือส่วนนี้ด้วย */
   private quotaAbove = 0;
   private wrapObserver?: ResizeObserver;
+  /** กล่องข้อความสูงขึ้น/เตี้ยลง (แถบหัวหน้าซ่อน/แสดง, จอเปลี่ยนขนาด) -> ยังเห็นข้อความล่าสุด */
+  private hostObserver?: ResizeObserver;
+  private keyboardOpen = false;
+  /** ความสูง visualViewport สูงสุดที่เคยเห็นที่ความกว้างนี้ = จอตอนไม่มีแป้นพิมพ์ (Android ย่อทั้งหน้าแทนการบัง) */
+  private viewportBase = { width: 0, height: 0 };
   private dockSub?: Subscription;
   private stickToBottom = true;
   private pendingScroll = false;
@@ -110,8 +119,14 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
       this.compareBarHeight = h;
       this.updateCompareStack();
     });
-    this.document.defaultView?.visualViewport?.addEventListener('resize', this.onViewportChange);
-    this.document.defaultView?.visualViewport?.addEventListener('scroll', this.onViewportChange);
+    const vv = this.document.defaultView?.visualViewport;
+    if (vv) this.viewportBase = { width: vv.width, height: vv.height };
+    vv?.addEventListener('resize', this.onViewportChange);
+    vv?.addEventListener('scroll', this.onViewportChange);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.hostObserver = new ResizeObserver(() => this.zone.run(() => this.keepLatestInView()));
+      this.hostObserver.observe(this.host.nativeElement);
+    }
   }
 
   ngOnDestroy(): void {
@@ -119,6 +134,7 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
     this.document.body.style.removeProperty('--chat-dock-extra');
     this.dockSub?.unsubscribe();
     this.wrapObserver?.disconnect();
+    this.hostObserver?.disconnect();
     this.chatDock.dockTop$.next(0);
     this.chatDock.active$.next(false);
     this.document.defaultView?.visualViewport?.removeEventListener('resize', this.onViewportChange);
@@ -203,12 +219,26 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
     this.showJumpToLatest = this.started && !this.stickToBottom;
   }
 
-  /** แป้นพิมพ์มือถือบังส่วนล่างของ layout viewport เท่าไร (visualViewport เล็กลง) */
+  /**
+   * แป้นพิมพ์มือถือ (จาก visualViewport):
+   *  - iOS: แป้นพิมพ์บังส่วนล่างของ layout viewport -> keyboardOffset = ส่วนที่ถูกบัง (ยกช่องพิมพ์ขึ้น)
+   *  - Android (interactive-widget=resizes-content): ทั้งหน้าเตี้ยลงแทน keyboardOffset จึงเป็น 0 -> ดูจากจอที่เตี้ยลง
+   * เปิด/ปิด -> keyboardChange (หน้าแชทซ่อน/แสดงแถบหัวหน้า)
+   */
   private updateKeyboardOffset(): void {
     const win = this.document.defaultView;
     const vv = win?.visualViewport;
     if (!win || !vv) return;
     this.keyboardOffset = Math.max(0, Math.round(win.innerHeight - vv.height - vv.offsetTop));
+    if (vv.width !== this.viewportBase.width) this.viewportBase = { width: vv.width, height: vv.height }; // หมุนจอ
+    this.viewportBase.height = Math.max(this.viewportBase.height, vv.height);
+    const active = this.document.activeElement;
+    const typing = active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement;
+    const open = typing && (this.keyboardOffset >= KEYBOARD_MIN_PX || this.viewportBase.height - vv.height >= KEYBOARD_MIN_PX);
+    if (open !== this.keyboardOpen) {
+      this.keyboardOpen = open;
+      this.keyboardChange.emit(open);
+    }
     // ช่องพิมพ์ขยับตามแป้นพิมพ์หลังรอบ render นี้ -> วัดใหม่รอบถัดไป (ที่ว่างท้ายรายการเปลี่ยนตาม)
     queueMicrotask(() => {
       this.publishDockTop();

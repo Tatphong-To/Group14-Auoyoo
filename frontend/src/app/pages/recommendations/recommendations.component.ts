@@ -59,6 +59,8 @@ export class RecommendationsComponent implements OnInit, OnDestroy {
   chatMessages: ChatMessage[] = [];
   chatInput = '';
   chatLoading = false;
+  /** แป้นพิมพ์มือถือเปิด (จาก ai-chat-panel) -> พับแถบหัวหน้า (จอ < 1024px) */
+  keyboardOpen = false;
   isLoggedIn = false;
   guestRemaining = this.guestQuotaMax;
 

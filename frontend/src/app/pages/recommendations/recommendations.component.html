@@ -1,4 +1,4 @@
-<section class="rec-page" [class.rec-page--chat]="mode !== 'compare'">
+<section class="rec-page" [class.rec-page--chat]="mode !== 'compare'" [class.kb-open]="keyboardOpen">
 
   <ng-container [ngSwitch]="mode">
 
@@ -29,7 +29,8 @@
         <app-ai-chat-panel [messages]="chatMessages" [loading]="chatLoading" [isLoggedIn]="isLoggedIn"
           [guestRemaining]="guestRemaining" [guestQuotaMax]="guestQuotaMax" [userAvatar]="userAvatar"
           [maxLength]="maxMessageLength" [input]="chatInput" (inputChange)="chatInput = $event"
-          (send)="sendQuery()" (auto)="autoRecommend()" (newChat)="newChat()" (login)="requireLoginForAi()">
+          (send)="sendQuery()" (auto)="autoRecommend()" (newChat)="newChat()" (login)="requireLoginForAi()"
+          (keyboardChange)="keyboardOpen = $event">
         </app-ai-chat-panel>
       </div>
     </ng-container>
