@@ -57,6 +57,22 @@
       <a routerLink="/recommendations" routerLinkActive="active" (click)="closeMenu()">
         <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>แนะนำ</a>
     </nav>
+    <!-- เมนูบัญชี: route/ไอคอน/logout ชุดเดียวกับ dropdown ของ app-user-menu -->
+    <div class="drawer-account">
+      <ng-container *ngIf="loggedIn; else drawerLogin">
+        <a routerLink="/profile" routerLinkActive="active" aria-label="โปรไฟล์ผู้ใช้" (click)="closeMenu()">
+          <span class="material-symbols-outlined" aria-hidden="true">person</span>โปรไฟล์ผู้ใช้</a>
+        <a routerLink="/history" routerLinkActive="active" aria-label="ประวัติการใช้งาน" (click)="closeMenu()">
+          <span class="material-symbols-outlined" aria-hidden="true">manage_search</span>ประวัติการใช้งาน</a>
+        <button type="button" class="drawer-logout" aria-label="ออกจากระบบ" (click)="logout()">
+          <span class="material-symbols-outlined" aria-hidden="true">logout</span>ออกจากระบบ</button>
+      </ng-container>
+      <!-- /login เปิด login modal แล้วพากลับหน้าแรก — ไม่คืนโฟกัสให้ปุ่ม ☰ เพื่อไม่แย่งโฟกัสจาก modal -->
+      <ng-template #drawerLogin>
+        <a routerLink="/login" aria-label="เข้าสู่ระบบ" (click)="closeMenu(false)">
+          <span class="material-symbols-outlined" aria-hidden="true">login</span>เข้าสู่ระบบ</a>
+      </ng-template>
+    </div>
   </aside>
 
   <!-- Routed pages render here -->

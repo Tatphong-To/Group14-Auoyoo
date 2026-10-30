@@ -4,6 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
+import { AuthService } from './services/authen/auth.service';
 
 @Component({ standalone: true, template: '<p>page</p>' })
 class PageStubComponent {}
@@ -24,7 +25,8 @@ describe('AppComponent: เมนู ☰ แผงด้านข้าง', () 
       imports: [AppComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(),
         provideRouter([{ path: '', component: PageStubComponent }, { path: 'category', component: PageStubComponent },
-          { path: 'recommendations', component: PageStubComponent }])]
+          { path: 'recommendations', component: PageStubComponent }, { path: 'profile', component: PageStubComponent },
+          { path: 'history', component: PageStubComponent }, { path: 'login', component: PageStubComponent }])]
     }).compileComponents();
     fixture = TestBed.createComponent(AppComponent);
     el = fixture.nativeElement;
@@ -116,5 +118,57 @@ describe('AppComponent: เมนู ☰ แผงด้านข้าง', () 
     const scrollTo = spyOn(window, 'scrollTo');
     (el.querySelector('.header a.logo') as HTMLAnchorElement).click();
     expect(scrollTo.calls.mostRecent().args as unknown[]).toEqual([{ top: 0, behavior: 'smooth' }]);
+  });
+
+  describe('เมนูบัญชีในแผง', () => {
+    const accountItems = () => Array.from(drawer().querySelectorAll<HTMLElement>('.drawer-account a, .drawer-account button'));
+    const label = (e: HTMLElement) => e.textContent!.replace(/person|manage_search|logout|login/, '').trim();
+
+    function setLoggedIn(loggedIn: boolean): void {
+      spyOn(TestBed.inject(AuthService), 'isLoggedIn').and.returnValue(loggedIn);
+      fixture.detectChanges();
+    }
+
+    it('ยังไม่ล็อกอิน -> มีแค่ลิงก์ "เข้าสู่ระบบ" ไป /login', async () => {
+      setLoggedIn(false);
+      expect(accountItems().map(label)).toEqual(['เข้าสู่ระบบ']);
+      const login = accountItems()[0] as HTMLAnchorElement;
+      expect(login.getAttribute('href')).toBe('/login');
+      open();
+      login.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(router.url).toBe('/login');
+      expect(isOpen()).toBeFalse();
+    });
+
+    it('ล็อกอินแล้ว -> โปรไฟล์ / ประวัติ (ลิงก์) + ออกจากระบบ (ปุ่ม) ต่อท้ายเมนูหลัก', () => {
+      setLoggedIn(true);
+      const items = accountItems();
+      expect(items.map(label)).toEqual(['โปรไฟล์ผู้ใช้', 'ประวัติการใช้งาน', 'ออกจากระบบ']);
+      expect(items.map(e => e.getAttribute('href'))).toEqual(['/profile', '/history', null]);
+      expect((items[2] as HTMLButtonElement).type).toBe('button');
+      expect(items.every(e => e.getAttribute('aria-label'))).toBeTrue();
+    });
+
+    it('กดโปรไฟล์ -> ไป /profile และแผงปิด', async () => {
+      setLoggedIn(true);
+      open();
+      accountItems()[0].click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(router.url).toBe('/profile');
+      expect(isOpen()).toBeFalse();
+    });
+
+    it('กดออกจากระบบ -> เรียก AuthService.logout() ตัวเดิม และแผงปิด', () => {
+      setLoggedIn(true);
+      const logout = spyOn(TestBed.inject(AuthService), 'logout');
+      open();
+      accountItems()[2].click();
+      fixture.detectChanges();
+      expect(logout).toHaveBeenCalledTimes(1);
+      expect(isOpen()).toBeFalse();
+    });
   });
 });

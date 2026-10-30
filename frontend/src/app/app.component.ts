@@ -98,6 +98,14 @@ export class AppComponent implements OnInit {
     }
   }
 
+  get loggedIn(): boolean { return this.auth.isLoggedIn(); }
+
+  /** ออกจากระบบจากแผงเมนู — AuthService.logout() ตัวเดียวกับ dropdown ของ app-user-menu */
+  logout(): void {
+    this.closeMenu();
+    this.auth.logout();
+  }
+
   openMenu(): void {
     this.menuOpen = true;
     this.document.body.classList.add('drawer-open'); // ล็อกการเลื่อนหน้าหลังแผง (styles.css)
