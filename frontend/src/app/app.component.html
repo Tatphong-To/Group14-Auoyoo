@@ -1,7 +1,8 @@
 <div class="page">
 
   <!-- Header -->
-  <header class="header">
+  <!-- ติดบนจอตอนเลื่อน (sticky) — มีเงาเมื่อเลื่อนลงจากบนสุดแล้ว (class scrolled ตั้งใน AppComponent) -->
+  <header #siteHeader class="header">
 
     <!-- โลโก้ = ลิงก์กลับหน้าหลัก (อยู่หน้าหลักแล้ว -> เลื่อนขึ้นบนสุด ดู onLogoClick) -->
     <a class="logo" routerLink="/" aria-label="กลับหน้าหลัก Auoyoo" (click)="onLogoClick()">

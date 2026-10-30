@@ -102,7 +102,8 @@ app-category-tree + .side-title { margin-top: 22px; }
 .clear-btn .material-symbols-outlined { font-size: 16px; }
 .drawer-head, .drawer-done, .mobile-bar, .filter-overlay { display: none; }
 
-.content { min-width: 0; margin-left: 16px; padding: 4px 0 0 20px; border-left: 1px solid #d9dee8; scroll-margin-top: 16px; }
+/* scroll-margin-top: เลื่อนไปหัวรายการ (scrollIntoView) แล้วไม่โดน header ที่ติดบนจอบัง */
+.content { min-width: 0; margin-left: 16px; padding: 4px 0 0 20px; border-left: 1px solid #d9dee8; scroll-margin-top: calc(var(--site-header-h, 0px) + 16px); }
 .search-note { margin: 0 0 12px; font-size: 14px; color: #374151; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 24px; }
 

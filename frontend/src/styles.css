@@ -47,6 +47,9 @@ body.ai-chat-docked .page > * { flex-shrink: 0; }
 body.ai-chat-docked .page > app-recommendations { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 body.ai-chat-docked app-site-footer { display: none; }
 
+/* header ติดบนจอ (AppComponent ตั้ง --site-header-h = ความสูงจริง) — เลื่อนไปยัง section ในหน้า (#id) ไม่ให้ header บัง */
+[id] { scroll-margin-top: calc(var(--site-header-h, 0px) + 8px); }
+
 /* แผงเมนูด้านข้างเปิด (AppComponent) -> หน้าข้างหลังไม่เลื่อน */
 body.drawer-open { overflow: hidden; }
 

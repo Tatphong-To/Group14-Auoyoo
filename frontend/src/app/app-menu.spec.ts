@@ -84,4 +84,22 @@ describe('AppComponent: ปุ่ม ☰ และโลโก้', () => {
     (el.querySelector('.header a.logo') as HTMLAnchorElement).click();
     expect(scrollTo.calls.mostRecent().args as unknown[]).toEqual([{ top: 0, behavior: 'smooth' }]);
   });
+
+  it('header ติดบนจอ (sticky) มีเงาเฉพาะตอนเลื่อนลงจากบนสุด และแจ้งความสูงจริงเป็น --site-header-h', async () => {
+    const header = el.querySelector('.header') as HTMLElement;
+    document.body.appendChild(el); // ให้ header มีขนาดจริง
+    await new Promise(r => setTimeout(r, 50)); // ResizeObserver
+    expect(getComputedStyle(header).position).toBe('sticky');
+    expect(getComputedStyle(header).top).toBe('0px');
+    expect(document.documentElement.style.getPropertyValue('--site-header-h')).toBe(`${header.offsetHeight}px`);
+    expect(header.classList).not.toContain('scrolled');
+
+    const scrollY = spyOnProperty(window, 'scrollY').and.returnValue(240);
+    window.dispatchEvent(new Event('scroll'));
+    expect(header.classList).toContain('scrolled');
+    scrollY.and.returnValue(0);
+    window.dispatchEvent(new Event('scroll'));
+    expect(header.classList).not.toContain('scrolled');
+    el.remove();
+  });
 });

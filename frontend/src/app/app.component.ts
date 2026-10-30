@@ -1,7 +1,7 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { AfterViewInit, Component, DestroyRef, ElementRef, NgZone, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import { Observable, skip } from 'rxjs';
 import { AuthModalHostComponent } from './components/auth-modal-host/auth-modal-host.component';
 import { CompareBarComponent } from './components/compare-bar/compare-bar.component';
@@ -32,13 +32,16 @@ interface Gadget {
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
-export class AppComponent implements OnInit {
+export class AppComponent implements OnInit, AfterViewInit {
   title = 'frontend';
 
   readonly favoriteCount$: Observable<number>;
   /** แผงเมนูด้านข้าง (จอเล็กกว่า 1024px) — logic ทั้งหมดอยู่ใน DrawerMenuComponent */
   menuOpen = false;
+  @ViewChild('siteHeader') private siteHeader?: ElementRef<HTMLElement>;
   private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
+  private readonly zone = inject(NgZone);
 
   constructor(
     private router: Router,
@@ -67,6 +70,30 @@ export class AppComponent implements OnInit {
         this.favoriteService.reset();
         this.userProfile.clear();
       }
+    });
+  }
+
+  /**
+   * header ติดบนจอ: เงาเฉพาะตอนเลื่อนลงจากบนสุดแล้ว + ความสูงจริงของ header -> --site-header-h
+   * (scroll-margin-top ของจุดที่เลื่อนไปหา และหัวตารางเปรียบเทียบที่ติดบนจอ ใช้หลบ header)
+   * ทำนอก Angular zone — เลื่อนหน้าไม่ต้องทำ change detection ทั้งแอป
+   */
+  ngAfterViewInit(): void {
+    const header = this.siteHeader?.nativeElement;
+    const win = this.document.defaultView;
+    if (!header || !win) return;
+    this.zone.runOutsideAngular(() => {
+      const updateShadow = () => header.classList.toggle('scrolled', win.scrollY > 0);
+      win.addEventListener('scroll', updateShadow, { passive: true });
+      updateShadow();
+      const root = this.document.documentElement;
+      const observer = typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => root.style.setProperty('--site-header-h', `${header.offsetHeight}px`)) : undefined;
+      observer?.observe(header);
+      this.destroyRef.onDestroy(() => {
+        win.removeEventListener('scroll', updateShadow);
+        observer?.disconnect();
+      });
     });
   }
 
