@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { SiteFooterComponent } from './site-footer.component';
 import { SiteConfigService } from '../../services/site-config/site-config.service';
 import { environment } from '../../../environments/environment';
@@ -12,7 +13,7 @@ describe('SiteFooterComponent + SiteConfigService', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [SiteFooterComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting()]
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
     });
     http = TestBed.inject(HttpTestingController);
     site = TestBed.inject(SiteConfigService);
@@ -53,5 +54,13 @@ describe('SiteFooterComponent + SiteConfigService', () => {
     const fixture = TestBed.createComponent(SiteFooterComponent);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('a.site-footer-email')).toBeNull();
+  });
+
+  it('มีลิงก์ "นโยบายความเป็นส่วนตัว" ไป /privacy', () => {
+    const fixture = TestBed.createComponent(SiteFooterComponent);
+    fixture.detectChanges();
+    const link = fixture.nativeElement.querySelector('.site-footer-links a') as HTMLAnchorElement;
+    expect(link.textContent?.trim()).toBe('นโยบายความเป็นส่วนตัว');
+    expect(link.getAttribute('href')).toBe('/privacy');
   });
 });

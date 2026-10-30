@@ -62,6 +62,11 @@
     </button>
     <p class="error google-error" role="alert" *ngIf="googleError">{{ googleError }}</p>
   </ng-container>
+
+  <p class="privacy-note">
+    การเข้าสู่ระบบถือว่าคุณรับทราบ
+    <a routerLink="/privacy" (click)="openPrivacy()">นโยบายความเป็นส่วนตัว</a>
+  </p>
 </form>
 
 <!-- เข้าสู่ระบบด้วย Google แล้วเพิ่งผูกเข้าบัญชีเดิม: ล็อกอินแล้ว แต่รหัสผ่านเดิมถูกล้าง -> แจ้งก่อนปิด modal

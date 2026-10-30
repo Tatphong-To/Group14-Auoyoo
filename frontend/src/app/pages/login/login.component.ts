@@ -1,6 +1,6 @@
 import { Component, ElementRef, EventEmitter, Injector, OnInit, Output, ViewChild, afterNextRender, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { finalize, from, switchMap } from 'rxjs';
@@ -47,7 +47,7 @@ function googleErrorMessage(err: unknown): string {
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css'
 })
@@ -132,6 +132,11 @@ export class LoginComponent implements OnInit {
         },
         error: (err: unknown) => (this.googleError = googleErrorMessage(err))
       });
+  }
+
+  /** ลิงก์นโยบายความเป็นส่วนตัว: ปิด modal แล้วให้ routerLink พาไป /privacy */
+  openPrivacy(): void {
+    this.authModal.close();
   }
 
   closeLinkedNotice(): void {

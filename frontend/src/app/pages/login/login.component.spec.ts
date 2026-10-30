@@ -280,4 +280,15 @@ describe('LoginComponent', () => {
       expect(el.querySelector('.linked-notice')).toBeNull();
     });
   });
+
+  it('มีลิงก์นโยบายความเป็นส่วนตัว (แม้ปิดปุ่ม Google) — กดแล้วปิด modal และไป /privacy', () => {
+    const authModal = TestBed.inject(AuthModalService);
+    const close = spyOn(authModal, 'close');
+    const link = el.querySelector('.privacy-note a') as HTMLAnchorElement;
+    expect(link.textContent?.trim()).toBe('นโยบายความเป็นส่วนตัว');
+    expect(link.getAttribute('href')).toBe('/privacy');
+
+    link.click();
+    expect(close).toHaveBeenCalled();
+  });
 });

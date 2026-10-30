@@ -8,6 +8,7 @@ import { ProductDetailComponent } from './pages/product-detail/product-detail.co
 import { ProfileComponent } from './pages/profile/profile.component';
 import { HistoryComponent } from './pages/history/history.component';
 import { HistoryChatComponent } from './pages/history/history-chat.component';
+import { PrivacyPolicyComponent } from './pages/privacy/privacy-policy.component';
 import { authGuard } from './guards/auth.guard';
 import { PageSeo } from './services/seo/seo.service';
 import { CATEGORY_INDEX_SEO, HOME_SEO } from './services/seo/page-seo';
@@ -15,6 +16,13 @@ import { CATEGORY_INDEX_SEO, HOME_SEO } from './services/seo/page-seo';
 export const routes: Routes = [
   { path: '', component: HomeComponent, data: { seo: HOME_SEO } },
   { path: 'category', component: CategoryPageComponent, data: { seo: CATEGORY_INDEX_SEO } },
+  {
+    path: 'privacy', component: PrivacyPolicyComponent,
+    data: { seo: {
+      title: 'นโยบายความเป็นส่วนตัว | AuoYoo',
+      description: 'AuoYoo เก็บข้อมูลอะไร ใช้ทำอะไร การเข้าสู่ระบบด้วย Google, cookie และสิทธิของคุณตาม PDPA'
+    } satisfies PageSeo }
+  },
   {
     path: 'recommendations', component: RecommendationsComponent,
     data: { seo: {

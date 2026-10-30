@@ -1,13 +1,15 @@
 import { Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { SiteConfigService } from '../../services/site-config/site-config.service';
 
 /**
  * footer ทุกหน้า: บอกว่าเป็นโปรเจกต์เพื่อการศึกษา ไม่ขายสินค้า และข้อมูล/รูปเป็นลิขสิทธิ์ของร้านค้าต้นทาง
- * อีเมลติดต่อมาจากค่าตั้ง CONTACT_EMAIL ของ backend (SiteConfigService)
+ * อีเมลติดต่อมาจากค่าตั้ง CONTACT_EMAIL ของ backend (SiteConfigService) + ลิงก์นโยบายความเป็นส่วนตัว
  */
 @Component({
   selector: 'app-site-footer',
   standalone: true,
+  imports: [RouterLink],
   template: `
     <footer class="site-footer">
       <p>
@@ -23,6 +25,7 @@ import { SiteConfigService } from '../../services/site-config/site-config.servic
           <span class="site-footer-email missing">ผู้ดูแลเว็บไซต์</span>
         }
       </p>
+      <p class="site-footer-links"><a routerLink="/privacy">นโยบายความเป็นส่วนตัว</a></p>
     </footer>
   `,
   styles: [`
@@ -40,6 +43,9 @@ import { SiteConfigService } from '../../services/site-config/site-config.servic
     .site-footer p + p { margin-top: 4px; }
     .site-footer-email { color: #1c316f; font-weight: 600; word-break: break-all; }
     .site-footer-email.missing { color: inherit; font-weight: 400; }
+    .site-footer .site-footer-links { margin-top: 8px; }
+    .site-footer-links a { color: #1c316f; font-weight: 600; }
+    .site-footer-links a:focus-visible { outline: 2px solid #5b8fd6; outline-offset: 2px; }
     /* มือถือ/แท็บเล็ต: ตัวอักษรอย่างน้อย 13px ให้อ่านง่ายบนจอเล็ก */
     @media (max-width: 1023px) { .site-footer { font-size: 13px; } }
   `]
