@@ -48,7 +48,7 @@ describe('SeoService (title/meta ตาม route)', () => {
         { provide: ProductService, useValue: productService }
       ]
     });
-    TestBed.inject(SiteConfigService).config.set({ siteUrl: SITE, contactEmail: '' });
+    TestBed.inject(SiteConfigService).config.set({ siteUrl: SITE, contactEmail: '', googleClientId: '' });
     TestBed.inject(SeoService).init();
     title = TestBed.inject(Title);
     meta = TestBed.inject(Meta);

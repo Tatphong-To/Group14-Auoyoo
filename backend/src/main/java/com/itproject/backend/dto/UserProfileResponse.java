@@ -12,4 +12,6 @@ public class UserProfileResponse {
     private String username;
     private String email;
     private String avatarUrl;
+    /** false = บัญชีที่สมัครด้วย Google และยังไม่ได้ตั้งรหัสผ่าน (หน้าโปรไฟล์ให้ตั้งรหัสผ่านก่อนเปลี่ยนอีเมล) */
+    private boolean hasPassword;
 }

@@ -70,6 +70,20 @@ export class AuthService implements OnDestroy {
   }
 
   /**
+   * เข้าสู่ระบบด้วย Google: ส่ง authorization code จาก popup ให้ backend แลกและตรวจ ID token กับ Google เอง
+   * ได้ session แบบเดียวกับ login() (access token ใน memory + refresh cookie, rememberMe เหมือนกัน)
+   * X-Requested-With: backend บังคับ header นี้กัน CSRF ตามแนวทางของ Google สำหรับ popup mode
+   */
+  loginWithGoogle(code: string, rememberMe = false): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.apiUrl}/google`, { code, rememberMe },
+      { withCredentials: true, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .pipe(tap(res => {
+        this.setSession(res);
+        this.channel?.postMessage('login');
+      }));
+  }
+
+  /**
    * สมัครสำเร็จ = login ให้ทันที; rememberMe ทำงานเหมือน login() (true = cookie 30 วัน, false = session cookie)
    * ไม่ส่ง fullName — ฟอร์มสมัครไม่มีช่องนี้ backend จึงเก็บเป็น null
    */

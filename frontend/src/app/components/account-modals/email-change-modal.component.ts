@@ -116,6 +116,15 @@ export class EmailChangeModalComponent implements OnDestroy {
     this.authModal.switchTo('forgot');
   }
 
+  /** บัญชีที่สมัครด้วย Google และยังไม่ได้ตั้งรหัสผ่าน — ยืนยันตัวตนด้วยรหัสผ่านไม่ได้ ต้องตั้งรหัสผ่านก่อน */
+  get noPassword(): boolean {
+    return this.profiles.currentUser?.hasPassword === false;
+  }
+
+  onSetPassword(): void {
+    this.authModal.switchTo('password-change');
+  }
+
   // ===== ขั้น 1: อีเมลใหม่ =====
 
   get emailError(): string | null {

@@ -8,6 +8,8 @@ export interface CurrentUser {
   username: string;
   email: string;
   avatarUrl: string | null;
+  /** false = บัญชีที่สมัครด้วย Google และยังไม่ได้ตั้งรหัสผ่าน */
+  hasPassword?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

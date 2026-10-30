@@ -130,7 +130,7 @@ public class UserProfileService {
     }
 
     private static UserProfileResponse toResponse(User user) {
-        return new UserProfileResponse(user.getUsername(), user.getEmail(), user.getAvatarUrl());
+        return new UserProfileResponse(user.getUsername(), user.getEmail(), user.getAvatarUrl(), user.getPassword() != null);
     }
 
     /** ผู้ที่ล็อกอินอยู่ (principal name = username ปัจจุบัน — JwtAuthFilter โหลดจาก user id ใน token) */

@@ -7,7 +7,7 @@ import { environment } from '../../environments/environment';
 // endpoint สาธารณะที่ผู้ใช้ยังไม่ login (ลืมรหัสผ่าน/รีเซ็ตรหัสผ่าน) — ห้ามแนบ Authorization header
 const PUBLIC_AUTH_ENDPOINTS = ['/api/auth/forgot-password', '/api/auth/verify-reset-code', '/api/auth/reset-password'];
 // endpoint ของ AuthService เอง — เจอ 401 แล้วห้ามวน refresh (login ผิดรหัส = 401 ปกติ, /refresh 401 = cookie หมดอายุ)
-const NO_RETRY_ENDPOINTS = ['/api/auth/login', '/api/auth/register', '/api/auth/refresh', '/api/auth/logout'];
+const NO_RETRY_ENDPOINTS = ['/api/auth/login', '/api/auth/google', '/api/auth/register', '/api/auth/refresh', '/api/auth/logout'];
 
 /** request ที่ retry หลัง refresh ไปแล้ว — เจอ 401 อีกรอบให้ยอมแพ้ ไม่ refresh ซ้ำ */
 const RETRIED_AFTER_REFRESH = new HttpContextToken<boolean>(() => false);

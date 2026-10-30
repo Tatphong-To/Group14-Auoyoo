@@ -74,7 +74,7 @@ class LoginRateLimitMockMvcTest {
         });
         LoginRateLimiter limiter = new LoginRateLimiter(clock, true, 5, Duration.ofMinutes(15), 30, Duration.ofMinutes(15), false);
         AuthController controller = new AuthController(authService, mock(RefreshTokenService.class),
-                new RefreshTokenCookieFactory(true, "Lax"), limiter);
+                new RefreshTokenCookieFactory(true, "Lax"), limiter, mock(GoogleSignInVerifier.class));
         mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 

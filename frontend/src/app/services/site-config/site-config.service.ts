@@ -8,20 +8,22 @@ export interface SiteConfig {
   siteUrl: string;
   /** อีเมลติดต่อใน footer — ว่าง = ยังไม่ได้ตั้ง */
   contactEmail: string;
+  /** OAuth Client ID ของปุ่มเข้าสู่ระบบด้วย Google (ไม่ใช่ความลับ) — ว่าง = ปิดปุ่ม */
+  googleClientId: string;
 }
 
 const LOAD_TIMEOUT_MS = 4000;
 
 /**
  * ค่าตั้งของเว็บ ดึงจาก backend (GET /api/site-config) ตอนเปิดเว็บ — แก้ที่ .env ของ backend ที่เดียว
- * (FRONTEND_URL, CONTACT_EMAIL) ไม่ต้อง build frontend ใหม่
+ * (FRONTEND_URL, CONTACT_EMAIL, GOOGLE_CLIENT_ID) ไม่ต้อง build frontend ใหม่
  * backend ไม่ตอบ -> ใช้ URL ที่เปิดอยู่ตอนนี้แทน และไม่แสดงอีเมล
  */
 @Injectable({ providedIn: 'root' })
 export class SiteConfigService {
   private readonly http = inject(HttpClient);
 
-  readonly config = signal<SiteConfig>({ siteUrl: currentOrigin(), contactEmail: '' });
+  readonly config = signal<SiteConfig>({ siteUrl: currentOrigin(), contactEmail: '', googleClientId: '' });
 
   get siteUrl(): string {
     return this.config().siteUrl;
@@ -34,7 +36,8 @@ export class SiteConfigService {
       map(res => {
         this.config.set({
           siteUrl: stripTrailingSlashes(res.siteUrl || currentOrigin()),
-          contactEmail: (res.contactEmail ?? '').trim()
+          contactEmail: (res.contactEmail ?? '').trim(),
+          googleClientId: (res.googleClientId ?? '').trim()
         });
       }),
       catchError(() => of(undefined))

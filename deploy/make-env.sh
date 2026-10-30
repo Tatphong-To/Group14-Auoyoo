@@ -90,6 +90,10 @@ CONTACT_EMAIL=${CONTACT_EMAIL:-}
 MAIL_USERNAME=$MAIL_USERNAME
 MAIL_PASSWORD=$MAIL_PASSWORD
 
+# เข้าสู่ระบบด้วย Google (ว่าง = ซ่อนปุ่ม) — OAuth client ชนิด Web application, Authorized JavaScript origins: https://$DOMAIN
+GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+
 # รูปโปรไฟล์: cloudinary://<api_key>:<api_secret>@<cloud_name> (ว่าง = ปิดการอัปโหลดรูป) — docker-compose.yml ส่งต่อให้ backend
 CLOUDINARY_URL=${CLOUDINARY_URL:-}
 

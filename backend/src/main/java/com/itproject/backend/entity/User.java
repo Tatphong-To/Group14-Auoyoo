@@ -17,8 +17,13 @@ public class User {
     @Column(nullable = false, unique = true, length = 100)
     private String email;
 
-    @Column(nullable = false)
+    /** BCrypt hash — null = บัญชีที่สมัครด้วย Google และยังไม่ได้ตั้งรหัสผ่าน (login ด้วยรหัสไม่ได้ จนกว่าจะตั้งรหัสผ่าน) */
+    @Column
     private String password;
+
+    /** "sub" ของบัญชี Google ที่ผูกไว้ (ไม่เปลี่ยนแม้ผู้ใช้เปลี่ยนอีเมล Google) — null = ยังไม่ผูก (migration 017) */
+    @Column(name = "google_sub", unique = true)
+    private String googleSub;
 
     @Column(name = "full_name", length = 100)
     private String fullName;
@@ -55,6 +60,9 @@ public class User {
 
     public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }
+
+    public String getGoogleSub() { return googleSub; }
+    public void setGoogleSub(String googleSub) { this.googleSub = googleSub; }
 
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }

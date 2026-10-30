@@ -6,9 +6,17 @@
   <!-- ===== ขั้น 0: ยืนยันตัวตนด้วยรหัสผ่านปัจจุบัน ===== -->
   <form *ngSwitchCase="0" class="acc-step acc-center" [formGroup]="passwordForm" (ngSubmit)="submitPassword()" novalidate>
     <img class="acc-illus" [src]="illustrations.verifyIdentity" alt="" width="190" height="143" />
-    <h2 id="email-change-title" class="acc-question">กรุณายืนยันตัวตนด้วยรหัสผ่านปัจจุบัน</h2>
+    <h2 id="email-change-title" class="acc-question">
+      {{ noPassword ? 'กรุณาตั้งรหัสผ่านก่อนเปลี่ยนอีเมล' : 'กรุณายืนยันตัวตนด้วยรหัสผ่านปัจจุบัน' }}
+    </h2>
 
-    <div class="acc-narrow">
+    <!-- สมัครด้วย Google และยังไม่มีรหัสผ่าน: ยืนยันตัวตนด้วยรหัสผ่านไม่ได้ -> ไปตั้งรหัสผ่านก่อน (ขั้นตอนเปลี่ยนรหัสผ่านเดิม) -->
+    <div class="acc-narrow" *ngIf="noPassword">
+      <p class="acc-desc acc-desc-center">บัญชีนี้เข้าสู่ระบบด้วย Google และยังไม่ได้ตั้งรหัสผ่าน ตั้งรหัสผ่านแล้วจึงเปลี่ยนอีเมลได้</p>
+      <button type="button" class="acc-submit" (click)="onSetPassword()">ตั้งรหัสผ่าน</button>
+    </div>
+
+    <div class="acc-narrow" *ngIf="!noPassword">
       <label class="acc-label acc-label-red" for="ec-password">รหัสผ่าน</label>
       <app-password-input inputId="ec-password" variant="outline" placeholder="ระบุรหัสผ่าน" autocomplete="current-password"
         formControlName="password" [invalid]="!!passwordError" describedBy="ec-password-error"></app-password-input>

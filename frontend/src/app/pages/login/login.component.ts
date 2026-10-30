@@ -2,9 +2,10 @@ import { Component, ElementRef, EventEmitter, OnInit, Output, ViewChild, inject 
 import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { finalize, from, switchMap } from 'rxjs';
 import { AuthService } from '../../services/authen/auth.service';
 import { AuthModalService } from '../../services/auth-modal/auth-modal.service';
+import { GoogleSignInError, GoogleSignInErrorKind, GoogleSignInService } from '../../services/google-sign-in/google-sign-in.service';
 
 /** ห้ามว่าง และห้ามเป็นช่องว่างล้วน (Validators.required ปล่อย "   " ผ่าน) */
 function notBlank(control: AbstractControl<string>): ValidationErrors | null {
@@ -12,6 +13,30 @@ function notBlank(control: AbstractControl<string>): ValidationErrors | null {
 }
 
 export const LOGIN_FAILED_MESSAGE = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
+
+/** ข้อความเมื่อเข้าสู่ระบบด้วย Google ไม่สำเร็จ (ฝั่งหน้าเว็บ) — error จาก backend ใช้ message ที่ backend ส่งมา */
+export const GOOGLE_MESSAGES: Record<GoogleSignInErrorKind | 'network', string> = {
+  cancelled: 'ยกเลิกการเข้าสู่ระบบด้วย Google แล้ว',
+  popup_blocked: 'เบราว์เซอร์บล็อกหน้าต่างของ Google กรุณาอนุญาตป๊อปอัปแล้วลองใหม่อีกครั้ง',
+  unavailable: 'โหลดบริการของ Google ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง',
+  failed: 'เข้าสู่ระบบด้วย Google ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง',
+  network: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง'
+};
+
+/** popup ของ Google ล้มเหลว/ถูกยกเลิก -> ข้อความของเรา; backend ปฏิเสธ -> ข้อความภาษาไทยที่ backend ส่งมา (เช่น อีเมลยังไม่ยืนยัน) */
+function googleErrorMessage(err: unknown): string {
+  if (err instanceof GoogleSignInError) {
+    return GOOGLE_MESSAGES[err.kind];
+  }
+  if (err instanceof HttpErrorResponse) {
+    if (err.status === 0) {
+      return GOOGLE_MESSAGES.network;
+    }
+    const message = (err.error as { message?: unknown } | null)?.message;
+    return typeof message === 'string' && message ? message : GOOGLE_MESSAGES.failed;
+  }
+  return GOOGLE_MESSAGES.failed;
+}
 
 /**
  * เนื้อหาฟอร์ม Login (Reactive Forms) — render อยู่ใน auth-modal-host เสมอ (ดู AuthModalHostComponent)
@@ -29,6 +54,7 @@ export class LoginComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly authModal = inject(AuthModalService);
+  private readonly googleSignIn = inject(GoogleSignInService);
 
   // หมายเหตุจงใจ: ช่อง Login ตรวจแค่ "ห้ามว่าง" เท่านั้น ไม่บังคับ pattern/ความยาวรหัสผ่านแบบ Register
   // เพราะ user เดิมที่สมัครไว้ก่อนมีกฎรหัสผ่านใหม่ต้องยังล็อกอินได้ (Register ค่อยบังคับกฎเต็มตอนสร้างรหัสใหม่)
@@ -46,6 +72,9 @@ export class LoginComponent implements OnInit {
   prefilled = false;
   /** ข้อความสีเขียวด้านบนฟอร์ม เช่น "เปลี่ยนรหัสผ่านสำเร็จ กรุณาเข้าสู่ระบบ" */
   notice = '';
+  /** เข้าสู่ระบบด้วย Google: กำลังรอ popup/backend และข้อความเมื่อไม่สำเร็จ */
+  googleLoading = false;
+  googleError = '';
 
   @Output() loginSuccess = new EventEmitter<void>();
 
@@ -60,6 +89,35 @@ export class LoginComponent implements OnInit {
       this.prefilled = true;
     }
     this.notice = prefill?.notice ?? '';
+    // โหลดสคริปต์ของ Google ไว้ก่อน — กดปุ่มแล้ว popup เปิดทันที (เปิดช้าเกินไปหลังคลิก เบราว์เซอร์จะบล็อก popup)
+    this.googleSignIn.preload();
+  }
+
+  get googleEnabled(): boolean {
+    return this.googleSignIn.enabled;
+  }
+
+  /**
+   * เปิด popup ของ Google -> ส่ง code ให้ backend ตรวจ -> สำเร็จ = ปิด modal อยู่หน้าเดิม (เหมือน login ปกติ)
+   * Remember me ในฟอร์มมีผลเหมือนกัน
+   */
+  onGoogle(): void {
+    if (this.googleLoading || this.loading) {
+      return;
+    }
+    this.googleLoading = true;
+    this.googleError = this.errorMessage = this.notice = '';
+    const rememberMe = this.form.controls.rememberMe.value;
+
+    from(this.googleSignIn.requestCode())
+      .pipe(
+        switchMap(code => this.authService.loginWithGoogle(code, rememberMe)),
+        finalize(() => (this.googleLoading = false))
+      )
+      .subscribe({
+        next: () => this.loginSuccess.emit(),
+        error: (err: unknown) => (this.googleError = googleErrorMessage(err))
+      });
   }
 
   // error ขึ้นหลังกด Login เท่านั้น (เปิด popup/คลิก/Tab ผ่านช่องไม่แดง) — หลังจากนั้นแก้ช่องไหนถูกแล้ว error ช่องนั้นหายทันที
@@ -131,7 +189,7 @@ export class LoginComponent implements OnInit {
 
   resetForm(): void {
     this.form.reset();
-    this.errorMessage = '';
+    this.errorMessage = this.googleError = '';
     this.submitted = this.showPassword = false;
   }
 

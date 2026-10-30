@@ -30,7 +30,8 @@ public class CustomUserDetailsService implements UserDetailsService {
     public UserDetails toUserDetails(User user) {
         return org.springframework.security.core.userdetails.User
                 .withUsername(user.getUsername())
-                .password(user.getPassword())
+                // บัญชี Google ที่ยังไม่ตั้งรหัสผ่าน: password = null แต่ Spring ไม่รับ null -> "" (BCrypt ไม่มีทาง match -> login ด้วยรหัสไม่ได้)
+                .password(user.getPassword() == null ? "" : user.getPassword())
                 .authorities(List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole())))
                 .build();
     }

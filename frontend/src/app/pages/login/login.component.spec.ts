@@ -2,11 +2,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { Subject } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import { LOGIN_FAILED_MESSAGE, LoginComponent } from './login.component';
 import { AuthService } from '../../services/authen/auth.service';
 import { AuthModalService } from '../../services/auth-modal/auth-modal.service';
+import { GoogleSignInError, GoogleSignInService } from '../../services/google-sign-in/google-sign-in.service';
+import { GOOGLE_MESSAGES } from './login.component';
 
 describe('LoginComponent', () => {
   let component: LoginComponent;
@@ -14,12 +17,19 @@ describe('LoginComponent', () => {
   let auth: jasmine.SpyObj<AuthService>;
   let el: HTMLElement;
 
+  let google: jasmine.SpyObj<GoogleSignInService>;
+  let googleEnabled: boolean;
+
   beforeEach(async () => {
-    auth = jasmine.createSpyObj<AuthService>('AuthService', ['login']);
+    auth = jasmine.createSpyObj<AuthService>('AuthService', ['login', 'loginWithGoogle']);
+    googleEnabled = false;
+    google = jasmine.createSpyObj<GoogleSignInService>('GoogleSignInService', ['preload', 'requestCode']);
+    Object.defineProperty(google, 'enabled', { get: () => googleEnabled });
 
     await TestBed.configureTestingModule({
       imports: [LoginComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: AuthService, useValue: auth }]
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: AuthService, useValue: auth },
+        { provide: GoogleSignInService, useValue: google }]
     }).compileComponents();
 
     fixture = TestBed.createComponent(LoginComponent);
@@ -128,5 +138,97 @@ describe('LoginComponent', () => {
     fixture.detectChanges();
     expect(input.type).toBe('text');
     expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  describe('เข้าสู่ระบบด้วย Google', () => {
+    const googleButton = () => el.querySelector('.google-btn') as HTMLButtonElement | null;
+
+    function enableGoogle(): void {
+      googleEnabled = true;
+      fixture.detectChanges();
+    }
+
+    async function clickGoogle(): Promise<void> {
+      googleButton()!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    it('backend ยังไม่ตั้ง Client ID -> ไม่มีปุ่ม Google และเส้นคั่น', () => {
+      expect(googleButton()).toBeNull();
+      expect(el.querySelector('.or-divider')).toBeNull();
+    });
+
+    it('มี Client ID -> ปุ่มอยู่ใต้ฟอร์มเดิม คั่นด้วย "หรือ", เป็นปุ่ม type=button กว้างเต็มฟอร์ม สูงอย่างน้อย 44px; โหลดสคริปต์ไว้ก่อน', () => {
+      enableGoogle();
+      expect(google.preload).toHaveBeenCalled();
+      expect(el.querySelector('.or-divider')?.textContent?.trim()).toBe('หรือ');
+      const button = googleButton()!;
+      expect(button.type).toBe('button');
+      expect(button.textContent?.trim()).toBe('เข้าสู่ระบบด้วย Google');
+      expect(button.querySelector('svg.google-g')).not.toBeNull();
+      const form = el.querySelector('.login-form') as HTMLElement;
+      expect(button.getBoundingClientRect().width).toBeCloseTo(form.getBoundingClientRect().width, 0);
+      expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      // อยู่หลังปุ่ม Login / Sign up
+      expect(el.querySelector('.signup-link')!.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('กดแล้ว: แสดงสถานะกำลังโหลด -> ส่ง code ให้ backend พร้อม Remember me -> สำเร็จแล้วปิด modal', async () => {
+      enableGoogle();
+      let resolveCode!: (code: string) => void;
+      google.requestCode.and.returnValue(new Promise(r => (resolveCode = r)));
+      auth.loginWithGoogle.and.returnValue(of({ token: 't', username: 'g', fullName: null }));
+      let succeeded = false;
+      component.loginSuccess.subscribe(() => (succeeded = true));
+      component.form.controls.rememberMe.setValue(true);
+
+      googleButton()!.click();
+      fixture.detectChanges();
+      expect(googleButton()!.disabled).toBeTrue();
+      expect(googleButton()!.getAttribute('aria-busy')).toBe('true');
+      expect(googleButton()!.textContent?.trim()).toBe('กำลังเข้าสู่ระบบด้วย Google...');
+
+      resolveCode('auth-code');
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(auth.loginWithGoogle).toHaveBeenCalledOnceWith('auth-code', true);
+      expect(succeeded).toBeTrue();
+      expect(component.googleLoading).toBeFalse();
+    });
+
+    it('ผู้ใช้ปิด popup -> ข้อความภาษาไทย ไม่เรียก backend และกดใหม่ได้', async () => {
+      enableGoogle();
+      google.requestCode.and.returnValue(Promise.reject(new GoogleSignInError('cancelled')));
+      await clickGoogle();
+      expect(el.querySelector('.google-error')?.textContent?.trim()).toBe(GOOGLE_MESSAGES.cancelled);
+      expect(auth.loginWithGoogle).not.toHaveBeenCalled();
+      expect(googleButton()!.disabled).toBeFalse();
+    });
+
+    it('เบราว์เซอร์บล็อก popup / โหลดสคริปต์ไม่ได้ -> ข้อความบอกวิธีแก้', async () => {
+      enableGoogle();
+      google.requestCode.and.returnValue(Promise.reject(new GoogleSignInError('popup_blocked')));
+      await clickGoogle();
+      expect(el.querySelector('.google-error')?.textContent?.trim()).toBe(GOOGLE_MESSAGES.popup_blocked);
+
+      google.requestCode.and.returnValue(Promise.reject(new GoogleSignInError('unavailable')));
+      await clickGoogle();
+      expect(el.querySelector('.google-error')?.textContent?.trim()).toBe(GOOGLE_MESSAGES.unavailable);
+    });
+
+    it('backend ปฏิเสธ (เช่น อีเมลยังไม่ยืนยัน) -> แสดงข้อความภาษาไทยจาก backend; ต่อเซิร์ฟเวอร์ไม่ได้ -> ข้อความ network', async () => {
+      enableGoogle();
+      google.requestCode.and.resolveTo('auth-code');
+      auth.loginWithGoogle.and.returnValue(throwError(() => new HttpErrorResponse({
+        status: 403, error: { code: 'GOOGLE_EMAIL_NOT_VERIFIED', message: 'บัญชี Google นี้ยังไม่ได้ยืนยันอีเมล จึงใช้เข้าสู่ระบบไม่ได้' } })));
+      await clickGoogle();
+      expect(el.querySelector('.google-error')?.textContent?.trim()).toBe('บัญชี Google นี้ยังไม่ได้ยืนยันอีเมล จึงใช้เข้าสู่ระบบไม่ได้');
+
+      auth.loginWithGoogle.and.returnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
+      await clickGoogle();
+      expect(el.querySelector('.google-error')?.textContent?.trim()).toBe(GOOGLE_MESSAGES.network);
+    });
   });
 });

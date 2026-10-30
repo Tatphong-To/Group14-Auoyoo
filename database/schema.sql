@@ -27,18 +27,20 @@ CREATE TABLE IF NOT EXISTS users (
     id         BIGSERIAL PRIMARY KEY,
     username   VARCHAR(50) NOT NULL UNIQUE,
     email      VARCHAR(100) NOT NULL UNIQUE,
-    password   VARCHAR(255) NOT NULL,
+    password   VARCHAR(255),                 -- null = สมัครด้วย Google และยังไม่ได้ตั้งรหัสผ่าน (migration 017)
     full_name  VARCHAR(100),
     role       VARCHAR(20) NOT NULL DEFAULT 'USER',
     avatar_url TEXT,
     avatar_public_id VARCHAR(255),           -- public_id ของรูปบน Cloudinary (migration 009)
     credentials_changed_at TIMESTAMP,        -- เปลี่ยนรหัสผ่านล่าสุด: access token ที่ออกก่อนนี้ใช้ไม่ได้ (migration 009)
+    google_sub VARCHAR(255),                 -- "sub" ของบัญชี Google ที่ผูกไว้ (migration 017)
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_users_google_sub ON users(google_sub);
 
 -- รายการโปรด (favorite) ต่อผู้ใช้ที่ล็อกอิน — ผูก user_id กับ product_id
 CREATE TABLE IF NOT EXISTS favorites (

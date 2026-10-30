@@ -187,4 +187,27 @@ describe('AuthService', () => {
 
     expect(service.isLoggedIn()).toBeTrue();
   });
+
+  it('loginWithGoogle(): ส่งแค่ code + rememberMe พร้อม X-Requested-With และ withCredentials แล้ว login แบบเดียวกับ login()', () => {
+    const res = response();
+    service.loginWithGoogle('google-code', true).subscribe();
+
+    const req = httpMock.expectOne(`${api}/google`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ code: 'google-code', rememberMe: true });
+    expect(req.request.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
+    expect(req.request.withCredentials).toBeTrue();
+    req.flush(res);
+
+    expect(service.isLoggedIn()).toBeTrue();
+    expect(service.getToken()).toBe(res.token);
+  });
+
+  it('loginWithGoogle() ไม่ผ่าน -> ยังไม่ login และส่ง error ต่อให้ฟอร์ม', () => {
+    let failed: unknown;
+    service.loginWithGoogle('bad').subscribe({ error: e => (failed = e) });
+    httpMock.expectOne(`${api}/google`).flush({ code: 'GOOGLE_AUTH_FAILED', message: 'x' }, { status: 401, statusText: 'Unauthorized' });
+    expect(failed).toBeDefined();
+    expect(service.isLoggedIn()).toBeFalse();
+  });
 });

@@ -1,10 +1,14 @@
 package com.itproject.backend.controller;
 
 import com.itproject.backend.dto.AuthResponse;
+import com.itproject.backend.dto.GoogleLoginRequest;
 import com.itproject.backend.dto.LoginRequest;
 import com.itproject.backend.dto.RegisterRequest;
+import com.itproject.backend.exception.AccountException;
 import com.itproject.backend.exception.DuplicateAccountFieldException;
 import com.itproject.backend.exception.InvalidRefreshTokenException;
+import com.itproject.backend.security.GoogleSignInVerifier;
+import com.itproject.backend.security.GoogleSignInVerifier.GoogleIdentity;
 import com.itproject.backend.security.LoginRateLimiter;
 import com.itproject.backend.security.RefreshTokenCookieFactory;
 import com.itproject.backend.service.AuthService;
@@ -24,6 +28,7 @@ import org.springframework.web.bind.annotation.*;
  *   POST /login    -> body: access token, cookie: refresh token (rememberMe=true มี Max-Age 30 วัน / false เป็น session cookie)
  *   POST /refresh  -> ใช้ cookie ขอ access token ใหม่ (frontend เรียกตอนเปิดเว็บ และเมื่อเจอ 401)
  *   POST /logout   -> revoke refresh token ฝั่ง server + ลบ cookie
+ *   POST /google   -> เข้าสู่ระบบด้วย Google (authorization code) -> session แบบเดียวกับ /login
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -35,13 +40,16 @@ public class AuthController {
     private final RefreshTokenService refreshTokenService;
     private final RefreshTokenCookieFactory cookieFactory;
     private final LoginRateLimiter loginRateLimiter;
+    private final GoogleSignInVerifier googleVerifier;
 
     public AuthController(AuthService authService, RefreshTokenService refreshTokenService,
-                          RefreshTokenCookieFactory cookieFactory, LoginRateLimiter loginRateLimiter) {
+                          RefreshTokenCookieFactory cookieFactory, LoginRateLimiter loginRateLimiter,
+                          GoogleSignInVerifier googleVerifier) {
         this.authService = authService;
         this.refreshTokenService = refreshTokenService;
         this.cookieFactory = cookieFactory;
         this.loginRateLimiter = loginRateLimiter;
+        this.googleVerifier = googleVerifier;
     }
 
     /**
@@ -77,6 +85,24 @@ public class AuthController {
             attempt.aborted(); // error อื่น (เช่น DB ล่ม) ไม่ใช่รหัสผิด -> ไม่นับ
             throw e;
         }
+    }
+
+    /**
+     * เข้าสู่ระบบด้วย Google: frontend ส่ง authorization code จาก popup ของ Google Identity Services
+     * ต้องมี X-Requested-With: XMLHttpRequest (แนวทางของ Google สำหรับ popup mode กัน CSRF — browser ใส่ header นี้ข้าม origin
+     * ได้ก็ต่อเมื่อผ่าน CORS ซึ่งอนุญาตเฉพาะเว็บเรา)
+     * 200 = เหมือน /login, 401 GOOGLE_AUTH_FAILED, 403 GOOGLE_EMAIL_NOT_VERIFIED, 409 GOOGLE_ACCOUNT_CONFLICT,
+     * 502 GOOGLE_UNAVAILABLE, 503 GOOGLE_NOT_CONFIGURED (body { code, message } จาก GlobalExceptionHandler)
+     */
+    @PostMapping("/google")
+    public ResponseEntity<AuthResponse> google(@Valid @RequestBody GoogleLoginRequest request,
+                                               @RequestHeader(name = "X-Requested-With", required = false) String requestedWith) {
+        if (!"XMLHttpRequest".equals(requestedWith)) {
+            throw new AccountException(HttpStatus.FORBIDDEN, "GOOGLE_AUTH_FAILED", "เข้าสู่ระบบด้วย Google ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+        }
+        // คุยกับ Google ก่อน (นอก transaction ของ DB) แล้วค่อยผูก/สร้างบัญชี
+        GoogleIdentity identity = googleVerifier.verifyAuthorizationCode(request.getCode());
+        return withSession(authService.loginWithGoogle(identity, request.isRememberMe()));
     }
 
     @PostMapping("/refresh")

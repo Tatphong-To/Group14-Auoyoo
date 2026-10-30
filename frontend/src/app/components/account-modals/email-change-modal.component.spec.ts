@@ -233,4 +233,16 @@ describe('EmailChangeModalComponent', () => {
     (el.querySelector('.acc-submit') as HTMLButtonElement).click();
     expect(authModal.close).toHaveBeenCalled();
   }));
+
+  it('บัญชี Google ที่ยังไม่มีรหัสผ่าน: ไม่ถามรหัสผ่าน แต่พาไปตั้งรหัสผ่านก่อน', () => {
+    Object.defineProperty(profiles, 'currentUser', { get: () => ({ username: 'g', email: 'g@gmail.com', avatarUrl: null, hasPassword: false }) });
+    fixture.detectChanges();
+
+    expect(text('#email-change-title')).toBe('กรุณาตั้งรหัสผ่านก่อนเปลี่ยนอีเมล');
+    expect(el.querySelector('#ec-password')).toBeNull();
+    const button = Array.from(el.querySelectorAll('button')).find(b => b.textContent?.trim() === 'ตั้งรหัสผ่าน') as HTMLButtonElement;
+    button.click();
+    expect(authModal.switchTo).toHaveBeenCalledWith('password-change');
+    expect(api.confirmPassword).not.toHaveBeenCalled();
+  });
 });

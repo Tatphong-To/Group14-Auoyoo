@@ -5,14 +5,22 @@ import com.itproject.backend.dto.LoginRequest;
 import com.itproject.backend.dto.RegisterRequest;
 import com.itproject.backend.entity.RefreshToken;
 import com.itproject.backend.entity.User;
+import com.itproject.backend.exception.AccountException;
 import com.itproject.backend.exception.DuplicateAccountFieldException;
 import com.itproject.backend.repository.UserRepository;
+import com.itproject.backend.security.GoogleSignInVerifier.GoogleIdentity;
 import com.itproject.backend.security.JwtUtil;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 public class AuthService {
@@ -91,6 +99,87 @@ public class AuthService {
     public AuthResponse refresh(String rawRefreshToken) {
         RefreshToken refreshToken = refreshTokenService.validate(rawRefreshToken);
         return toResponse(refreshToken.getUser());
+    }
+
+    // ===================== เข้าสู่ระบบด้วย Google =====================
+
+    static final String GOOGLE_EMAIL_NOT_VERIFIED = "บัญชี Google นี้ยังไม่ได้ยืนยันอีเมล จึงใช้เข้าสู่ระบบไม่ได้";
+    static final String GOOGLE_EMAIL_CONFLICT = "อีเมลนี้ผูกกับบัญชี Google อื่นอยู่แล้ว กรุณาเข้าสู่ระบบด้วยชื่อผู้ใช้และรหัสผ่าน";
+    /** users.username VARCHAR(50): ฐาน 40 ตัว + ตัวเลขสุ่มกันซ้ำ */
+    private static final int GOOGLE_USERNAME_BASE_MAX = 40;
+
+    /**
+     * identity มาจาก GoogleSignInVerifier (ตรวจลายเซ็น/aud/iss/exp กับ Google แล้ว) — ออก session แบบเดียวกับ login ปกติ
+     *  1) เคยผูก Google บัญชีนี้แล้ว (google_sub ตรง) -> เข้าบัญชีนั้น
+     *  2) อีเมลตรงกับบัญชีเดิม + Google ยืนยันอีเมลแล้ว -> ผูกเข้าบัญชีเดิม (รหัสผ่านเดิมยังใช้ได้)
+     *  3) ไม่มีบัญชี -> สร้างใหม่ ไม่มีรหัสผ่าน (ตั้งรหัสผ่านทีหลังได้จากหน้าโปรไฟล์ / ลืมรหัสผ่าน)
+     * อีเมลที่ Google ยังไม่ยืนยัน -> 403 ทั้งการผูกและการสร้างใหม่ (ไม่ให้ใครอ้างอีเมลที่ไม่ได้เป็นเจ้าของ)
+     */
+    @Transactional
+    public AuthSession loginWithGoogle(GoogleIdentity google, boolean rememberMe) {
+        User user = userRepository.findByGoogleSub(google.subject())
+                .orElseGet(() -> linkOrCreateGoogleUser(google));
+        return startSession(user, rememberMe);
+    }
+
+    private User linkOrCreateGoogleUser(GoogleIdentity google) {
+        String email = google.email() == null ? "" : google.email().trim();
+        if (!google.emailVerified() || email.isEmpty()) {
+            throw new AccountException(HttpStatus.FORBIDDEN, "GOOGLE_EMAIL_NOT_VERIFIED", GOOGLE_EMAIL_NOT_VERIFIED);
+        }
+
+        List<User> sameEmail = userRepository.findByEmailIgnoreCase(email);
+        if (sameEmail.size() > 1) {
+            throw new AccountException(HttpStatus.CONFLICT, "GOOGLE_ACCOUNT_CONFLICT", GOOGLE_EMAIL_CONFLICT);
+        }
+        if (sameEmail.size() == 1) {
+            User existing = sameEmail.get(0);
+            if (existing.getGoogleSub() != null) { // ผูกกับ Google บัญชีอื่นไว้แล้ว (sub ไม่ตรง)
+                throw new AccountException(HttpStatus.CONFLICT, "GOOGLE_ACCOUNT_CONFLICT", GOOGLE_EMAIL_CONFLICT);
+            }
+            existing.setGoogleSub(google.subject());
+            // ผูกครั้งแรก = เจ้าของอีเมลตัวจริงยืนยันกับ Google แล้ว -> ให้ทุกเครื่องที่ล็อกอินบัญชีนี้อยู่หลุด
+            // (กันกรณีมีคนสมัครด้วยอีเมลนี้ไว้ก่อน แล้วค้าง session อยู่) — เครื่องนี้ได้ session ใหม่ใน startSession
+            existing.setCredentialsChangedAt(LocalDateTime.now());
+            refreshTokenService.revokeAllForUser(existing.getId());
+            return userRepository.saveAndFlush(existing);
+        }
+
+        if (email.length() > 100) { // users.email VARCHAR(100)
+            throw new AccountException(HttpStatus.BAD_REQUEST, "GOOGLE_EMAIL_TOO_LONG", "อีเมลของบัญชี Google นี้ยาวเกินกว่าที่ระบบรองรับ");
+        }
+        User user = new User();
+        user.setUsername(uniqueUsernameFrom(email));
+        user.setEmail(email);
+        user.setPassword(null);
+        user.setGoogleSub(google.subject());
+        String name = google.name() == null ? "" : google.name().trim();
+        user.setFullName(name.isEmpty() ? null : name.substring(0, Math.min(name.length(), 100)));
+        return userRepository.saveAndFlush(user);
+    }
+
+    /** username จากส่วนหน้า @ ของอีเมล (a-z, A-Z, 0-9 ตามกฎตอนสมัคร) ซ้ำ -> ต่อท้ายตัวเลขสุ่ม — ผู้ใช้เปลี่ยนเองได้ที่หน้าโปรไฟล์ */
+    String uniqueUsernameFrom(String email) {
+        String base = googleUsernameBase(email);
+        if (!userRepository.existsByUsername(base)) {
+            return base;
+        }
+        for (int i = 0; i < 20; i++) {
+            String candidate = base + ThreadLocalRandom.current().nextInt(1000, 1_000_000);
+            if (!userRepository.existsByUsername(candidate)) {
+                return candidate;
+            }
+        }
+        throw new IllegalStateException("สุ่ม username ที่ไม่ซ้ำไม่ได้");
+    }
+
+    static String googleUsernameBase(String email) {
+        int at = email.indexOf('@');
+        String clean = (at < 0 ? email : email.substring(0, at)).replaceAll("[^A-Za-z0-9]", "");
+        if (clean.length() < 3) {
+            clean = "user" + clean;
+        }
+        return clean.substring(0, Math.min(clean.length(), GOOGLE_USERNAME_BASE_MAX));
     }
 
     public void logout(String rawRefreshToken) {
