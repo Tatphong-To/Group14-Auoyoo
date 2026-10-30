@@ -105,8 +105,9 @@ describe('Navbar search -> AI chat', () => {
     expect(chat()!.chatMessages[chat()!.chatMessages.length - 1].text).toBe('คำอธิบายจาก AI');
   });
 
-  it('ค้นจาก navbar แล้วเข้าหน้าแชท -> เลื่อนทั้งหน้าไปข้อความล่าสุด (ทั้งตอนส่งและตอน AI ตอบ)', async () => {
-    const scrollTo: jasmine.Spy = spyOn(window, 'scrollTo');
+  it('ค้นจาก navbar แล้วเข้าหน้าแชท -> เลื่อนรายการข้อความไปข้อความล่าสุด (ทั้งตอนส่งและตอน AI ตอบ)', async () => {
+    // ตัวที่เลื่อนคือ <app-ai-chat-panel> (หน้าเว็บไม่เลื่อน) — สร้างทีหลังตอนเข้าหน้าแชท จึงดักที่ prototype
+    const scrollTo: jasmine.Spy = spyOn(HTMLElement.prototype, 'scrollTo');
     await searchFromNavbar('หูฟังเกมมิ่ง');
     expect(scrollTo).toHaveBeenCalledWith(jasmine.objectContaining({ behavior: 'auto' }));
 

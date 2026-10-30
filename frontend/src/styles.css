@@ -38,13 +38,14 @@ body {
   --error-line: #D88A8A;
 }
 
-/* หน้าแชท AI (/recommendations): แถบกรมท่า + ช่องพิมพ์ล็อกกับขอบล่างจอ — เผื่อที่ว่างท้ายหน้าให้ footer ไม่ถูกบัง
-   (ai-chat-panel ใส่/ถอด class นี้เอง) */
-/* --chat-dock-extra = ความสูงแถบเปรียบเทียบที่ซ้อนเหนือช่องพิมพ์ (0 ถ้าไม่มี) */
-body.ai-chat-docked { padding-bottom: calc(132px + var(--chat-dock-extra, 0px)); }
-@media (max-width: 767px) {
-  body.ai-chat-docked { padding-bottom: calc(120px + var(--chat-dock-extra, 0px)); }
-}
+/* หน้าแชท AI (/recommendations) แบบแอปแชท: ทั้งหน้าสูงพอดีจอและไม่เลื่อน — เลื่อนเฉพาะรายการข้อความ (ai-chat-panel)
+   header / แถบหัวหน้า / ช่องพิมพ์จึงอยู่กับที่ และไม่มี footer โผล่มาแทรกใต้ช่องพิมพ์ (ai-chat-panel ใส่/ถอด class นี้เอง)
+   100dvh: ไม่กระโดดตอนแถบ address bar มือถือยุบ/โผล่ (100vh = fallback เบราว์เซอร์เก่า) */
+body.ai-chat-docked { overflow: hidden; }
+body.ai-chat-docked .page { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; }
+body.ai-chat-docked .page > * { flex-shrink: 0; }
+body.ai-chat-docked .page > app-recommendations { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+body.ai-chat-docked app-site-footer { display: none; }
 
 /* แผงเมนูด้านข้างเปิด (AppComponent) -> หน้าข้างหลังไม่เลื่อน */
 body.drawer-open { overflow: hidden; }

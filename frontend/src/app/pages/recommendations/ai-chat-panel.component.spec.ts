@@ -114,7 +114,7 @@ describe('AiChatPanelComponent', () => {
     expect(send().disabled).toBeTrue();
   });
 
-  it('เปิดหน้าแชท = ใส่ class เผื่อที่ว่างท้ายหน้าบน <body>; ปิดแล้วถอดออก', () => {
+  it('เปิดหน้าแชท = ใส่ class บน <body> (ทั้งหน้าไม่เลื่อน + ซ่อน footer); ปิดแล้วถอดออก', () => {
     render({ messages: [GREETING] });
     expect(document.body.classList).toContain(CHAT_DOCK_BODY_CLASS);
     fixture.destroy();
@@ -122,7 +122,7 @@ describe('AiChatPanelComponent', () => {
   });
 });
 
-/** แชทยาวกว่าจอ — เลื่อนทั้งหน้า (window) ไม่ใช่กล่องในหน้า */
+/** แชทยาวกว่าจอ — เลื่อนเฉพาะรายการข้อความ (ตัว component เอง) หน้าเว็บไม่เลื่อน */
 describe('AiChatPanelComponent: เลื่อนอัตโนมัติ + ปุ่มไปข้อความล่าสุด', () => {
   let fixture: ComponentFixture<AiChatPanelComponent>;
   let el: HTMLElement;
@@ -136,11 +136,10 @@ describe('AiChatPanelComponent: เลื่อนอัตโนมัติ + 
     fixture.detectChanges();
   }
 
-  /** ผู้ใช้เลื่อนหน้าขึ้นไปบนสุด (เลื่อนจริง แล้วแจ้ง scroll event) */
+  /** ผู้ใช้เลื่อนรายการข้อความขึ้นไปบนสุด (เลื่อนจริง แล้วแจ้ง scroll event) */
   function userScrollsToTop(): void {
-    scrollTo.and.callThrough();
-    window.scrollTo({ top: 0, behavior: 'auto' });
-    window.dispatchEvent(new Event('scroll'));
+    el.scrollTop = 0;
+    el.dispatchEvent(new Event('scroll'));
     fixture.detectChanges();
     scrollTo.calls.reset();
   }
@@ -153,20 +152,23 @@ describe('AiChatPanelComponent: เลื่อนอัตโนมัติ + 
     fixture = TestBed.createComponent(AiChatPanelComponent);
     el = fixture.nativeElement;
     document.body.appendChild(el); // ให้เนื้อหาสูงจริงในหน้า
-    scrollTo = spyOn(window, 'scrollTo').and.callThrough();
+    el.style.height = '400px'; // สูงเท่าพื้นที่ใต้ header ในหน้าจริง (แชทยาวกว่านี้จึงเลื่อนในกล่อง)
+    scrollTo = spyOn(el, 'scrollTo').and.callThrough();
   });
 
   afterEach(() => {
     fixture.destroy();
     el.remove();
-    window.scrollTo({ top: 0, behavior: 'auto' });
   });
 
-  it('ข้อความใหม่ตอนอยู่ล่างสุด -> เลื่อนทั้งหน้าลงล่างสุดเอง ไม่มีปุ่มไปข้อความล่าสุด', () => {
+  it('ข้อความใหม่ตอนอยู่ล่างสุด -> เลื่อนรายการข้อความลงล่างสุดเอง ไม่มีปุ่มไปข้อความล่าสุด (หน้าเว็บไม่เลื่อน)', () => {
+    const windowScroll = spyOn(window, 'scrollTo');
     render({ messages: longChat(30), isLoggedIn: true });
-    expect(scrollTo).toHaveBeenCalledWith({ top: document.documentElement.scrollHeight, behavior: 'auto' });
-    expect(window.scrollY + window.innerHeight).toBeGreaterThanOrEqual(document.documentElement.scrollHeight - NEAR_BOTTOM_PX);
+    expect(el.scrollHeight).toBeGreaterThan(el.clientHeight);
+    expect(scrollTo).toHaveBeenCalledWith({ top: el.scrollHeight, behavior: 'auto' });
+    expect(el.scrollTop + el.clientHeight).toBeGreaterThanOrEqual(el.scrollHeight - NEAR_BOTTOM_PX);
     expect(el.querySelector('.jump')).toBeNull();
+    expect(windowScroll).not.toHaveBeenCalled();
   });
 
   it('เลื่อนขึ้นไปอ่านข้อความเก่า -> ข้อความใหม่ไม่ดึงลง แต่แสดงปุ่ม; กดปุ่มแล้วเลื่อนลงล่างสุดและปุ่มหาย', () => {
@@ -176,11 +178,11 @@ describe('AiChatPanelComponent: เลื่อนอัตโนมัติ + 
 
     render({ messages: longChat(31) });
     expect(scrollTo).not.toHaveBeenCalled();
-    expect(window.scrollY).toBe(0);
+    expect(el.scrollTop).toBe(0);
 
     (el.querySelector('.jump') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(scrollTo).toHaveBeenCalledWith(jasmine.objectContaining({ top: document.documentElement.scrollHeight }));
+    expect(scrollTo).toHaveBeenCalledWith(jasmine.objectContaining({ top: el.scrollHeight }));
     expect(el.querySelector('.jump')).toBeNull();
   });
 
@@ -194,7 +196,7 @@ describe('AiChatPanelComponent: เลื่อนอัตโนมัติ + 
     render({ messages: [...longChat(30), { role: 'user', text: 'ขอหูฟังเกมมิ่ง' }], loading: true, input: '' });
 
     expect(sent).toBe(1);
-    expect(scrollTo).toHaveBeenCalledWith({ top: document.documentElement.scrollHeight, behavior: 'auto' });
+    expect(scrollTo).toHaveBeenCalledWith({ top: el.scrollHeight, behavior: 'auto' });
   });
 
   it('ยังไม่เริ่มแชท -> ไม่เลื่อนหน้า', () => {

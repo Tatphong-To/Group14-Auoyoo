@@ -13,8 +13,12 @@
   stroke-linecap: round; stroke-linejoin: round;
 }
 
-/* กล่องแชทยาวตามข้อความ เลื่อนทั้งหน้า — แถบกรมท่า + ช่องพิมพ์ล็อกกับจอ (อยู่ใน ai-chat-panel) */
-.ai-page { position: relative; padding: 22px var(--page-gutter) 0; }
+/* โหมดแชท: เต็มพื้นที่ใต้ navbar (หน้าทั้งหน้าสูงพอดีจอ ดู body.ai-chat-docked ใน styles.css)
+   แถบหัวหน้าอยู่กับที่ — เลื่อนเฉพาะรายการข้อความใน ai-chat-panel (ระยะขอบ/ช่องว่างอยู่ใน ai-chat-panel เอง
+   scrollbar จึงชิดขอบจอเหมือนเดิม) */
+.rec-page--chat { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.ai-hero { flex-shrink: 0; }
+.ai-page { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 
 /* จอสัมผัส: ลิงก์ breadcrumb มีพื้นที่กดสูง 44px (ขยายแบบมองไม่เห็น ไม่เปลี่ยนหน้าตา) */
 @media (max-width: 1023px) {
@@ -28,5 +32,4 @@
   .crumbs { font-size: 13px; }
   .ai-title { margin-top: 4px; font-size: 20px; }
   .ai-hero-icon { width: 32px; }
-  .ai-page { padding-top: var(--page-top); }
 }

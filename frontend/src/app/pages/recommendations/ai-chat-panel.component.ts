@@ -11,19 +11,19 @@ import { Subscription } from 'rxjs';
 
 /** ช่องพิมพ์ขยายตามข้อความได้ไม่เกินนี้ */
 const MAX_INPUT_LINES = 5;
-/** อยู่ห่างก้นหน้าไม่เกินนี้ (px) = ถือว่ากำลังดูข้อความล่าสุด -> เลื่อนตามข้อความใหม่ */
+/** อยู่ห่างก้นรายการข้อความไม่เกินนี้ (px) = ถือว่ากำลังดูข้อความล่าสุด -> เลื่อนตามข้อความใหม่ */
 export const NEAR_BOTTOM_PX = 120;
-/** class บน <body> ตอนหน้าแชทเปิด — เผื่อที่ว่างท้ายหน้าให้ footer ไม่ถูกแถบ/ช่องพิมพ์ที่ล็อกกับจอบัง (styles.css) */
+/** class บน <body> ตอนหน้าแชทเปิด — ทั้งหน้าสูงพอดีจอ ไม่เลื่อน และซ่อน footer (styles.css) */
 export const CHAT_DOCK_BODY_CLASS = 'ai-chat-docked';
 
 /**
  * หน้าตาของแชท AI แนะนำสินค้า (แสดงผลอย่างเดียว — ตรรกะทั้งหมดอยู่ที่ RecommendationsComponent)
  *  - ยังไม่เริ่มแชท: โลโก้ + หัวข้อ + คำอธิบาย + ปุ่มแนะนำอัตโนมัติ (กล่องสูงพอดีจอ)
  *  - กำลังแชท: ฟองข้อความ AI (ซ้าย) / ผู้ใช้ (ขวา, รูปโปรไฟล์จริง) + การ์ดสินค้าแถวเลื่อนแนวนอน
- *    กล่องสูงตามข้อความ เลื่อนด้วย scrollbar ของหน้าเว็บ (แบบหน้าแชททั่วไป) ไม่มี scrollbar ในกล่อง
+ *    หน้าเว็บไม่เลื่อน (body.ai-chat-docked) — เลื่อนเฉพาะ component นี้ (:host) แบบแอปแชท
  *  - แถบกรมท่าท้ายจอ + ช่องพิมพ์ล็อกกับจอ (position: fixed) ข้อความเลื่อนผ่านใต้ช่องพิมพ์
  *    ช่องพิมพ์ textarea: Enter = ส่ง, Shift+Enter = ขึ้นบรรทัดใหม่, ขยายขึ้นด้านบนได้ไม่เกิน 5 บรรทัด
- *  - ข้อความใหม่ -> เลื่อนทั้งหน้าลงล่างสุด เว้นแต่ผู้ใช้เลื่อนขึ้นไปอ่านอยู่ (มีปุ่ม "ไปข้อความล่าสุด" แทน)
+ *  - ข้อความใหม่ -> เลื่อนลงล่างสุด เว้นแต่ผู้ใช้เลื่อนขึ้นไปอ่านอยู่ (มีปุ่ม "ไปข้อความล่าสุด" แทน)
  *  - มือถือ: แป้นพิมพ์เปิด -> ยกช่องพิมพ์ขึ้นเหนือแป้นพิมพ์ (visualViewport)
  *  - มีสินค้าในแถบเปรียบเทียบ: แถบย้ายมาอยู่เหนือช่องพิมพ์ (ChatDockService) — ปุ่ม "ไปข้อความล่าสุด"
  *    และที่ว่างท้ายหน้ายกขึ้นตามความสูงแถบ
@@ -34,7 +34,10 @@ export const CHAT_DOCK_BODY_CLASS = 'ai-chat-docked';
   imports: [CommonModule, ProductCardComponent],
   templateUrl: './ai-chat-panel.component.html',
   styleUrl: './ai-chat-panel.component.css',
-  host: { '[style.--kb-offset]': "keyboardOffset + 'px'", '[style.--compare-stack]': "compareStack + 'px'" }
+  host: {
+    '[style.--kb-offset]': "keyboardOffset + 'px'", '[style.--compare-stack]': "compareStack + 'px'",
+    '[style.--dock-space]': "dockSpace ? dockSpace + 'px' : null"
+  }
 })
 export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked, OnDestroy {
   @Input() messages: ChatMessage[] = [];
@@ -69,6 +72,8 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
   keyboardOffset = 0;
   /** ความสูงแถบเปรียบเทียบที่ซ้อนอยู่เหนือช่องพิมพ์ + ระยะห่าง (0 = ไม่มีแถบ) */
   compareStack = 0;
+  /** ระยะจากขอบล่างจอถึงขอบบนช่องพิมพ์ (รวมข้อความโควตา) — เผื่อที่ว่างท้ายรายการข้อความเท่านี้ (0 = ยังไม่ได้วัด) */
+  dockSpace = 0;
   private wrapEl?: HTMLElement;
   private compareBarHeight = 0;
   /** ข้อความโควตาที่ลอยเหนือกรอบช่องพิมพ์ (จอใหญ่) สูงเกินขอบบนกรอบเท่าไร — แถบเปรียบเทียบอยู่เหนือส่วนนี้ด้วย */
@@ -82,7 +87,8 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
   private jumpTimer?: ReturnType<typeof setTimeout>;
   private readonly onViewportChange = () => this.zone.run(() => this.updateKeyboardOffset());
 
-  constructor(@Inject(DOCUMENT) private document: Document, private zone: NgZone, private chatDock: ChatDockService) {}
+  constructor(@Inject(DOCUMENT) private document: Document, private zone: NgZone, private chatDock: ChatDockService,
+              private host: ElementRef<HTMLElement>) {}
 
   /** ยังไม่เริ่มแชท = มีแค่ข้อความทักทายของบอท (ไม่แสดงฟองทักทายซ้ำกับหัวข้อ) */
   get started(): boolean {
@@ -126,7 +132,7 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
     if (changes['input']) queueMicrotask(() => this.autoGrow());
   }
 
-  /** ข้อความใหม่ -> เลื่อนทั้งหน้าลงล่างสุด เว้นแต่ผู้ใช้เลื่อนขึ้นไปอ่านข้อความเก่าอยู่ */
+  /** ข้อความใหม่ -> เลื่อนลงล่างสุด เว้นแต่ผู้ใช้เลื่อนขึ้นไปอ่านข้อความเก่าอยู่ */
   ngAfterViewChecked(): void {
     if (!this.pendingScroll) return;
     this.pendingScroll = false;
@@ -138,11 +144,17 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
     }
   }
 
-  @HostListener('window:scroll')
-  @HostListener('window:resize')
-  onWindowScroll(): void {
+  @HostListener('scroll')
+  onScroll(): void {
     this.updateScrollState();
     this.publishDockTop();
+  }
+
+  /** จอเปลี่ยนขนาด (หมุนจอ / แป้นพิมพ์ Android ย่อหน้าจอ) -> ถ้าดูข้อความล่าสุดอยู่ ให้ยังเห็นข้อความล่าสุด */
+  @HostListener('window:resize')
+  onResize(): void {
+    this.keepLatestInView();
+    this.onScroll();
   }
 
   /** ปุ่ม "ไปข้อความล่าสุด" */
@@ -176,16 +188,13 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
   }
 
   private scrollToBottom(behavior: ScrollBehavior): void {
-    const win = this.document.defaultView;
-    if (!win) return;
-    win.scrollTo({ top: this.document.documentElement.scrollHeight, behavior });
+    const el = this.host.nativeElement;
+    el.scrollTo({ top: el.scrollHeight, behavior });
   }
 
   private updateScrollState(): void {
-    const win = this.document.defaultView;
-    if (!win) return;
-    const root = this.document.documentElement;
-    const distance = root.scrollHeight - (win.scrollY + win.innerHeight);
+    const el = this.host.nativeElement;
+    const distance = el.scrollHeight - (el.scrollTop + el.clientHeight);
     if (this.jumping) {
       if (distance > NEAR_BOTTOM_PX) return; // ยังเลื่อนไม่ถึง
       this.jumping = false;
@@ -200,8 +209,15 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
     const vv = win?.visualViewport;
     if (!win || !vv) return;
     this.keyboardOffset = Math.max(0, Math.round(win.innerHeight - vv.height - vv.offsetTop));
-    // ช่องพิมพ์ขยับตามแป้นพิมพ์หลังรอบ render นี้ -> วัดใหม่รอบถัดไป
-    queueMicrotask(() => this.publishDockTop());
+    // ช่องพิมพ์ขยับตามแป้นพิมพ์หลังรอบ render นี้ -> วัดใหม่รอบถัดไป (ที่ว่างท้ายรายการเปลี่ยนตาม)
+    queueMicrotask(() => {
+      this.publishDockTop();
+      this.keepLatestInView();
+    });
+  }
+
+  private keepLatestInView(): void {
+    if (this.started && this.stickToBottom && !this.jumping) this.scrollToBottom('auto');
   }
 
   /** ปุ่ม "ไปข้อความล่าสุด" + ที่ว่างท้ายหน้า ยกขึ้นเท่าแถบเปรียบเทียบ (และข้อความโควตาที่แถบหลบ) */
@@ -219,6 +235,7 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
     const tops = [this.wrapEl, ...Array.from(this.wrapEl.querySelectorAll<HTMLElement>('.quota'))]
       .map(e => e.getBoundingClientRect().top);
     const top = Math.max(0, Math.round(win.innerHeight - Math.min(...tops)));
+    this.dockSpace = top;
     this.quotaAbove = Math.max(0, Math.round(this.wrapEl.getBoundingClientRect().top - Math.min(...tops)));
     this.updateCompareStack();
     if (top !== this.chatDock.dockTop$.value) this.chatDock.dockTop$.next(top);

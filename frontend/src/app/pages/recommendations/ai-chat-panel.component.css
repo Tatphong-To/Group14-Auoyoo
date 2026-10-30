@@ -9,18 +9,28 @@
   --composer-bottom: 30px;
   /* แป้นพิมพ์มือถือเปิด -> ยกแถบ + ช่องพิมพ์ขึ้นเท่าที่ถูกบัง (ตั้งจาก visualViewport ใน component) */
   --kb-offset: 0px;
-  display: block;
+  /* ตัวนี้คือกล่องที่เลื่อน (หน้าเว็บไม่เลื่อน) */
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 22px var(--page-gutter) 0;
   font-family: 'Noto Sans Thai', 'Inter', sans-serif;
 }
+/* ที่ว่างท้ายรายการเท่าช่องพิมพ์ที่ลอยทับ (--dock-space วัดจริงใน component) + แถบเปรียบเทียบที่ซ้อนเหนือช่องพิมพ์
+   (--chat-dock-extra ตั้งบน body) ข้อความสุดท้ายจึงไม่ถูกบัง — เป็นเนื้อหาที่เลื่อนได้ ไม่ใช่ padding
+   จอเตี้ยมาก (แป้นพิมพ์เปิด) กล่องจึงหดได้จริง ไม่ดันทั้งหน้าให้สูงเกินจอ */
+:host::after { content: ''; flex: 0 0 calc(var(--dock-space, 132px) + var(--chat-dock-extra, 0px) + 12px); }
 .defs { position: absolute; width: 0; height: 0; }
 
-/* กล่องแชท: สูงตามข้อความ เลื่อนทั้งหน้า (ไม่มี scrollbar ในกล่อง) — ยังไม่เริ่มแชทสูงพอดีจอ */
+/* กล่องแชท: สูงตามข้อความ (เลื่อนใน :host) — ยังไม่เริ่มแชท/ข้อความน้อย = ยืดเต็มพื้นที่เหนือช่องพิมพ์ */
 .panel {
   position: relative;
   display: flex;
   flex-direction: column;
-  /* จอ - navbar (~100) - แถบหัวหน้า (~113) - ระยะบน - ช่องพิมพ์/แถบท้ายจอ */
-  min-height: max(420px, calc(100dvh - 330px));
+  flex: 1 0 auto;
   border: 1px solid var(--c-border);
   border-radius: 28px;
   background: #fff;
@@ -140,8 +150,8 @@ textarea::placeholder { color: #8a8f9c; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 @media (max-width: 767px) {
-  :host { --band-h: 56px; --composer-bottom: 18px; }
-  .panel { min-height: max(360px, calc(100dvh - 250px)); border-radius: 18px; }
+  :host { --band-h: 56px; --composer-bottom: 18px; padding-top: var(--page-top); }
+  .panel { border-radius: 18px; }
   .log { padding: 16px 12px 20px; }
   .content { max-width: 85%; }
   .products { grid-auto-columns: 168px; gap: 10px; padding: 10px; }
