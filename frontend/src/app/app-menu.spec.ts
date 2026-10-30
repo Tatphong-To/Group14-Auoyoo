@@ -100,4 +100,21 @@ describe('AppComponent: เมนู ☰ แผงด้านข้าง', () 
     fixture.detectChanges();
     expect(isOpen()).toBeFalse();
   });
+
+  it('โลโก้เป็นลิงก์กลับหน้าหลัก (routerLink, มี aria-label/alt)', async () => {
+    const logo = el.querySelector('.header a.logo') as HTMLAnchorElement;
+    expect(logo.getAttribute('href')).toBe('/');
+    expect(logo.getAttribute('aria-label')).toBe('กลับหน้าหลัก Auoyoo');
+    expect(logo.querySelector('img')!.getAttribute('alt')).toBeTruthy();
+    await router.navigateByUrl('/category');
+    logo.click();
+    await fixture.whenStable();
+    expect(router.url).toBe('/');
+  });
+
+  it('กดโลโก้ขณะอยู่หน้าหลัก -> เลื่อนขึ้นบนสุดแบบ smooth', () => {
+    const scrollTo = spyOn(window, 'scrollTo');
+    (el.querySelector('.header a.logo') as HTMLAnchorElement).click();
+    expect(scrollTo.calls.mostRecent().args as unknown[]).toEqual([{ top: 0, behavior: 'smooth' }]);
+  });
 });

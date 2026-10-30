@@ -6,16 +6,29 @@
 <!-- Categories -->
 <section class="categories-section">
   <h2 class="section-title">หมวดหมู่</h2>
-  <div class="categories-row">
-    <a  class="category-card"
-      *ngFor="let cat of categories"
-      [routerLink]="['/category', cat.slug]"
-    >
-      <div class="category-circle">
-        <img [src]="cat.image" [alt]="cat.name" />
-      </div>
-      <span class="category-name">{{ cat.name }}</span>
-    </a>
+  <!-- แถวเดียวเลื่อนแนวนอน (ปัดนิ้ว/ลูกศร) — ลูกศรซ่อนเองเมื่อสุดทาง ดู updateCategoryArrows() -->
+  <div class="categories-carousel">
+    <button type="button" class="cat-arrow cat-arrow-prev" [class.hidden]="!canScrollPrev"
+      aria-label="เลื่อนหมวดหมู่ไปทางซ้าย" (click)="scrollCategories(-1)">
+      <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+    </button>
+
+    <div class="categories-row" #categoriesRow (scroll)="updateCategoryArrows()">
+      <a  class="category-card" #categoryCard
+        *ngFor="let cat of categories"
+        [routerLink]="['/category', cat.slug]"
+      >
+        <div class="category-circle">
+          <img [src]="cat.image" [alt]="cat.name" />
+        </div>
+        <span class="category-name">{{ cat.name }}</span>
+      </a>
+    </div>
+
+    <button type="button" class="cat-arrow cat-arrow-next" [class.hidden]="!canScrollNext"
+      aria-label="เลื่อนหมวดหมู่ไปทางขวา" (click)="scrollCategories(1)">
+      <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+    </button>
   </div>
 </section>
 

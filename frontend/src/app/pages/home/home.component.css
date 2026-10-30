@@ -14,14 +14,35 @@
   object-fit: cover;
 }
 
-/* Categories */
+/* Categories — แถวเดียวเลื่อนแนวนอน (ปัดนิ้ว / ลูกศร) ไม่มีเลื่อนอัตโนมัติ */
 .categories-section {
   padding: 0 var(--page-gutter);
 }
 
+.categories-carousel {
+  position: relative;
+  container-type: inline-size; /* 100cqi = ความกว้างเนื้อหา section (ใช้คิดความกว้างการ์ด) */
+}
+
+/* แถวยืดชนขอบจอ (margin ติดลบเท่า gutter) แล้วใส่ padding คืน: การ์ดแรกตรงแนวแบนเนอร์/หัวข้อ,
+   เลื่อนแล้วการ์ดวิ่งถึงขอบจอ และมีระยะเว้นหลังการ์ดใบสุดท้าย — ตัวแถวเองไม่กว้างเกินจอ หน้าจึงไม่เลื่อนข้าง */
 .categories-row {
+  --cat-gap: 10px;
+  --cat-per-view: 2.5; /* มือถือ: เห็น 2 ใบครึ่ง */
   display: flex;
-  gap: 16px;
+  gap: var(--cat-gap);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scroll-padding-inline: var(--page-gutter);
+  margin: 0 calc(-1 * var(--page-gutter));
+  padding: 4px var(--page-gutter);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.categories-row::-webkit-scrollbar {
+  display: none;
 }
 
 .section-title {
@@ -32,22 +53,34 @@
   margin: 25px 0 18px;
 }
 
+/* ความกว้างการ์ดคิดจาก --cat-per-view (ไม่ผูกกับจำนวนหมวด — เพิ่มหมวดใหม่แล้วต่อท้ายแถวเอง)
+   พื้นที่ที่เห็น = 100cqi + gutter ขวา (การ์ดเลื่อนถึงขอบจอ) หักช่องว่างระหว่างการ์ดที่เห็นเต็มใบ
+   flex-grow: 1 = ถ้าการ์ดทั้งหมดพอดีจอ ให้ยืดเต็มแถวแบบเดิม; ล้นจอเมื่อไหร่ก็เลื่อนแทน
+   การ์ดทุกใบสูงเท่ากันจาก align-items: stretch ของแถว (ชื่อ 2 บรรทัดก็สูงเท่าใบอื่น) */
 .category-card {
+  flex: 1 0 calc((100cqi + var(--page-gutter) - (var(--cat-per-view) - 0.5) * var(--cat-gap)) / var(--cat-per-view));
+  scroll-snap-align: start;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 20px;
+  justify-content: flex-start;
+  gap: 12px;
   background-color: #EAEDF5;
   border-radius: 20px;
-  padding: 10px 10px;
-  flex: 1;
+  padding: 14px 8px;
   min-width: 0;
   text-decoration: none;
   color: inherit;
 }
 
+.category-card:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: -3px;
+}
+
 .category-circle {
+  flex-shrink: 0;
   width: 70px;
   height: 70px;
   border-radius: 50%;
@@ -65,11 +98,66 @@
 }
 
 .category-name {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
+  line-height: 1.35;
   color: #182B60;
   text-align: center;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+/* ลูกศรลอยทับขอบซ้าย/ขวาของแถว กึ่งกลางแนวตั้ง — มือถือ gutter แคบ จึงดันเข้ามาให้เหลือขอบจอ 4px */
+.cat-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--navy);
+  box-shadow: 0 2px 8px rgba(12, 30, 60, 0.18);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: opacity 0.2s ease, visibility 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cat-arrow-prev { left: max(-20px, calc(4px - var(--page-gutter))); }
+.cat-arrow-next { right: max(-20px, calc(4px - var(--page-gutter))); }
+
+.cat-arrow .material-symbols-outlined {
+  font-size: 26px;
+}
+
+@media (hover: hover) { .cat-arrow:hover { box-shadow: 0 4px 14px rgba(12, 30, 60, 0.28); } }
+
+.cat-arrow:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+
+/* visibility: hidden = ซ่อนจากทั้งตา, เมาส์ และปุ่ม Tab */
+.cat-arrow.hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (min-width: 600px) {
+  .categories-row { --cat-gap: 14px; --cat-per-view: 3.5; }
+}
+
+@media (min-width: 768px) {
+  .categories-row { --cat-gap: 16px; --cat-per-view: 4.5; }
+  .category-card { gap: 16px; padding: 14px 10px; }
+  .category-name { font-size: 16px; }
+}
+
+@media (min-width: 1024px) {
+  .categories-row { --cat-per-view: 6; }
 }
 
 /* gadget */
@@ -236,6 +324,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .categories-row { scroll-behavior: auto; }
   .gadget-card img { transition: none; }
   .gadget-card:hover img { transform: none; }
 }
@@ -247,20 +336,6 @@
 
 /* Responsive */
 @media (max-width: 767px) {
-  /* การ์ดหมวดหมู่ 3 คอลัมน์ ชื่อขึ้นบรรทัดใหม่ได้ (เดิมเรียงแถวเดียว ชื่อทับกันและดันหน้าล้นจอ) */
-  .categories-row {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .category-card {
-    gap: 10px;
-    padding: 12px 6px;
-  }
-  .category-name {
-    font-size: 14px;
-    white-space: normal;
-  }
   /* มือถือ: 2 คอลัมน์ — Laptops เต็มแถวบน แล้ว Printer/Keyboard, Headphone/Mouse แถวละ 2 */
   .gadget-grid {
     grid-template-columns: 1fr 1fr;

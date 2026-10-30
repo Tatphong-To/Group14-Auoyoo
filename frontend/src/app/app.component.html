@@ -3,9 +3,10 @@
   <!-- Header -->
   <header class="header">
 
-    <div class="logo">
-      <img src="/images/logo.png" alt="AuoYoo" width="70" height="70" />
-    </div>
+    <!-- โลโก้ = ลิงก์กลับหน้าหลัก (อยู่หน้าหลักแล้ว -> เลื่อนขึ้นบนสุด ดู onLogoClick) -->
+    <a class="logo" routerLink="/" aria-label="กลับหน้าหลัก Auoyoo" (click)="onLogoClick()">
+      <img src="/images/logo.png" alt="โลโก้ AuoYoo" width="70" height="70" />
+    </a>
 
     <nav class="nav" aria-label="เมนูหลัก">
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-link">หน้าหลัก</a>

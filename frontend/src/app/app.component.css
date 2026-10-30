@@ -38,6 +38,23 @@
   height: 50;
 }
 
+/* .logo เป็นลิงก์กลับหน้าหลัก — ขนาด/ตำแหน่งเท่าเดิม เพิ่มแค่ hover/focus จาง ๆ */
+a.logo {
+  cursor: pointer;
+  border-radius: 8px;
+  transition: opacity 0.2s ease;
+}
+
+a.logo:hover,
+a.logo:focus-visible {
+  opacity: 0.8;
+}
+
+a.logo:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
 .logo img {
   width: 70px;
   height: 70px;

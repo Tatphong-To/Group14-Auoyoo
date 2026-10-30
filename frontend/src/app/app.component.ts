@@ -91,6 +91,12 @@ export class AppComponent implements OnInit {
     });
   }
 
+  /** โลโก้: routerLink="/" พาไปหน้าหลักอยู่แล้ว — ถ้าอยู่หน้าหลักอยู่แล้ว (ไม่มีการเปลี่ยนหน้า) เลื่อนขึ้นบนสุดแทน */
+  onLogoClick(): void {
+    if (this.router.url === '/') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
 
   openMenu(): void {
     this.menuOpen = true;

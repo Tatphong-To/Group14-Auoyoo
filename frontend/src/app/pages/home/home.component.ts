@@ -1,6 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import {
+  AfterViewInit, Component, DestroyRef, ElementRef, HostListener, OnDestroy, OnInit, QueryList, ViewChild, ViewChildren, inject
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 interface Category {
   name: string;
@@ -27,7 +30,7 @@ interface Gadget {
   templateUrl: './home.component.html',
   styleUrl: './home.component.css'
 })
-export class HomeComponent implements OnInit, OnDestroy{
+export class HomeComponent implements OnInit, AfterViewInit, OnDestroy{
   
   // slug = URL หน้าหมวด /category/{slug} (ชุดเดียวกับ backend CategoryService.slugOf และ sitemap.xml)
   // ปุ่มที่รวม 2 หมวด ("เครื่องเสียง" = หูฟัง+ลำโพง, "คีย์บอร์ด & เมาส์") ชี้หมวดที่ตรงกับรูปมากที่สุด
@@ -62,10 +65,25 @@ export class HomeComponent implements OnInit, OnDestroy{
   currentSlide = 0;
   private slideInterval: any;
 
+  /** แถวหมวดหมู่เลื่อนแนวนอน: ซ่อนลูกศรซ้ายเมื่ออยู่ต้นสุด ขวาเมื่ออยู่ท้ายสุด (การ์ดพอดีจอ = ซ่อนทั้งคู่) */
+  canScrollPrev = false;
+  canScrollNext = false;
+  @ViewChild('categoriesRow') private categoriesRow?: ElementRef<HTMLElement>;
+  @ViewChildren('categoryCard') private categoryCards?: QueryList<ElementRef<HTMLElement>>;
+  private readonly destroyRef = inject(DestroyRef);
+
   ngOnInit(): void {
     this.slideInterval = setInterval(() => {
       this.nextSlide();
     }, 4000); // เปลี่ยนรูปทุก 4 วินาที
+  }
+
+  ngAfterViewInit(): void {
+    // เช็กหลัง view พร้อม และทุกครั้งที่จำนวนการ์ดเปลี่ยน (เผื่อหมวดหมู่มาแบบ async ภายหลัง)
+    // setTimeout: เลี่ยงแก้ค่าที่ template ใช้ระหว่างรอบ change detection เดียวกัน
+    setTimeout(() => this.updateCategoryArrows());
+    this.categoryCards?.changes.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => setTimeout(() => this.updateCategoryArrows()));
   }
 
   ngOnDestroy(): void {
@@ -79,5 +97,20 @@ export class HomeComponent implements OnInit, OnDestroy{
   goToSlide(index: number): void {
     this.currentSlide = index;
   }
-  
+
+  @HostListener('window:resize')
+  updateCategoryArrows(): void {
+    const row = this.categoriesRow?.nativeElement;
+    if (!row) return;
+    const maxScroll = row.scrollWidth - row.clientWidth;
+    // เผื่อ 1px — scrollLeft บนจอ hi-DPI เป็นทศนิยมได้
+    this.canScrollPrev = row.scrollLeft > 1;
+    this.canScrollNext = row.scrollLeft < maxScroll - 1;
+  }
+
+  /** เลื่อนทีละ ~80% ของความกว้างที่มองเห็น (scroll-snap จัดให้หยุดตรงขอบการ์ด) */
+  scrollCategories(direction: 1 | -1): void {
+    const row = this.categoriesRow?.nativeElement;
+    row?.scrollBy({ left: direction * row.clientWidth * 0.8, behavior: 'smooth' });
+  }
 }
