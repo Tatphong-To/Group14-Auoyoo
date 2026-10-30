@@ -66,8 +66,8 @@
 
     <div class="composer" [class.disabled]="quotaOut">
       <label class="visually-hidden" for="ai-chat-input">พิมพ์บอกความต้องการ</label>
-      <textarea #box id="ai-chat-input" rows="2" [value]="input" [attr.maxlength]="maxLength" [disabled]="loading || quotaOut"
-        placeholder="พิมพ์บอกความต้องการ เช่น งบไม่เกิน 50,000 บาท ขอเป็นรุ่น HP และมี RAM เกิน 16"
+      <textarea #box id="ai-chat-input" [rows]="compactInput ? 1 : 2" [value]="input" [attr.maxlength]="maxLength"
+        [disabled]="loading || quotaOut" [placeholder]="compactInput ? placeholderCompact : placeholder"
         (input)="onInput($event)" (keydown)="onKeydown($event)"></textarea>
       <button type="button" class="send" [disabled]="!canSend" (click)="submit()" aria-label="ส่งข้อความ" title="ส่ง (Enter)">
         <span class="material-symbols-outlined" aria-hidden="true">send</span>

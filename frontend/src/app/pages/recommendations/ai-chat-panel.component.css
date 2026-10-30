@@ -176,6 +176,16 @@ textarea::placeholder { color: #8a8f9c; }
   .link::before { content: ''; position: absolute; inset: -13px -4px; }
 }
 
+/* มือถือจอเล็ก (< 600px): ช่องพิมพ์กะทัดรัด — เริ่ม 1 บรรทัด (rows / placeholder สั้นตั้งใน component) ขยายได้ถึง 4 บรรทัด
+   ตัวอักษร 16px ตามกฎ < 1024px ด้านบน (iOS ไม่ซูมเอง); ปุ่มส่ง 40px; --dock-space วัดความสูงใหม่เอง (ResizeObserver) */
+@media (max-width: 599px) {
+  :host { --band-h: 40px; --composer-bottom: 8px; }
+  .composer-wrap { width: calc(100% - 12px); }
+  .composer { padding: 9px 50px 9px 12px; }
+  textarea { min-height: 24px; line-height: 24px; }
+  .send { right: 4px; bottom: 1px; width: 40px; height: 40px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dot { animation: none; opacity: 0.6; }
   .send { transition: none; }

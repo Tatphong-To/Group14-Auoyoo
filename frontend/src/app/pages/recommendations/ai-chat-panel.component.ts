@@ -9,8 +9,13 @@ import { ChatDockService } from '../../services/chat-dock/chat-dock.service';
 import { DOCK_GAP_PX } from '../../components/compare-bar/compare-bar.component';
 import { Subscription } from 'rxjs';
 
-/** ช่องพิมพ์ขยายตามข้อความได้ไม่เกินนี้ */
+/** ช่องพิมพ์ขยายตามข้อความได้ไม่เกินนี้ (เกินแล้วเลื่อนในช่อง) — มือถือจอเล็กเหลือ 4 */
 const MAX_INPUT_LINES = 5;
+const MAX_INPUT_LINES_COMPACT = 4;
+/** จอเล็กกว่านี้ = ช่องพิมพ์แบบกะทัดรัด (1 บรรทัด, placeholder สั้น) — ตรงกับ @media (max-width: 599px) ใน CSS */
+export const COMPACT_INPUT_QUERY = '(max-width: 599px)';
+export const INPUT_PLACEHOLDER = 'พิมพ์บอกความต้องการ เช่น งบไม่เกิน 50,000 บาท ขอเป็นรุ่น HP และมี RAM เกิน 16';
+export const INPUT_PLACEHOLDER_COMPACT = 'พิมพ์ความต้องการ เช่น งบ 30,000';
 /** อยู่ห่างก้นรายการข้อความไม่เกินนี้ (px) = ถือว่ากำลังดูข้อความล่าสุด -> เลื่อนตามข้อความใหม่ */
 export const NEAR_BOTTOM_PX = 120;
 /** จอเตี้ยลงอย่างน้อยเท่านี้ (px) ขณะโฟกัสช่องพิมพ์ = แป้นพิมพ์เปิด (แถบ address bar มือถือยุบ/โผล่ ~60px ไม่นับ) */
@@ -70,6 +75,10 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
   }
 
   avatarFailed = false;
+  /** จอ < 600px: ช่องพิมพ์ 1 บรรทัด + placeholder สั้น */
+  compactInput = false;
+  readonly placeholder = INPUT_PLACEHOLDER;
+  readonly placeholderCompact = INPUT_PLACEHOLDER_COMPACT;
   /** ผู้ใช้เลื่อนขึ้นไปอ่านข้อความเก่า -> แสดงปุ่ม "ไปข้อความล่าสุด" */
   showJumpToLatest = false;
   /** ความสูงที่แป้นพิมพ์มือถือบังจอด้านล่าง (px) — ยกแถบ + ช่องพิมพ์ขึ้นเท่านี้ */
@@ -95,6 +104,8 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
   private jumping = false;
   private jumpTimer?: ReturnType<typeof setTimeout>;
   private readonly onViewportChange = () => this.zone.run(() => this.updateKeyboardOffset());
+  private compactQuery?: MediaQueryList;
+  private readonly onCompactChange = (e: MediaQueryListEvent) => this.zone.run(() => this.setCompact(e.matches));
 
   constructor(@Inject(DOCUMENT) private document: Document, private zone: NgZone, private chatDock: ChatDockService,
               private host: ElementRef<HTMLElement>) {}
@@ -119,6 +130,9 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
       this.compareBarHeight = h;
       this.updateCompareStack();
     });
+    this.compactQuery = this.document.defaultView?.matchMedia?.(COMPACT_INPUT_QUERY);
+    this.compactInput = !!this.compactQuery?.matches;
+    this.compactQuery?.addEventListener?.('change', this.onCompactChange);
     const vv = this.document.defaultView?.visualViewport;
     if (vv) this.viewportBase = { width: vv.width, height: vv.height };
     vv?.addEventListener('resize', this.onViewportChange);
@@ -135,6 +149,7 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
     this.dockSub?.unsubscribe();
     this.wrapObserver?.disconnect();
     this.hostObserver?.disconnect();
+    this.compactQuery?.removeEventListener?.('change', this.onCompactChange);
     this.chatDock.dockTop$.next(0);
     this.chatDock.active$.next(false);
     this.document.defaultView?.visualViewport?.removeEventListener('resize', this.onViewportChange);
@@ -265,19 +280,30 @@ export class AiChatPanelComponent implements OnInit, OnChanges, AfterViewChecked
     const tops = [this.wrapEl, ...Array.from(this.wrapEl.querySelectorAll<HTMLElement>('.quota'))]
       .map(e => e.getBoundingClientRect().top);
     const top = Math.max(0, Math.round(win.innerHeight - Math.min(...tops)));
-    this.dockSpace = top;
+    if (top !== this.dockSpace) {
+      this.dockSpace = top;
+      // ช่องพิมพ์สูงขึ้น (พิมพ์หลายบรรทัด) -> ที่ว่างท้ายรายการเพิ่มหลัง render นี้ แล้วค่อยตามลงไป ข้อความล่าสุดไม่ถูกทับ
+      setTimeout(() => this.keepLatestInView());
+    }
     this.quotaAbove = Math.max(0, Math.round(this.wrapEl.getBoundingClientRect().top - Math.min(...tops)));
     this.updateCompareStack();
     if (top !== this.chatDock.dockTop$.value) this.chatDock.dockTop$.next(top);
   }
 
-  /** textarea สูงตามข้อความ ไม่เกิน 5 บรรทัด (ช่องพิมพ์ยึดขอบล่าง จึงขยายขึ้นด้านบน) */
+  /** หมุนจอ/ย่อขยายหน้าต่างข้าม 600px -> จำนวนบรรทัดเริ่มต้นเปลี่ยน วัดความสูงใหม่หลัง render */
+  private setCompact(compact: boolean): void {
+    this.compactInput = compact;
+    setTimeout(() => this.autoGrow());
+  }
+
+  /** textarea สูงตามข้อความ ไม่เกิน 5 บรรทัด (มือถือ 4) แล้วเลื่อนในช่อง (ช่องพิมพ์ยึดขอบล่าง จึงขยายขึ้นด้านบน) */
   private autoGrow(): void {
     const el = this.box?.nativeElement;
     if (!el) return;
     const line = Number.parseFloat(getComputedStyle(el).lineHeight) || 22;
+    const maxLines = this.compactInput ? MAX_INPUT_LINES_COMPACT : MAX_INPUT_LINES;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, line * MAX_INPUT_LINES + 4)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, line * maxLines + 4)}px`;
   }
 
   trackByIndex(index: number): number {

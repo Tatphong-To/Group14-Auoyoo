@@ -4,7 +4,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { BehaviorSubject, of } from 'rxjs';
 
-import { AiChatPanelComponent, CHAT_DOCK_BODY_CLASS, KEYBOARD_MIN_PX, NEAR_BOTTOM_PX } from './ai-chat-panel.component';
+import {
+  AiChatPanelComponent, CHAT_DOCK_BODY_CLASS, COMPACT_INPUT_QUERY, INPUT_PLACEHOLDER, INPUT_PLACEHOLDER_COMPACT, KEYBOARD_MIN_PX, NEAR_BOTTOM_PX
+} from './ai-chat-panel.component';
 import { ChatDockService } from '../../services/chat-dock/chat-dock.service';
 import { RecommendationsComponent, ChatMessage } from './recommendations.component';
 import { CurrentUser, UserProfileService } from '../../services/user-profile/user-profile.service';
@@ -330,5 +332,60 @@ describe('AiChatPanelComponent: ตรวจแป้นพิมพ์มือ
     (document.activeElement as HTMLElement).blur();
     viewport(base - 300, base - 300);
     expect(events).toEqual([]);
+  });
+});
+
+/** ช่องพิมพ์บนจอ < 600px: เริ่ม 1 บรรทัด placeholder สั้น ขยายได้ไม่เกิน 4 บรรทัด (จอใหญ่ 2 บรรทัด / 5 บรรทัดเหมือนเดิม) */
+describe('AiChatPanelComponent: ช่องพิมพ์กะทัดรัดบนมือถือ', () => {
+  const realMatchMedia = window.matchMedia.bind(window);
+
+  function create(compact: boolean): { fixture: ComponentFixture<AiChatPanelComponent>; box: HTMLTextAreaElement } {
+    spyOn(window, 'matchMedia').and.callFake((query: string) => query === COMPACT_INPUT_QUERY
+      ? ({ matches: compact, addEventListener: () => {}, removeEventListener: () => {} } as unknown as MediaQueryList)
+      : realMatchMedia(query));
+    const fixture = TestBed.createComponent(AiChatPanelComponent);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.componentRef.setInput('messages', [GREETING]);
+    fixture.componentRef.setInput('isLoggedIn', true);
+    fixture.detectChanges();
+    return { fixture, box: fixture.nativeElement.querySelector('textarea') };
+  }
+
+  /** พิมพ์ n บรรทัด แล้วรอ autoGrow */
+  async function type(fixture: ComponentFixture<AiChatPanelComponent>, box: HTMLTextAreaElement, lines: number): Promise<void> {
+    box.value = Array.from({ length: lines }, (_, i) => `บรรทัด ${i + 1}`).join('\n');
+    box.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await new Promise(r => setTimeout(r));
+  }
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [AiChatPanelComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
+    }).compileComponents();
+  });
+
+  it('จอ < 600px: 1 บรรทัด, placeholder สั้น, ขยายตามข้อความได้ไม่เกิน 4 บรรทัด', async () => {
+    const { fixture, box } = create(true);
+    expect(box.rows).toBe(1);
+    expect(box.placeholder).toBe(INPUT_PLACEHOLDER_COMPACT);
+    const line = parseFloat(getComputedStyle(box).lineHeight);
+    await type(fixture, box, 2);
+    expect(box.getBoundingClientRect().height).toBeGreaterThan(line * 1.5);
+    await type(fixture, box, 10);
+    expect(parseFloat(box.style.height)).toBe(line * 4 + 4);
+    fixture.destroy();
+    fixture.nativeElement.remove();
+  });
+
+  it('จอใหญ่: 2 บรรทัด, placeholder เต็ม, ขยายได้ไม่เกิน 5 บรรทัดเหมือนเดิม', async () => {
+    const { fixture, box } = create(false);
+    expect(box.rows).toBe(2);
+    expect(box.placeholder).toBe(INPUT_PLACEHOLDER);
+    await type(fixture, box, 10);
+    expect(parseFloat(box.style.height)).toBe(parseFloat(getComputedStyle(box).lineHeight) * 5 + 4);
+    fixture.destroy();
+    fixture.nativeElement.remove();
   });
 });
