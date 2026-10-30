@@ -23,7 +23,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 public class VerificationCode {
 
-    public enum Purpose { PASSWORD_RESET, PASSWORD_CHANGE, EMAIL_CHANGE }
+    /** ACCOUNT_DELETE = ยืนยันการลบบัญชีที่ไม่มีรหัสผ่าน (สมัครด้วย Google) */
+    public enum Purpose { PASSWORD_RESET, PASSWORD_CHANGE, EMAIL_CHANGE, ACCOUNT_DELETE }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

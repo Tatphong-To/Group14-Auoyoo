@@ -40,6 +40,9 @@
     </div>
   </header>
 
+  <!-- ข้อความแจ้งชั่วคราว เช่น "ลบบัญชีเรียบร้อยแล้ว" (FlashMessageService) -->
+  <app-flash-message></app-flash-message>
+
   <!-- แผงเมนูด้านข้าง (มือถือ/แท็บเล็ต) — เปิดจากปุ่ม ☰ ด้านบน ปิดเองแล้วคืนโฟกัสให้ปุ่มนั้น -->
   <app-drawer-menu [(open)]="menuOpen" [returnFocusTo]="menuButton"></app-drawer-menu>
 

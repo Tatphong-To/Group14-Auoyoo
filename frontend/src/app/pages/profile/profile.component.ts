@@ -1,5 +1,6 @@
 import { Component, ElementRef, Injector, OnDestroy, OnInit, ViewChild, afterNextRender, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DeleteAccountComponent } from '../../components/delete-account/delete-account.component';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription, finalize } from 'rxjs';
 import { CurrentUser, UserProfileService } from '../../services/user-profile/user-profile.service';
@@ -22,7 +23,7 @@ export const USERNAME_TAKEN = 'ชื่อผู้ใช้นี้ถูก�
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, DeleteAccountComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.css'
 })

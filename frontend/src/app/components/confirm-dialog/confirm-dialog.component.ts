@@ -6,6 +6,7 @@ import { CommonModule } from '@angular/common';
  * role="alertdialog" (เปลี่ยนได้ด้วย dialogRole) + focus เริ่มที่ปุ่มยกเลิก, Tab วนอยู่ในกล่อง,
  * Esc/คลิกด้านนอก = ยกเลิก (ยกเว้นระหว่างทำงาน)
  * variant="cream" = กรอบครีมตามธีม navbar (ปุ่มยืนยันแดง #e5343b เดียวกับเมนูออกจากระบบ)
+ * ใส่ช่องกรอกเพิ่มได้ (ng-content อยู่ใต้คำอธิบาย) + confirmDisabled ปิดปุ่มยืนยันจนกรอกครบ (ใช้ตอนลบบัญชี)
  */
 @Component({
   selector: 'app-confirm-dialog',
@@ -18,10 +19,12 @@ import { CommonModule } from '@angular/common';
         <span class="material-symbols-outlined icon" aria-hidden="true">{{ icon }}</span>
         <h2 id="confirm-title">{{ title }}</h2>
         <p id="confirm-desc">{{ message }}</p>
+        <ng-content></ng-content>
         <p class="error" role="alert">{{ error }}</p>
         <div class="actions">
           <button #cancelButton type="button" class="btn btn-ghost" (click)="cancelled.emit()" [disabled]="busy">ยกเลิก</button>
-          <button type="button" class="btn btn-danger" (click)="confirmed.emit()" [disabled]="busy" [attr.aria-busy]="busy">
+          <button type="button" class="btn btn-danger" (click)="confirmed.emit()" [disabled]="busy || confirmDisabled"
+            [attr.aria-busy]="busy">
             <span class="spinner" *ngIf="busy" aria-hidden="true"></span>
             {{ busy ? busyLabel : confirmLabel }}
           </button>
@@ -78,13 +81,19 @@ export class ConfirmDialogComponent implements AfterViewInit {
   @Input() error = '';
   @Input() dialogRole: 'alertdialog' | 'dialog' = 'alertdialog';
   @Input() variant: 'default' | 'cream' = 'default';
+  /** ปิดปุ่มยืนยันไว้ก่อน (เช่น ยังพิมพ์คำยืนยันไม่ถูก) */
+  @Input() confirmDisabled = false;
+  /** โฟกัสแรก: ปุ่มยกเลิก (ค่าเริ่มต้น) หรือช่องกรอกแรกใน ng-content */
+  @Input() initialFocus: 'cancel' | 'content' = 'cancel';
   @Output() confirmed = new EventEmitter<void>(); // ไม่ใช้ชื่อ confirm/cancel: ชนกับชื่อ DOM event (cancel ของ <dialog>)
   @Output() cancelled = new EventEmitter<void>();
 
   @ViewChild('cancelButton') private cancelButton?: ElementRef<HTMLButtonElement>;
 
   ngAfterViewInit(): void {
-    this.cancelButton?.nativeElement.focus();
+    const field = this.initialFocus === 'content'
+      ? this.host.nativeElement.querySelector<HTMLElement>('.box input:not([disabled])') : null;
+    (field ?? this.cancelButton?.nativeElement)?.focus();
   }
 
   onKeydown(event: KeyboardEvent): void {
@@ -95,12 +104,13 @@ export class ConfirmDialogComponent implements AfterViewInit {
       return;
     }
     if (event.key !== 'Tab') return;
-    const buttons = Array.from(this.host.nativeElement.querySelectorAll<HTMLButtonElement>('button:not([disabled])'));
+    // ปุ่มและช่องกรอก (ng-content) — วน Tab อยู่ในกล่อง
+    const buttons = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled])'));
     if (!buttons.length) {
       event.preventDefault();
       return;
     }
-    const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const index = buttons.indexOf(document.activeElement as HTMLElement);
     const next = event.shiftKey ? (index <= 0 ? buttons.length - 1 : index - 1) : (index + 1) % buttons.length;
     event.preventDefault();
     buttons[next].focus();

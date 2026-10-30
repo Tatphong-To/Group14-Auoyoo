@@ -137,6 +137,15 @@ export class AuthService implements OnDestroy {
     this.leaveProtectedRoute();
   }
 
+  /**
+   * ลบบัญชีสำเร็จ: ออกจากระบบโดยไม่เรียก /logout (backend ลบ refresh token ทุกเครื่องและลบ cookie ให้แล้ว)
+   * แท็บอื่นของเบราว์เซอร์นี้ออกจากระบบตามด้วย
+   */
+  endSessionAfterAccountDeleted(): void {
+    this.clearSession();
+    this.channel?.postMessage('logout');
+  }
+
   /** refresh ไม่ผ่าน (session หมดอายุ/ถูก revoke) -> บังคับออกจากระบบ ไม่ต้องเรียก /logout ซ้ำ */
   forceLogout(): void {
     this.clearSession();

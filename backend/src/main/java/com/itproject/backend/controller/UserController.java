@@ -9,6 +9,7 @@ import com.itproject.backend.service.AccountSecurityService.CodeSent;
 import com.itproject.backend.service.AccountSecurityService.StepToken;
 import com.itproject.backend.service.UserProfileService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -30,10 +31,13 @@ public class UserController {
 
     private final UserProfileService userProfileService;
     private final AccountSecurityService accountSecurityService;
+    private final RefreshTokenCookieFactory cookieFactory;
 
-    public UserController(UserProfileService userProfileService, AccountSecurityService accountSecurityService) {
+    public UserController(UserProfileService userProfileService, AccountSecurityService accountSecurityService,
+                          RefreshTokenCookieFactory cookieFactory) {
         this.userProfileService = userProfileService;
         this.accountSecurityService = accountSecurityService;
+        this.cookieFactory = cookieFactory;
     }
 
     @GetMapping("/me")
@@ -78,6 +82,24 @@ public class UserController {
     @PostMapping("/me/password/verify")
     public ResponseEntity<StepToken> verifyPasswordCode(@Valid @RequestBody AccountRequests.VerifyCode request) {
         return ResponseEntity.ok(accountSecurityService.verifyPasswordCode(request.code()));
+    }
+
+    // ----- ลบบัญชี -----
+
+    /** บัญชีที่ไม่มีรหัสผ่าน (สมัครด้วย Google) ขอรหัสยืนยันการลบทางอีเมล */
+    @PostMapping("/me/delete/code")
+    public ResponseEntity<CodeSent> requestDeleteCode() {
+        return ResponseEntity.ok(accountSecurityService.requestDeleteCode());
+    }
+
+    /**
+     * ลบบัญชีถาวร — 204 + ลบ refresh cookie ของเครื่องนี้ (refresh token ทุกเครื่องถูกลบไปพร้อมบัญชีแล้ว)
+     * 400 CONFIRMATION_MISMATCH / WRONG_PASSWORD / INVALID_CODE / CODE_EXPIRED, 429 = ผิดบ่อยเกินไป, 409 LAST_ADMIN
+     */
+    @PostMapping("/me/delete")
+    public ResponseEntity<Void> deleteAccount(@Valid @RequestBody AccountRequests.DeleteAccount request) {
+        accountSecurityService.deleteAccount(request.confirmation(), request.password(), request.code());
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookieFactory.clear().toString()).build();
     }
 
     /** สำเร็จ -> access token ใหม่ของเครื่องนี้ (refresh cookie ของเครื่องนี้ไม่ถูกยกเลิก) */

@@ -11,6 +11,7 @@ import { UserProfileService } from './services/user-profile/user-profile.service
 import { AuthService } from './services/authen/auth.service';
 import { SiteFooterComponent } from './components/site-footer/site-footer.component';
 import { DrawerMenuComponent } from './components/drawer-menu/drawer-menu.component';
+import { FlashMessageComponent } from './components/flash-message/flash-message.component';
 import { SeoService } from './services/seo/seo.service';
 
 interface Category {
@@ -28,7 +29,7 @@ interface Gadget {
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, AuthModalHostComponent, CompareBarComponent, UserMenuComponent, SiteFooterComponent, DrawerMenuComponent],
+  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, AuthModalHostComponent, CompareBarComponent, UserMenuComponent, SiteFooterComponent, DrawerMenuComponent, FlashMessageComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })

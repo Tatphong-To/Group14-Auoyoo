@@ -98,8 +98,11 @@ describe('PrivacyPolicyComponent', () => {
     expect(scrollTo.calls.mostRecent().args as unknown[]).toEqual([{ top: 0, behavior: 'auto' }]);
   });
 
-  it('ลิงก์จัดการข้อมูลด้วยตัวเองไปหน้าโปรไฟล์ ประวัติ และรายการโปรด', () => {
-    const hrefs = Array.from(el.querySelectorAll<HTMLAnchorElement>('#pp-rights a')).map(a => a.getAttribute('href'));
-    expect(hrefs).toEqual(['/profile', '/history', '/favorites']);
+  it('ลิงก์จัดการข้อมูลด้วยตัวเอง: โปรไฟล์ ประวัติ รายการโปรด และลบบัญชีเองได้ที่หน้าโปรไฟล์ (ขอสำเนายังส่งอีเมล)', () => {
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('#pp-rights a')).map(a => [a.textContent!.trim(), a.getAttribute('href')]);
+    expect(links).toEqual([['หน้าโปรไฟล์', '/profile'], ['หน้าประวัติ', '/history'], ['รายการโปรด', '/favorites'], ['ลบบัญชี', '/profile']]);
+    const rights = el.querySelector('#pp-rights')!.textContent!.replace(/\s+/g, ' ');
+    expect(rights).toContain('ขอสำเนาข้อมูลทั้งหมด ติดต่อทางอีเมล');
+    expect(rights).not.toContain('ยังไม่มีปุ่มลบบัญชี');
   });
 });

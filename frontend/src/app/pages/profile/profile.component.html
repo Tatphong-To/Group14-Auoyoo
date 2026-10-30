@@ -80,4 +80,7 @@
       </div>
     </div>
   </section>
+
+  <!-- ===== โซนอันตราย: ลบบัญชี (ล่างสุดของหน้า) ===== -->
+  <app-delete-account *ngIf="user" [email]="user.email" [hasPassword]="user.hasPassword !== false"></app-delete-account>
 </main>

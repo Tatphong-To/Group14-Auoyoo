@@ -27,4 +27,8 @@ public final class AccountRequests {
     public record VerifyCode(@NotBlank @Pattern(regexp = "\\d{6}", message = "รหัสยืนยันต้องเป็นตัวเลข 6 หลัก") String code) {}
 
     public record ChangePassword(@NotBlank String resetToken, @StrongPassword String newPassword) {}
+
+    /** ลบบัญชี: พิมพ์ "ลบบัญชี" + รหัสผ่าน (บัญชีมีรหัสผ่าน) หรือรหัสยืนยันทางอีเมล (บัญชี Google ที่ไม่มีรหัสผ่าน) */
+    public record DeleteAccount(@NotBlank String confirmation, String password,
+                                @Pattern(regexp = "\\d{6}", message = "รหัสยืนยันต้องเป็นตัวเลข 6 หลัก") String code) {}
 }

@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { Observable, tap, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthResponse, AuthService } from '../authen/auth.service';
 
@@ -45,6 +45,16 @@ export class AccountService {
 
   confirmEmailChange(token: string, code: string): Observable<{ email: string }> {
     return this.http.post<{ email: string }>(`${this.baseUrl}/email/confirm`, { token, code });
+  }
+
+  /** ลบบัญชี (บัญชีไม่มีรหัสผ่าน): ขอรหัสยืนยันทางอีเมล */
+  requestDeleteCode(): Observable<CodeSent> {
+    return this.http.post<CodeSent>(`${this.baseUrl}/delete/code`, {});
+  }
+
+  /** ลบบัญชีถาวร — confirmation ต้องเป็น "ลบบัญชี"; มีรหัสผ่านส่ง password ไม่มีส่ง code (รอไม่เกิน 30 วิ) */
+  deleteAccount(body: { confirmation: string; password?: string; code?: string }): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/delete`, body, { withCredentials: true }).pipe(timeout(30_000));
   }
 
   requestPasswordCode(): Observable<CodeSent> {

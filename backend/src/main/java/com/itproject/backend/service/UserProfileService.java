@@ -9,6 +9,7 @@ import com.itproject.backend.storage.AvatarStorage;
 import com.itproject.backend.storage.AvatarStorage.StoredImage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -19,6 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Arrays;
 
 /**
@@ -36,6 +40,9 @@ public class UserProfileService {
 
     private final UserRepository userRepository;
     private final AvatarStorage avatarStorage;
+    /** โฟลเดอร์รูปโปรไฟล์แบบเก่าที่เก็บในเครื่อง (/uploads/avatars/..) ก่อนย้ายไป Cloudinary */
+    @Value("${app.upload.avatar-dir:uploads/avatars}")
+    private String legacyAvatarDir = "uploads/avatars";
 
     public UserProfileService(UserRepository userRepository, AvatarStorage avatarStorage) {
         this.userRepository = userRepository;
@@ -65,6 +72,33 @@ public class UserProfileService {
             throw new AccountException(HttpStatus.CONFLICT, "USERNAME_TAKEN", USERNAME_TAKEN);
         }
         return toResponse(user);
+    }
+
+    /**
+     * ลบบัญชีแล้ว: ลบรูปโปรไฟล์บน Cloudinary และรูปแบบเก่าในเครื่อง (ถ้ามี) — ลบไม่สำเร็จแค่ log ไว้ (บัญชีถูกลบไปแล้ว)
+     * เรียกหลัง commit เท่านั้น (AccountSecurityService.deleteAccount)
+     */
+    public void deleteAvatarQuietly(Long userId, String publicId, String avatarUrl) {
+        if (publicId != null) {
+            try {
+                avatarStorage.delete(publicId);
+            } catch (RuntimeException e) {
+                log.error("Deleting avatar {} of deleted user {} failed", publicId, userId, e);
+            }
+        }
+        String legacyPrefix = "/uploads/avatars/";
+        if (avatarUrl != null && avatarUrl.startsWith(legacyPrefix)) {
+            Path dir = Paths.get(legacyAvatarDir).toAbsolutePath().normalize();
+            Path file = dir.resolve(avatarUrl.substring(legacyPrefix.length())).normalize();
+            if (!file.startsWith(dir) || file.equals(dir)) {
+                return; // ไม่ลบอะไรนอกโฟลเดอร์รูปโปรไฟล์
+            }
+            try {
+                Files.deleteIfExists(file);
+            } catch (IOException e) {
+                log.error("Deleting legacy avatar file of deleted user {} failed", userId, e);
+            }
+        }
     }
 
     /**

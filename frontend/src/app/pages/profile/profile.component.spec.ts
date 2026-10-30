@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 
 import { AVATAR_SIZE_ERROR, AVATAR_TYPE_ERROR, ProfileComponent, USERNAME_TAKEN } from './profile.component';
@@ -51,7 +53,8 @@ describe('ProfileComponent', () => {
     spyOn(URL, 'revokeObjectURL');
     await TestBed.configureTestingModule({
       imports: [ProfileComponent],
-      providers: [{ provide: UserProfileService, useValue: users }, { provide: AuthModalService, useValue: authModal }]
+      providers: [{ provide: UserProfileService, useValue: users }, { provide: AuthModalService, useValue: authModal },
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
     }).compileComponents();
     fixture = TestBed.createComponent(ProfileComponent);
     component = fixture.componentInstance;
@@ -201,5 +204,20 @@ describe('ProfileComponent', () => {
     expect(authModal.open).toHaveBeenCalledWith('email-change');
     (el.querySelector('.change-password') as HTMLButtonElement).click();
     expect(authModal.open).toHaveBeenCalledWith('password-change');
+  });
+
+  it('โซนลบบัญชีอยู่ล่างสุดของหน้า; บัญชี Google ที่ไม่มีรหัสผ่านใช้รหัสทางอีเมล', () => {
+    const main = el.querySelector('main')!;
+    const danger = main.querySelector('app-delete-account')!;
+    expect(danger).not.toBeNull();
+    expect(main.lastElementChild).toBe(danger);
+    expect(danger.querySelector('.danger-btn')?.textContent).toContain('ลบบัญชี');
+
+    user$.next({ ...USER, hasPassword: false });
+    fixture.detectChanges();
+    (el.querySelector('.danger-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('#delete-code')).not.toBeNull();
+    expect(el.querySelector('#delete-password')).toBeNull();
   });
 });

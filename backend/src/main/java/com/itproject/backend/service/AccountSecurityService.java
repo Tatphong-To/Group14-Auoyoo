@@ -9,6 +9,8 @@ import com.itproject.backend.repository.UserRepository;
 import com.itproject.backend.security.FailedAttemptLimiter;
 import com.itproject.backend.security.JwtUtil;
 import com.itproject.backend.security.VerificationCodeRateLimiter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -29,6 +31,8 @@ import java.util.Locale;
  */
 @Service
 public class AccountSecurityService {
+
+    private static final Logger log = LoggerFactory.getLogger(AccountSecurityService.class);
 
     public static final String EMAIL_CHANGE_TOKEN = "email-change";
     public static final Duration EMAIL_CHANGE_TOKEN_TTL = Duration.ofMinutes(10);
@@ -164,6 +168,68 @@ public class AccountSecurityService {
         codes.complete(entity, Purpose.PASSWORD_RESET);
         refreshTokenService.revokeAllForUserExcept(user.getId(), currentRefreshToken);
         return authService.toResponse(user);
+    }
+
+    // ===================== ลบบัญชี =====================
+
+    /** คำที่ผู้ใช้ต้องพิมพ์ยืนยันก่อนลบบัญชี (ตรวจซ้ำฝั่ง backend) */
+    public static final String DELETE_CONFIRMATION = "ลบบัญชี";
+
+    /** บัญชีที่ไม่มีรหัสผ่าน (สมัครด้วย Google): ส่งรหัสยืนยันไปที่อีเมลของบัญชี — rate limit เดียวกับงานอื่น */
+    @Transactional
+    public CodeSent requestDeleteCode() {
+        User user = profiles.currentUser();
+        if (user.getPassword() != null) {
+            throw new AccountException(HttpStatus.BAD_REQUEST, "PASSWORD_REQUIRED", "บัญชีนี้ยืนยันการลบด้วยรหัสผ่าน");
+        }
+        rateLimiter.acquire(Purpose.ACCOUNT_DELETE, "user:" + user.getId());
+        String code = codes.issue(user, Purpose.ACCOUNT_DELETE, null);
+        String to = user.getEmail();
+        AccountMailer.afterCommit(() -> mailer.sendCode(to, code, VerificationCodeService.CODE_TTL.toMinutes(), Purpose.ACCOUNT_DELETE));
+        return new CodeSent(to, VerificationCodeService.CODE_TTL.toSeconds(), VerificationCodeRateLimiter.COOLDOWN.toSeconds());
+    }
+
+    /**
+     * ลบบัญชีถาวร (hard delete) — ยืนยันตัวตนก่อน:
+     *   มีรหัสผ่าน -> รหัสผ่านปัจจุบัน (FailedAttemptLimiter เดียวกับขั้นยืนยันรหัสผ่านตอนเปลี่ยนอีเมล: ผิด 5 ครั้งใน 15 นาที -> 429)
+     *   ไม่มีรหัสผ่าน -> รหัสยืนยันทางอีเมล (ผิดได้ 5 ครั้งต่อรหัส เหมือนขั้นตอนเปลี่ยนรหัสผ่าน)
+     * ลบแถว users แถวเดียว ที่เหลือ DB ลบให้ด้วย ON DELETE CASCADE ใน transaction เดียวกัน: favorites, refresh_token
+     * (ทุกเครื่องหลุดทันที), verification_code, user_activity, ai_chat -> ai_chat_message
+     * access token ที่ค้างอยู่ใช้ไม่ได้ทันทีเพราะ JwtAuthFilter หา user จาก id ไม่เจอ
+     * noRollbackFor: กรอกรหัสยืนยันผิดต้องบันทึกจำนวนครั้งที่ผิด (ไม่มีอะไรถูกลบ เพราะ error เกิดก่อนขั้นลบ)
+     * รูปโปรไฟล์ลบหลัง commit — ลบไม่สำเร็จแค่ log ไว้ ไม่ยกเลิกการลบบัญชี
+     */
+    @Transactional(noRollbackFor = AccountException.class)
+    public void deleteAccount(String confirmation, String password, String code) {
+        if (confirmation == null || !DELETE_CONFIRMATION.equals(confirmation.trim())) {
+            throw new AccountException(HttpStatus.BAD_REQUEST, "CONFIRMATION_MISMATCH", "กรุณาพิมพ์คำว่า \"ลบบัญชี\" ให้ถูกต้อง");
+        }
+        User user = profiles.currentUser();
+        if ("ADMIN".equals(user.getRole()) && userRepository.countByRole("ADMIN") <= 1) {
+            throw new AccountException(HttpStatus.CONFLICT, "LAST_ADMIN", "ลบบัญชีผู้ดูแลระบบคนสุดท้ายไม่ได้");
+        }
+
+        if (user.getPassword() != null) {
+            String key = "user:" + user.getId();
+            failedAttempts.checkAllowed(key);
+            if (password == null || !passwordEncoder.matches(password, user.getPassword())) {
+                int left = failedAttempts.recordFailure(key);
+                throw new AccountException(HttpStatus.BAD_REQUEST, "WRONG_PASSWORD", "รหัสผ่านไม่ถูกต้อง", left);
+            }
+            failedAttempts.reset(key);
+        } else {
+            if (code == null || code.isBlank()) {
+                throw new AccountException(HttpStatus.BAD_REQUEST, "INVALID_CODE", "กรุณากรอกรหัสยืนยันจากอีเมล");
+            }
+            codes.verify(user, Purpose.ACCOUNT_DELETE, code);
+        }
+
+        Long userId = user.getId();
+        String avatarPublicId = user.getAvatarPublicId();
+        String avatarUrl = user.getAvatarUrl();
+        userRepository.deleteAccountById(userId); // ลบใน transaction นี้ — พังตรงไหน rollback ทั้งหมด
+        AccountMailer.afterCommit(() -> profiles.deleteAvatarQuietly(userId, avatarPublicId, avatarUrl));
+        log.info("Account {} deleted by its owner", userId);
     }
 
     // ===================== ช่วย =====================
