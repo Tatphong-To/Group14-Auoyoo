@@ -2,16 +2,18 @@ import { AfterViewInit, Component, ElementRef, EventEmitter, Input, Output, View
 import { CommonModule } from '@angular/common';
 
 /**
- * กล่องยืนยันก่อนทำสิ่งที่ย้อนกลับไม่ได้ (ใช้ตอน "ลบประวัติทั้งหมด")
- * role="alertdialog" + focus เริ่มที่ปุ่มยกเลิก, Tab วนอยู่ในกล่อง, Esc/คลิกด้านนอก = ยกเลิก (ยกเว้นระหว่างทำงาน)
+ * กล่องยืนยันก่อนทำสิ่งที่ย้อนกลับไม่ได้ (ใช้ตอน "ลบประวัติทั้งหมด" และ "ออกจากระบบ" ผ่าน LogoutConfirmComponent)
+ * role="alertdialog" (เปลี่ยนได้ด้วย dialogRole) + focus เริ่มที่ปุ่มยกเลิก, Tab วนอยู่ในกล่อง,
+ * Esc/คลิกด้านนอก = ยกเลิก (ยกเว้นระหว่างทำงาน)
+ * variant="cream" = กรอบครีมตามธีม navbar (ปุ่มยืนยันแดง #e5343b เดียวกับเมนูออกจากระบบ)
  */
 @Component({
   selector: 'app-confirm-dialog',
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="overlay" (click)="!busy && cancelled.emit()">
-      <div class="box" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-desc"
+    <div class="overlay" [class.cream]="variant === 'cream'" (click)="!busy && cancelled.emit()">
+      <div class="box" [attr.role]="dialogRole" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-desc"
         (click)="$event.stopPropagation()" (keydown)="onKeydown($event)">
         <span class="material-symbols-outlined icon" aria-hidden="true">{{ icon }}</span>
         <h2 id="confirm-title">{{ title }}</h2>
@@ -47,6 +49,21 @@ import { CommonModule } from '@angular/common';
     .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff;
       animation: spin .7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
+    .cream { background: rgba(12, 30, 60, .45); }
+    .cream .box { width: min(380px, 100%); padding: 28px 24px 24px; border-radius: 20px; background: #FFFCF5;
+      box-shadow: 0 16px 40px rgba(12, 30, 60, .28); }
+    .cream .icon { font-size: 44px; color: #e5343b; }
+    .cream h2 { margin: 8px 0 6px; font-size: 20px; font-weight: 800; }
+    .cream p { font-size: 15px; color: #1c316f; }
+    .cream .error:empty { display: none; }
+    .cream .actions { gap: 12px; margin-top: 22px; }
+    .cream .btn { flex: 1; min-width: 0; height: 44px; border-radius: 12px; font-size: 15px; font-weight: 700; }
+    .cream .btn-ghost { border: 1px solid #cfc8b8; background: transparent; color: #4b5563; }
+    .cream .btn-danger { background: #e5343b; }
+    @media (hover: hover) {
+      .cream .btn-ghost:hover:not(:disabled) { background: #ece8dd; }
+      .cream .btn-danger:hover:not(:disabled) { background: #c92a31; }
+    }
   `]
 })
 export class ConfirmDialogComponent implements AfterViewInit {
@@ -59,6 +76,8 @@ export class ConfirmDialogComponent implements AfterViewInit {
   @Input() busyLabel = 'กำลังดำเนินการ...';
   @Input() busy = false;
   @Input() error = '';
+  @Input() dialogRole: 'alertdialog' | 'dialog' = 'alertdialog';
+  @Input() variant: 'default' | 'cream' = 'default';
   @Output() confirmed = new EventEmitter<void>(); // ไม่ใช้ชื่อ confirm/cancel: ชนกับชื่อ DOM event (cancel ของ <dialog>)
   @Output() cancelled = new EventEmitter<void>();
 

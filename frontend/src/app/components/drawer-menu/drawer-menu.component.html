@@ -33,3 +33,6 @@
     </ng-template>
   </div>
 </aside>
+
+<!-- อยู่นอก .drawer: แผงมี transform ซึ่งจะทำให้ position: fixed ของ popup อิงแผงแทนจอ -->
+<app-logout-confirm *ngIf="confirmingLogout" (closed)="onLogoutConfirmClosed()"></app-logout-confirm>

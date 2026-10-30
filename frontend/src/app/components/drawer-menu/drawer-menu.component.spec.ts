@@ -22,7 +22,7 @@ class HostComponent {
   open = false;
 }
 
-/** แผงเมนู ☰ (จอเล็กกว่า 1024px): เปิด/ปิดด้วย X, คลิกนอกแผง, Esc, ปิดเองเมื่อเลือกเมนู + เมนูบัญชี */
+/** แผงเมนู ☰ (จอเล็กกว่า 1024px): เปิด/ปิดด้วย X, คลิกนอกแผง, Esc, ปิดเองเมื่อเลือกเมนู + เมนูบัญชี + ยืนยันออกจากระบบ */
 describe('DrawerMenuComponent', () => {
   let fixture: ComponentFixture<HostComponent>;
   let el: HTMLElement;
@@ -156,15 +156,61 @@ describe('DrawerMenuComponent', () => {
       expect(router.url).toBe('/profile');
       expect(isOpen()).toBeFalse();
     });
+  });
 
-    it('กดออกจากระบบ -> เรียก AuthService.logout() ตัวเดิม และแผงปิด', () => {
-      setLoggedIn(true);
-      const logout = spyOn(auth, 'logout');
+  describe('ยืนยันก่อนออกจากระบบ', () => {
+    let logout: jasmine.Spy;
+    const dialog = () => el.querySelector('app-logout-confirm [aria-modal="true"]') as HTMLElement | null;
+    const button = (text: string) =>
+      Array.from(dialog()!.querySelectorAll('button')).find(b => b.textContent!.trim() === text) as HTMLButtonElement;
+
+    beforeEach(async () => {
+      spyOn(auth, 'isLoggedIn').and.returnValue(true);
+      logout = spyOn(auth, 'logout');
       open();
-      accountItems()[2].click();
+      (el.querySelector('.drawer-logout') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      await flush();
+    });
+
+    it('กดออกจากระบบ -> ปิดแผงก่อน แล้วแสดง popup ยืนยัน (ยังไม่ออก) โฟกัสปุ่มยกเลิก', () => {
+      expect(isOpen()).toBeFalse();
+      expect(dialog()).not.toBeNull();
+      expect(dialog()!.getAttribute('role')).toBe('dialog');
+      expect(dialog()!.querySelector('h2')!.textContent!.trim()).toBe('ออกจากระบบ?');
+      expect(dialog()!.textContent).toContain('คุณต้องการออกจากระบบใช่หรือไม่');
+      expect(document.activeElement).toBe(button('ยกเลิก'));
+      expect(logout).not.toHaveBeenCalled();
+    });
+
+    it('กดยกเลิก -> ปิด popup ไม่ออกจากระบบ โฟกัสกลับปุ่ม ☰', async () => {
+      button('ยกเลิก').click();
+      fixture.detectChanges();
+      await flush();
+      expect(dialog()).toBeNull();
+      expect(logout).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(trigger());
+    });
+
+    it('กดพื้นหลังมืด -> ปิด popup ไม่ออกจากระบบ', () => {
+      (el.querySelector('app-logout-confirm .overlay') as HTMLElement).click();
+      fixture.detectChanges();
+      expect(dialog()).toBeNull();
+      expect(logout).not.toHaveBeenCalled();
+    });
+
+    it('กด Esc -> ปิด popup ไม่ออกจากระบบ', () => {
+      dialog()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(dialog()).toBeNull();
+      expect(logout).not.toHaveBeenCalled();
+    });
+
+    it('กดยืนยัน -> เรียก AuthService.logout() ตัวเดิมครั้งเดียว แล้วปิด popup', () => {
+      button('ออกจากระบบ').click();
       fixture.detectChanges();
       expect(logout).toHaveBeenCalledTimes(1);
-      expect(isOpen()).toBeFalse();
+      expect(dialog()).toBeNull();
     });
   });
 });

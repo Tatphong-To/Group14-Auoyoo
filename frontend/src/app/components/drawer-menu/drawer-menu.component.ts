@@ -5,6 +5,7 @@ import { CommonModule, DOCUMENT } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../../services/authen/auth.service';
+import { LogoutConfirmComponent } from '../confirm-dialog/logout-confirm.component';
 
 /**
  * แผงเมนูด้านข้างจากปุ่ม ☰ (จอเล็กกว่า 1024px) — เมนูหลัก + เมนูบัญชี (โปรไฟล์/ประวัติ/ออกจากระบบ หรือเข้าสู่ระบบ)
@@ -14,7 +15,7 @@ import { AuthService } from '../../services/authen/auth.service';
 @Component({
   selector: 'app-drawer-menu',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterLink, RouterLinkActive, LogoutConfirmComponent],
   templateUrl: './drawer-menu.component.html',
   styleUrl: './drawer-menu.component.css'
 })
@@ -23,6 +24,9 @@ export class DrawerMenuComponent implements OnInit, OnChanges, OnDestroy {
   @Output() openChange = new EventEmitter<boolean>();
   /** ปุ่มที่เปิดแผง — ได้โฟกัสคืนตอนปิด */
   @Input() returnFocusTo?: HTMLElement;
+
+  /** popup ยืนยันออกจากระบบ (แสดงหลังปิดแผงแล้ว) */
+  confirmingLogout = false;
 
   @ViewChild('drawerClose') private drawerClose?: ElementRef<HTMLButtonElement>;
   private readonly auth = inject(AuthService);
@@ -58,10 +62,16 @@ export class DrawerMenuComponent implements OnInit, OnChanges, OnDestroy {
     if (restoreFocus) setTimeout(() => this.returnFocusTo?.focus());
   }
 
-  /** AuthService.logout() ตัวเดียวกับ dropdown ของ app-user-menu */
+  /** ปิดแผงก่อน แล้วค่อยถามยืนยัน (popup โฟกัสปุ่มยกเลิกเอง จึงไม่คืนโฟกัสให้ ☰ ตอนนี้) */
   logout(): void {
-    this.close();
-    this.auth.logout();
+    this.close(false);
+    this.confirmingLogout = true;
+  }
+
+  /** ยกเลิกหรือยืนยันแล้ว (LogoutConfirmComponent เรียก AuthService.logout() เอง) -> โฟกัสกลับปุ่ม ☰ */
+  onLogoutConfirmClosed(): void {
+    this.confirmingLogout = false;
+    setTimeout(() => this.returnFocusTo?.focus());
   }
 
   @HostListener('document:keydown.escape')

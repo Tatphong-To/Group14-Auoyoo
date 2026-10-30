@@ -5,6 +5,7 @@ import { Subscription } from 'rxjs';
 import { AuthService } from '../../services/authen/auth.service';
 import { AuthModalService } from '../../services/auth-modal/auth-modal.service';
 import { CurrentUser, UserProfileService } from '../../services/user-profile/user-profile.service';
+import { LogoutConfirmComponent } from '../confirm-dialog/logout-confirm.component';
 
 export const DEFAULT_AVATAR = '/images/default-avatar.svg';
 
@@ -15,7 +16,7 @@ export const DEFAULT_AVATAR = '/images/default-avatar.svg';
  *    ลูกศรขึ้น/ลง/Home/End เลื่อน, Enter เลือก, Esc/Tab/คลิกข้างนอก ปิด)
  */
 @Component({
-  selector: 'app-user-menu', standalone: true, imports: [CommonModule],
+  selector: 'app-user-menu', standalone: true, imports: [CommonModule, LogoutConfirmComponent],
   templateUrl: './user-menu.component.html', styleUrl: './user-menu.component.css'
 })
 export class UserMenuComponent implements OnInit, OnDestroy {
@@ -23,6 +24,8 @@ export class UserMenuComponent implements OnInit, OnDestroy {
   @ViewChildren('menuItem') menuItems?: QueryList<ElementRef<HTMLButtonElement>>;
   user: CurrentUser | null = null;
   open = false;
+  /** popup ยืนยันออกจากระบบ */
+  confirmingLogout = false;
   avatarFailed = false;
   private sub = new Subscription();
 
@@ -78,9 +81,15 @@ export class UserMenuComponent implements OnInit, OnDestroy {
 
   navigate(path: '/profile' | '/history'): void { this.close(); void this.router.navigate([path]); }
 
-  // AuthService.logout(): เรียก API logout + ล้างสถานะ + ถ้าอยู่หน้าที่ต้อง login ก็พากลับหน้าหลัก
+  // ถามยืนยันก่อน — LogoutConfirmComponent เรียก AuthService.logout() (API logout + ล้างสถานะ + ออกจากหน้าที่ต้อง login)
   // (รายการโปรด/โปรไฟล์ถูกล้างให้เองเมื่อ loggedIn$ เปลี่ยน ดู AppComponent)
-  logout(): void { this.close(); this.auth.logout(); }
+  logout(): void { this.close(); this.confirmingLogout = true; }
+
+  /** ยกเลิกหรือยืนยันแล้ว -> โฟกัสกลับปุ่มผู้ใช้ (หลังออกจากระบบคือปุ่ม "เข้าสู่ระบบ" ตัวเดียวกัน) */
+  onLogoutConfirmClosed(): void {
+    this.confirmingLogout = false;
+    setTimeout(() => this.trigger?.nativeElement.focus());
+  }
 
   @HostListener('document:keydown.escape') onEscape(): void { if (this.open) this.close(true); }
   @HostListener('document:click', ['$event']) onDocumentClick(event: MouseEvent): void {

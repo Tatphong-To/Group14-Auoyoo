@@ -28,3 +28,6 @@
     </button>
   </div>
 </div>
+
+<!-- ยืนยันก่อนออกจากระบบ (ตัวเดียวกับในแผงเมนู ☰) -->
+<app-logout-confirm *ngIf="confirmingLogout" (closed)="onLogoutConfirmClosed()"></app-logout-confirm>
