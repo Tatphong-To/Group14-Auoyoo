@@ -1,6 +1,7 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { SiteConfigService } from '../../services/site-config/site-config.service';
 
 /** วันที่ปรับปรุงนโยบายล่าสุด — แก้ทุกครั้งที่แก้เนื้อหา */
 export const PRIVACY_LAST_UPDATED = '31 ตุลาคม 2569';
@@ -18,7 +19,10 @@ export const PRIVACY_LAST_UPDATED = '31 ตุลาคม 2569';
 })
 export class PrivacyPolicyComponent implements OnInit {
   private readonly document = inject(DOCUMENT);
+  private readonly site = inject(SiteConfigService);
   readonly lastUpdated = PRIVACY_LAST_UPDATED;
+  /** อีเมลติดต่อจาก CONTACT_EMAIL ของ backend (ที่เดียวกับ footer) — ว่าง = ยังไม่ได้ตั้ง */
+  readonly contactEmail = computed(() => this.site.config().contactEmail);
 
   /** มาจากลิงก์ท้ายหน้า (footer) -> router ไม่เลื่อนให้เอง: เริ่มอ่านจากบนสุด */
   ngOnInit(): void {

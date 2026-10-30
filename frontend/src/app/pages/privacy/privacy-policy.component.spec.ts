@@ -1,8 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { PRIVACY_LAST_UPDATED, PrivacyPolicyComponent } from './privacy-policy.component';
 import { routes } from '../../app.routes';
+import { SiteConfigService } from '../../services/site-config/site-config.service';
 
 describe('PrivacyPolicyComponent', () => {
   let fixture: ComponentFixture<PrivacyPolicyComponent>;
@@ -13,7 +16,7 @@ describe('PrivacyPolicyComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [PrivacyPolicyComponent],
-      providers: [provideRouter([])]
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
     }).compileComponents();
     fixture = TestBed.createComponent(PrivacyPolicyComponent);
     el = fixture.nativeElement;
@@ -43,11 +46,29 @@ describe('PrivacyPolicyComponent', () => {
     expect(text()).toContain(`ปรับปรุงล่าสุด: ${PRIVACY_LAST_UPDATED}`);
   });
 
-  it('จุดที่ผู้ดูแลต้องกรอกเองเป็น [ช่องว่าง] ที่เห็นชัด', () => {
-    const todos = Array.from(el.querySelectorAll('.todo')).map(t => t.textContent!.trim());
-    expect(todos).toContain('[อีเมลติดต่อ]');
-    expect(todos).toContain('[ชื่อผู้ดูแล / ทีมผู้พัฒนา]');
-    expect(todos.every(t => t.startsWith('[') && t.endsWith(']'))).toBeTrue();
+  it('กรอกรายละเอียดครบแล้ว — ไม่มี [ช่องว่าง] เหลือ', () => {
+    expect(el.querySelector('.todo')).toBeNull();
+    expect(text()).not.toMatch(/\[[^\]]+\]/);
+    expect(text()).toContain('ทีมพัฒนา Auoyoo');
+    expect(text()).toContain('มหาวิทยาลัยเกษตรศาสตร์ วิทยาเขตกำแพงแสน');
+    expect(text()).toContain('Hostinger (VPS) ศูนย์ข้อมูลที่กัวลาลัมเปอร์ ประเทศมาเลเซีย');
+    expect(text()).toContain('เราจะตอบกลับภายใน 30 วัน');
+  });
+
+  it('ระยะเก็บ log ตรงกับ logging ใน docker-compose.yml (10 MB x 10 ไฟล์ ≈ 100 MB ต่อส่วน)', () => {
+    expect(text()).toContain('เก็บไม่เกินประมาณ 100 MB ต่อส่วน (ไฟล์ละ 10 MB สูงสุด 10 ไฟล์)');
+  });
+
+  it('อีเมลติดต่อมาจาก CONTACT_EMAIL ของ backend (ที่เดียวกับ footer); ยังไม่ตั้ง -> บอกว่ายังไม่ได้ระบุ', () => {
+    const contact = () => el.querySelector('.pp-contact')!.textContent!.replace(/\s+/g, ' ');
+    expect(contact()).toContain('ยังไม่ได้ระบุอีเมลติดต่อ');
+    expect(el.querySelector('.pp-email')).toBeNull();
+
+    TestBed.inject(SiteConfigService).config.set({ siteUrl: 'https://x', contactEmail: 'team@example.ac.th', googleClientId: '' });
+    fixture.detectChanges();
+    const link = el.querySelector('.pp-email') as HTMLAnchorElement;
+    expect(link.textContent?.trim()).toBe('team@example.ac.th');
+    expect(link.getAttribute('href')).toBe('mailto:team@example.ac.th');
   });
 
   it('ตรงกับที่ระบบทำจริง: ชื่อ cookie/localStorage, ไม่เก็บรูปจาก Google, AI รันเอง', () => {

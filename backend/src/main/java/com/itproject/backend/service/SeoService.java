@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * robots.txt + sitemap.xml ของเว็บ (URL ทั้งหมดขึ้นต้นด้วย FRONTEND_URL จาก SiteSettings)
- * sitemap สร้างจาก DB: หน้าหลัก, หน้ารวมหมวด, หน้าหมวดทุกหมวด (/category/{slug}), AI แนะนำ, และหน้าสินค้าทุกชิ้น
+ * sitemap สร้างจาก DB: หน้าหลัก, หน้ารวมหมวด, หน้าหมวดทุกหมวด (/category/{slug}), AI แนะนำ, นโยบายความเป็นส่วนตัว และหน้าสินค้าทุกชิ้น
  * cache ไว้ใน memory 10 นาที (สินค้า ~8,400 ชิ้น สร้างใหม่ทุกครั้งที่บอทเรียกก็ไม่คุ้ม)
  */
 @Service
@@ -88,6 +88,7 @@ public class SeoService {
             appendUrl(xml, base + "/category/" + slug, null);
         }
         appendUrl(xml, base + "/recommendations", null);
+        appendUrl(xml, base + "/privacy", null);
         for (ProductRepository.SitemapEntry entry : productRepository.findSitemapEntries()) {
             String lastmod = entry.getScrapedAt() == null ? null : entry.getScrapedAt().toLocalDate().toString();
             appendUrl(xml, base + "/products/" + entry.getId(), lastmod);

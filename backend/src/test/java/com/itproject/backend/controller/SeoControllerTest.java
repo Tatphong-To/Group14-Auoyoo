@@ -51,6 +51,18 @@ class SeoControllerTest {
     }
 
     @Test
+    void sitemapXml_listsStaticPagesIncludingPrivacyPolicy() throws Exception {
+        String xml = mvc.perform(get("/sitemap.xml"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(xml).contains("<loc>" + SITE + "/</loc>",
+                "<loc>" + SITE + "/category</loc>",
+                "<loc>" + SITE + "/recommendations</loc>",
+                "<loc>" + SITE + "/privacy</loc>");
+    }
+
+    @Test
     void sitemapXml_listsHomeCategoriesAndEveryProduct_withLastmodFromScrapeDate() throws Exception {
         byte[] body = mvc.perform(get("/sitemap.xml"))
                 .andExpect(status().isOk())
@@ -69,7 +81,8 @@ class SeoControllerTest {
                 "<loc>" + SITE + "/category</loc>",
                 "<loc>" + SITE + "/category/notebook</loc>",
                 "<loc>" + SITE + "/category/computer-hardware</loc>",
-                "<loc>" + SITE + "/category/computer-set</loc>");
+                "<loc>" + SITE + "/category/computer-set</loc>",
+                "<loc>" + SITE + "/privacy</loc>");
 
         long products = productRepository.count();
         assertThat(xml.split("<loc>" + SITE + "/products/", -1).length - 1).isEqualTo(products);
