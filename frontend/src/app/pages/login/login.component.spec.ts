@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -229,6 +229,55 @@ describe('LoginComponent', () => {
       auth.loginWithGoogle.and.returnValue(throwError(() => new HttpErrorResponse({ status: 0 })));
       await clickGoogle();
       expect(el.querySelector('.google-error')?.textContent?.trim()).toBe(GOOGLE_MESSAGES.network);
+    });
+  });
+
+  describe('ผูก Google เข้าบัญชีเดิมครั้งแรก', () => {
+    beforeEach(() => {
+      googleEnabled = true;
+      fixture.detectChanges();
+      google.requestCode.and.resolveTo('auth-code');
+      auth.loginWithGoogle.and.returnValue(of({ token: 't', username: 'alice', fullName: null, googleLinked: true }));
+    });
+
+    async function linkWithGoogle(): Promise<boolean[]> {
+      const emitted: boolean[] = [];
+      component.loginSuccess.subscribe(() => emitted.push(true));
+      (el.querySelector('.google-btn') as HTMLButtonElement).click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return emitted;
+    }
+
+    it('แจ้งเป็นภาษาไทยว่าผูกแล้วและรหัสผ่านเดิมถูกยกเลิก — ยังไม่ปิด modal จนกด "ตกลง"', async () => {
+      const emitted = await linkWithGoogle();
+
+      expect(el.querySelector('form.login-form')).toBeNull();
+      const notice = el.querySelector('.linked-notice') as HTMLElement;
+      expect(notice.getAttribute('role')).toBe('status');
+      expect(notice.querySelector('#login-title')?.textContent?.trim()).toBe('ผูกบัญชีกับ Google แล้ว');
+      expect(notice.textContent).toContain('รหัสผ่านเดิมของบัญชีนี้ถูกยกเลิกแล้ว');
+      expect(notice.textContent).toContain('ตั้งรหัสผ่านใหม่ที่หน้าโปรไฟล์');
+      expect(emitted).toEqual([]);
+
+      (Array.from(notice.querySelectorAll('button')).find(b => b.textContent?.trim() === 'ตกลง') as HTMLButtonElement).click();
+      expect(emitted).toEqual([true]);
+    });
+
+    it('ปุ่ม "ไปตั้งรหัสผ่านที่หน้าโปรไฟล์" -> ปิด modal แล้วไปหน้าโปรไฟล์', async () => {
+      const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      const emitted = await linkWithGoogle();
+
+      (el.querySelector('.linked-notice .signup-link') as HTMLButtonElement).click();
+      expect(emitted).toEqual([true]);
+      expect(navigate).toHaveBeenCalledWith(['/profile']);
+    });
+
+    it('ล็อกอินด้วย Google ครั้งต่อไป (ไม่มี googleLinked) -> ปิด modal ทันทีเหมือนเดิม', async () => {
+      auth.loginWithGoogle.and.returnValue(of({ token: 't', username: 'alice', fullName: null }));
+      const emitted = await linkWithGoogle();
+      expect(emitted).toEqual([true]);
+      expect(el.querySelector('.linked-notice')).toBeNull();
     });
   });
 });

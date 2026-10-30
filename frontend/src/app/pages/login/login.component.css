@@ -222,6 +222,15 @@
   text-decoration: underline;
 }
 
+/* แจ้งหลังผูก Google เข้าบัญชีเดิม */
+.linked-text {
+  margin: 0 0 24px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #1c1c1c;
+  text-align: center;
+}
+
 /* ===== เข้าสู่ระบบด้วย Google — ตามแนวทางแบรนด์ Google (light: พื้นขาว ขอบ #747775 ตัวอักษร #1F1F1F โลโก้ G สี่สี) ===== */
 .or-divider {
   display: flex;

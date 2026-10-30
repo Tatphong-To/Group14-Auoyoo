@@ -111,18 +111,25 @@ public class AuthService {
     /**
      * identity มาจาก GoogleSignInVerifier (ตรวจลายเซ็น/aud/iss/exp กับ Google แล้ว) — ออก session แบบเดียวกับ login ปกติ
      *  1) เคยผูก Google บัญชีนี้แล้ว (google_sub ตรง) -> เข้าบัญชีนั้น
-     *  2) อีเมลตรงกับบัญชีเดิม + Google ยืนยันอีเมลแล้ว -> ผูกเข้าบัญชีเดิม (รหัสผ่านเดิมยังใช้ได้)
+     *  2) อีเมลตรงกับบัญชีเดิม + Google ยืนยันอีเมลแล้ว -> ผูกเข้าบัญชีเดิม และล้างรหัสผ่านเดิม (response มี googleLinked)
      *  3) ไม่มีบัญชี -> สร้างใหม่ ไม่มีรหัสผ่าน (ตั้งรหัสผ่านทีหลังได้จากหน้าโปรไฟล์ / ลืมรหัสผ่าน)
      * อีเมลที่ Google ยังไม่ยืนยัน -> 403 ทั้งการผูกและการสร้างใหม่ (ไม่ให้ใครอ้างอีเมลที่ไม่ได้เป็นเจ้าของ)
      */
     @Transactional
     public AuthSession loginWithGoogle(GoogleIdentity google, boolean rememberMe) {
-        User user = userRepository.findByGoogleSub(google.subject())
-                .orElseGet(() -> linkOrCreateGoogleUser(google));
-        return startSession(user, rememberMe);
+        User known = userRepository.findByGoogleSub(google.subject()).orElse(null);
+        if (known != null) {
+            return startSession(known, rememberMe);
+        }
+        GoogleAccount account = linkOrCreateGoogleUser(google);
+        String refreshToken = refreshTokenService.issue(account.user(), rememberMe);
+        return new AuthSession(toResponse(account.user(), account.linkedExisting()), refreshToken, rememberMe);
     }
 
-    private User linkOrCreateGoogleUser(GoogleIdentity google) {
+    /** linkedExisting = เพิ่งผูกเข้าบัญชีเดิม (ไม่ใช่บัญชีใหม่) */
+    private record GoogleAccount(User user, boolean linkedExisting) {}
+
+    private GoogleAccount linkOrCreateGoogleUser(GoogleIdentity google) {
         String email = google.email() == null ? "" : google.email().trim();
         if (!google.emailVerified() || email.isEmpty()) {
             throw new AccountException(HttpStatus.FORBIDDEN, "GOOGLE_EMAIL_NOT_VERIFIED", GOOGLE_EMAIL_NOT_VERIFIED);
@@ -138,11 +145,13 @@ public class AuthService {
                 throw new AccountException(HttpStatus.CONFLICT, "GOOGLE_ACCOUNT_CONFLICT", GOOGLE_EMAIL_CONFLICT);
             }
             existing.setGoogleSub(google.subject());
-            // ผูกครั้งแรก = เจ้าของอีเมลตัวจริงยืนยันกับ Google แล้ว -> ให้ทุกเครื่องที่ล็อกอินบัญชีนี้อยู่หลุด
-            // (กันกรณีมีคนสมัครด้วยอีเมลนี้ไว้ก่อน แล้วค้าง session อยู่) — เครื่องนี้ได้ session ใหม่ใน startSession
+            // ผูกครั้งแรก = เจ้าของอีเมลตัวจริงยืนยันกับ Google แล้ว แต่ตอนสมัครปกติระบบไม่ได้ยืนยันอีเมล
+            // -> อาจมีคนอื่นสมัครด้วยอีเมลนี้ไว้ก่อนและรู้รหัสผ่านอยู่: ล้างรหัสผ่านเดิม + ให้ทุกเครื่องที่ล็อกอินอยู่หลุด
+            // เจ้าของตั้งรหัสผ่านใหม่ได้ผ่านขั้นตอนเปลี่ยนรหัสผ่าน (รหัสยืนยันส่งไปที่อีเมลนี้) — เครื่องนี้ได้ session ใหม่
+            existing.setPassword(null);
             existing.setCredentialsChangedAt(LocalDateTime.now());
             refreshTokenService.revokeAllForUser(existing.getId());
-            return userRepository.saveAndFlush(existing);
+            return new GoogleAccount(userRepository.saveAndFlush(existing), true);
         }
 
         if (email.length() > 100) { // users.email VARCHAR(100)
@@ -155,7 +164,7 @@ public class AuthService {
         user.setGoogleSub(google.subject());
         String name = google.name() == null ? "" : google.name().trim();
         user.setFullName(name.isEmpty() ? null : name.substring(0, Math.min(name.length(), 100)));
-        return userRepository.saveAndFlush(user);
+        return new GoogleAccount(userRepository.saveAndFlush(user), false);
     }
 
     /** username จากส่วนหน้า @ ของอีเมล (a-z, A-Z, 0-9 ตามกฎตอนสมัคร) ซ้ำ -> ต่อท้ายตัวเลขสุ่ม — ผู้ใช้เปลี่ยนเองได้ที่หน้าโปรไฟล์ */
@@ -193,6 +202,11 @@ public class AuthService {
 
     /** access token ใหม่ของ user (ใช้หลังเปลี่ยนรหัสผ่านจากหน้าโปรไฟล์ — token เดิมใช้ไม่ได้แล้ว) */
     public AuthResponse toResponse(User user) {
-        return new AuthResponse(jwtUtil.generateToken(user.getId(), user.getUsername()), user.getUsername(), user.getFullName());
+        return toResponse(user, false);
+    }
+
+    private AuthResponse toResponse(User user, boolean googleLinked) {
+        return new AuthResponse(jwtUtil.generateToken(user.getId(), user.getUsername()), user.getUsername(), user.getFullName(),
+                googleLinked);
     }
 }

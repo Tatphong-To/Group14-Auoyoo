@@ -86,6 +86,7 @@ class GoogleSignInControllerTest {
                 .andExpect(jsonPath("$.token").isNotEmpty())
                 .andExpect(jsonPath("$.username").value("gnew" + suffix))
                 .andExpect(jsonPath("$.fullName").value("Ploy Test"))
+                .andExpect(jsonPath("$.googleLinked").doesNotExist()) // บัญชีใหม่ ไม่ใช่การผูกบัญชีเดิม
                 .andReturn();
         // cookie แบบเดียวกับ /login (Remember me = 30 วัน)
         assertThat(result.getResponse().getHeader(HttpHeaders.SET_COOKIE))
@@ -135,21 +136,53 @@ class GoogleSignInControllerTest {
     }
 
     @Test
-    void existingAccountWithSameVerifiedEmail_isLinked_keepsItsPassword_andOldSessionsAreLoggedOut() throws Exception {
+    void existingAccountWithSameVerifiedEmail_isLinked_oldPasswordIsCleared_oldSessionsLoggedOut_andResponseSaysLinked() throws Exception {
         User existing = passwordUser("Linked." + suffix + "@Example.com");
         Cookie oldSession = refreshCookie(login(existing.getUsername(), PASSWORD).andExpect(status().isOk()).andReturn());
         googleSays("sub-link-" + suffix, "linked." + suffix + "@example.com", true, "Someone Else");
 
-        google(false)
+        MvcResult result = google(false)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.username").value(existing.getUsername()));
+                .andExpect(jsonPath("$.username").value(existing.getUsername()))
+                .andExpect(jsonPath("$.googleLinked").value(true))
+                .andReturn();
 
         User linked = userRepository.findById(existing.getId()).orElseThrow();
         assertThat(linked.getGoogleSub()).isEqualTo("sub-link-" + suffix);
+        assertThat(linked.getPassword()).isNull(); // คนที่สมัครด้วยอีเมลนี้ไว้ก่อน (ถ้ามี) ใช้รหัสเดิมไม่ได้อีก
         assertThat(linked.getFullName()).isEqualTo("Existing User"); // ไม่เขียนทับข้อมูลเดิม
         assertThat(userRepository.findByEmailIgnoreCase(linked.getEmail())).hasSize(1); // ไม่สร้างบัญชีซ้ำ
         mvc.perform(post("/api/auth/refresh").cookie(oldSession)).andExpect(status().isUnauthorized());
-        login(existing.getUsername(), PASSWORD).andExpect(status().isOk()); // รหัสผ่านเดิมยังใช้ได้
+        login(existing.getUsername(), PASSWORD).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token(result)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasPassword").value(false));
+
+        // ครั้งต่อไปเจอจาก google_sub -> ไม่ล้างอะไรอีก และไม่แจ้งว่าเพิ่งผูก
+        google(false).andExpect(status().isOk()).andExpect(jsonPath("$.googleLinked").doesNotExist());
+    }
+
+    @Test
+    void linkedAccount_canSetANewPasswordThroughTheEmailVerifiedFlow_andThenLoginWithIt() throws Exception {
+        User existing = passwordUser("relink." + suffix + "@example.com");
+        googleSays("sub-relink-" + suffix, existing.getEmail(), true, null);
+        MvcResult result = google(false).andExpect(status().isOk()).andReturn();
+        String access = token(result);
+
+        mvc.perform(post("/api/users/me/password/code").header(HttpHeaders.AUTHORIZATION, "Bearer " + access))
+                .andExpect(status().isOk());
+        String code = capturedCode(existing.getEmail());
+        String resetToken = JsonPath.read(mvc.perform(post("/api/users/me/password/verify")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + access).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"" + code + "\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.token");
+        mvc.perform(post("/api/users/me/password").header(HttpHeaders.AUTHORIZATION, "Bearer " + access)
+                        .cookie(refreshCookie(result)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"resetToken\":\"" + resetToken + "\",\"newPassword\":\"NewPassw0rd!x\"}"))
+                .andExpect(status().isOk());
+
+        login(existing.getUsername(), "NewPassw0rd!x").andExpect(status().isOk());
+        login(existing.getUsername(), PASSWORD).andExpect(status().isUnauthorized());
     }
 
     @Test

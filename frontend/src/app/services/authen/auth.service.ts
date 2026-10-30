@@ -10,6 +10,8 @@ export interface AuthResponse {
   token: string;
   username: string;
   fullName: string | null;
+  /** เข้าสู่ระบบด้วย Google แล้วเพิ่งผูกเข้าบัญชีเดิม (backend ล้างรหัสผ่านเดิมแล้ว) — มีเฉพาะครั้งนั้น */
+  googleLinked?: boolean;
 }
 
 export interface AuthUser {

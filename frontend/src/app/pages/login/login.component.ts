@@ -1,5 +1,6 @@
-import { Component, ElementRef, EventEmitter, OnInit, Output, ViewChild, inject } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Injector, OnInit, Output, ViewChild, afterNextRender, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { finalize, from, switchMap } from 'rxjs';
@@ -55,6 +56,8 @@ export class LoginComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly authModal = inject(AuthModalService);
   private readonly googleSignIn = inject(GoogleSignInService);
+  private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
 
   // หมายเหตุจงใจ: ช่อง Login ตรวจแค่ "ห้ามว่าง" เท่านั้น ไม่บังคับ pattern/ความยาวรหัสผ่านแบบ Register
   // เพราะ user เดิมที่สมัครไว้ก่อนมีกฎรหัสผ่านใหม่ต้องยังล็อกอินได้ (Register ค่อยบังคับกฎเต็มตอนสร้างรหัสใหม่)
@@ -75,11 +78,14 @@ export class LoginComponent implements OnInit {
   /** เข้าสู่ระบบด้วย Google: กำลังรอ popup/backend และข้อความเมื่อไม่สำเร็จ */
   googleLoading = false;
   googleError = '';
+  /** เพิ่งผูก Google เข้าบัญชีเดิม (รหัสผ่านเดิมถูกล้าง) -> แสดงข้อความแจ้งแทนฟอร์ม แล้วค่อยปิด modal */
+  googleLinkedNotice = false;
 
   @Output() loginSuccess = new EventEmitter<void>();
 
   @ViewChild('usernameInput') private usernameInput?: ElementRef<HTMLInputElement>;
   @ViewChild('passwordInput') private passwordInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('linkedOk') private linkedOk?: ElementRef<HTMLButtonElement>;
 
   ngOnInit(): void {
     // มาจาก "Back to Login" ของฟอร์มสมัคร หรือหลังตั้งรหัสผ่านใหม่สำเร็จ -> เติม username และข้อความแจ้งให้
@@ -115,9 +121,27 @@ export class LoginComponent implements OnInit {
         finalize(() => (this.googleLoading = false))
       )
       .subscribe({
-        next: () => this.loginSuccess.emit(),
+        next: res => {
+          if (res.googleLinked) {
+            this.googleLinkedNotice = true;
+            // ฟอร์ม (และปุ่มที่เพิ่งกด) ถูกถอดออก -> ย้ายโฟกัสไปปุ่ม "ตกลง" หลังข้อความแจ้ง render แล้ว
+            afterNextRender(() => this.linkedOk?.nativeElement.focus(), { injector: this.injector });
+          } else {
+            this.loginSuccess.emit();
+          }
+        },
         error: (err: unknown) => (this.googleError = googleErrorMessage(err))
       });
+  }
+
+  closeLinkedNotice(): void {
+    this.loginSuccess.emit();
+  }
+
+  /** ไปตั้งรหัสผ่านใหม่ที่หน้าโปรไฟล์ (ขั้นตอนเปลี่ยนรหัสผ่านเดิม ยืนยันทางอีเมล) */
+  goSetPassword(): void {
+    this.loginSuccess.emit();
+    void this.router.navigate(['/profile']);
   }
 
   // error ขึ้นหลังกด Login เท่านั้น (เปิด popup/คลิก/Tab ผ่านช่องไม่แดง) — หลังจากนั้นแก้ช่องไหนถูกแล้ว error ช่องนั้นหายทันที
