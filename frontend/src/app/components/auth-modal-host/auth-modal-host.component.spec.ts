@@ -96,4 +96,17 @@ describe('AuthModalHostComponent (popup หน้าโปรไฟล์)', () 
     expect(authModal.currentView).toBeNull();
     expect(el.querySelector('.auth-modal-box')).toBeNull();
   }));
+
+  it('view login: aria-labelledby ชี้ทั้งหัวข้อฟอร์มและหัวข้อหน้าแจ้งผูก Google — ในหน้ามีอยู่ทีละอัน ชื่อ dialog จึงถูกเสมอ', fakeAsync(() => {
+    authModal.open('login');
+    render();
+    const box = el.querySelector('.auth-modal-box')!;
+    const ids = box.getAttribute('aria-labelledby')!.split(' ');
+    expect(ids).toEqual(['login-title', 'login-linked-title']);
+    const present = ids.map(id => el.querySelector('#' + id)).filter(Boolean);
+    expect(present.length).toBe(1);
+    expect(present[0]!.textContent).toContain('Welcome to');
+    authModal.close();
+    tick(200);
+  }));
 });

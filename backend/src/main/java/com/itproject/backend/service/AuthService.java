@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
+import java.security.SecureRandom;
 
 @Service
 public class AuthService {
@@ -107,6 +107,7 @@ public class AuthService {
     static final String GOOGLE_EMAIL_CONFLICT = "อีเมลนี้ผูกกับบัญชี Google อื่นอยู่แล้ว กรุณาเข้าสู่ระบบด้วยชื่อผู้ใช้และรหัสผ่าน";
     /** users.username VARCHAR(50): ฐาน 40 ตัว + ตัวเลขสุ่มกันซ้ำ */
     private static final int GOOGLE_USERNAME_BASE_MAX = 40;
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     /**
      * identity มาจาก GoogleSignInVerifier (ตรวจลายเซ็น/aud/iss/exp กับ Google แล้ว) — ออก session แบบเดียวกับ login ปกติ
@@ -174,7 +175,7 @@ public class AuthService {
             return base;
         }
         for (int i = 0; i < 20; i++) {
-            String candidate = base + ThreadLocalRandom.current().nextInt(1000, 1_000_000);
+            String candidate = base + RANDOM.nextInt(1000, 1_000_000);
             if (!userRepository.existsByUsername(candidate)) {
                 return candidate;
             }

@@ -101,7 +101,8 @@ export class AuthModalHostComponent implements OnInit, OnDestroy {
 
   /** id ของหัวข้อใน view ปัจจุบัน ให้ role="dialog" มีชื่อที่ screen reader อ่านได้ */
   get labelledBy(): string | null {
-    return this.view === 'login' ? 'login-title'
+    // login: ฟอร์ม (login-title) หรือข้อความแจ้งหลังผูก Google (login-linked-title) แสดงทีละอัน — id ที่ไม่มีในหน้าถูกข้าม
+    return this.view === 'login' ? 'login-title login-linked-title'
       : this.view === 'register' ? 'register-title'
       : this.view === 'forgot' ? 'forgot-title'
       : this.view === 'email-change' ? 'email-change-title'

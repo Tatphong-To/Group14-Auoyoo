@@ -4,10 +4,14 @@ import com.itproject.backend.llm.SpecQuery.Constraint;
 import com.itproject.backend.llm.SpecQuery.Op;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
+import java.util.Random;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 /** อ่านเงื่อนไขสเปคจากข้อความ (ไม่มี DB/Spring) */
 class SpecQueryTest {
@@ -164,5 +168,117 @@ class SpecQueryTest {
         SpecQuery.Extracted e = SpecQuery.extract("หูฟัง งบ 2000", "Headphone");
         assertThat(e.constraints()).isEmpty();
         assertThat(e.remainingText()).isEqualTo("หูฟัง งบ 2000");
+    }
+
+    // ===== regex ที่แก้ตาม SonarQube: ผลต้องเหมือนเดิมทุกกรณี และข้อความยาวผิดปกติต้องจบเร็ว =====
+
+    /**
+     * ความหมายของ regex เดิมก่อนแก้ — "(?s).*(rtx|gtx|\brx\b|\barc\b|การ์ดจอ|gpu|vram|\d{4}\s*(ti|super|xt)?)\s*$" (matches)
+     * เขียนเป็นโค้ดธรรมดาไว้เทียบผล: ตัด whitespace ท้าย แล้วดูว่าลงท้ายด้วยอะไร
+     * (\s = space/tab/ขึ้นบรรทัด/\x0B/\f/\r, \d = 0-9, \b ของ Java 21 = ขอบระหว่าง [A-Za-z0-9_] กับอย่างอื่น)
+     */
+    private static boolean oldGpuContext(String text) {
+        String t = stripRegexWhitespace(text);
+        for (String word : List.of("rtx", "gtx", "การ์ดจอ", "gpu", "vram")) {
+            if (t.endsWith(word)) return true;
+        }
+        for (String word : List.of("rx", "arc")) {
+            int start = t.length() - word.length();
+            if (t.endsWith(word) && (start == 0 || !isRegexWordChar(t.charAt(start - 1)))) return true;
+        }
+        for (String suffix : List.of("ti", "super", "xt")) {
+            if (t.endsWith(suffix) && endsWithFourDigits(stripRegexWhitespace(t.substring(0, t.length() - suffix.length())))) {
+                return true;
+            }
+        }
+        return endsWithFourDigits(t);
+    }
+
+    private static String stripRegexWhitespace(String s) {
+        int end = s.length();
+        while (end > 0 && " \t\n\u000B\f\r".indexOf(s.charAt(end - 1)) >= 0) end--;
+        return s.substring(0, end);
+    }
+
+    private static boolean endsWithFourDigits(String s) {
+        if (s.length() < 4) return false;
+        for (int i = s.length() - 4; i < s.length(); i++) {
+            if (s.charAt(i) < '0' || s.charAt(i) > '9') return false;
+        }
+        return true;
+    }
+
+    private static boolean isRegexWordChar(char c) {
+        return c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+    }
+
+    private static final Pattern OLD_IPX = Pattern.compile("\\bip(?:x|[0-6x])?\\s?([4-8])(?!\\d)\\s*(?:ขึ้นไป)?", Pattern.CASE_INSENSITIVE);
+    private static final Pattern NEW_IPX = Pattern.compile("\\bip[0-6x]?\\s?([4-8])(?!\\d)\\s*(?:ขึ้นไป)?", Pattern.CASE_INSENSITIVE);
+
+    @Test
+    void gpuContextPattern_givesTheSameAnswerAsTheOldRegexMeaning_onThousandsOfGeneratedTexts() {
+        String[] tokens = {"rtx", "gtx", "rx", "arc", "การ์ดจอ", "gpu", "vram", "4060", "406", "40601", "ti", "super", "xt",
+                "xtx", "brx", "arcade", " ", "  ", "\t", "\n", "x", "9", "-", "โน้ตบุ๊ค", "ram"};
+        Random random = new Random(42);
+        for (int n = 0; n < 20_000; n++) {
+            StringBuilder s = new StringBuilder();
+            for (int k = random.nextInt(7); k >= 0; k--) {
+                s.append(tokens[random.nextInt(tokens.length)]);
+            }
+            String text = s.toString();
+            assertThat(SpecQuery.GPU_CONTEXT_BEFORE.matcher(text).find())
+                    .as("ข้อความ [%s]", text)
+                    .isEqualTo(oldGpuContext(text));
+        }
+    }
+
+    @Test
+    void ipxPattern_findsTheSameMatchesAsTheOldRegex() {
+        String[] samples = {"ipx7", "ipx 7", "ip67", "ip68 ขึ้นไป", "ip x4", "ipxx5", "ipx9", "ip7", "หูฟัง ipx4 กันน้ำ", "ip 6", "ipx70",
+                "zip67", "IPX5", "ip54 ip67", "ipx", "ip55ขึ้นไป"};
+        for (String s : samples) {
+            var oldM = OLD_IPX.matcher(s);
+            var newM = NEW_IPX.matcher(s);
+            boolean oldFound;
+            do {
+                oldFound = oldM.find();
+                assertThat(newM.find()).as(s).isEqualTo(oldFound);
+                if (oldFound) {
+                    assertThat(newM.group()).as(s).isEqualTo(oldM.group());
+                    assertThat(newM.group(1)).as(s).isEqualTo(oldM.group(1));
+                }
+            } while (oldFound);
+        }
+        assertThat(specs("หูฟัง ipx7", "Headphone")).extracting(Constraint::key).contains("ipx");
+    }
+
+    @Test
+    void gpuContextPattern_staysLinearOnAbnormallyLongText() {
+        String spaces = " ".repeat(100_000);
+        String digits = "1234 ".repeat(20_000);
+        assertTimeoutPreemptively(Duration.ofSeconds(1), () -> {
+            assertThat(SpecQuery.GPU_CONTEXT_BEFORE.matcher("4060" + spaces).find()).isTrue();
+            assertThat(SpecQuery.GPU_CONTEXT_BEFORE.matcher("4060" + spaces + "ti" + spaces).find()).isTrue();
+            assertThat(SpecQuery.GPU_CONTEXT_BEFORE.matcher(digits + "x").find()).isFalse();
+            assertThat(SpecQuery.GPU_CONTEXT_BEFORE.matcher(spaces + "x").find()).isFalse();
+        });
+    }
+
+    /**
+     * ข้อความจากผู้ใช้ถูกจำกัดที่ 300 ตัวอักษรก่อนถึง parser (RecommendationController / app.recommend.max-message-length)
+     * — ข้อความประสงค์ร้ายยาวเท่าเพดานต้องเสร็จเร็วมาก และยาว 10 เท่าของเพดานก็ยังต้องเสร็จในเวลาที่รับได้
+     * (regex อื่นใน SpecQuery ยังโตแบบกำลังสองกับข้อความยาวมาก ๆ — มีเพดานความยาวกันไว้)
+     */
+    @Test
+    void adversarialMessages_atAndBeyondTheLengthLimit_finishQuickly() {
+        for (int[] limit : new int[][]{{300, 1}, {3_000, 3}}) {
+            int length = limit[0];
+            assertTimeoutPreemptively(Duration.ofSeconds(limit[1]), () -> {
+                SpecQuery.extract("โน้ตบุ๊ค rtx 4060" + " ".repeat(length) + "8gb", "Notebook");
+                SpecQuery.extract("โน้ตบุ๊ค " + "1234 ".repeat(length / 5) + "16gb", "Notebook");
+                SpecQuery.extract("ram 16gb ".repeat(length / 9), "Notebook");
+                SpecQuery.extract("ipx" + " ".repeat(length) + "7", "Headphone");
+            }, "ข้อความยาว " + length + " ตัวอักษร");
+        }
     }
 }

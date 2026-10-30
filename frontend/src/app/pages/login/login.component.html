@@ -70,9 +70,9 @@
 </form>
 
 <!-- เข้าสู่ระบบด้วย Google แล้วเพิ่งผูกเข้าบัญชีเดิม: ล็อกอินแล้ว แต่รหัสผ่านเดิมถูกล้าง -> แจ้งก่อนปิด modal
-     (id login-title ให้ dialog ของ modal host ยังมีชื่อเหมือนตอนเป็นฟอร์ม) -->
+     (modal host ชี้ aria-labelledby ไปทั้ง login-title และ login-linked-title — แสดงอยู่ทีละอัน) -->
 <div *ngIf="googleLinkedNotice" class="login-form linked-notice" role="status">
-  <h1 id="login-title">ผูกบัญชีกับ Google แล้ว</h1>
+  <h1 id="login-linked-title">ผูกบัญชีกับ Google แล้ว</h1>
   <p class="linked-text">
     ต่อจากนี้เข้าสู่ระบบด้วย Google ได้ทันที เพื่อความปลอดภัย รหัสผ่านเดิมของบัญชีนี้ถูกยกเลิกแล้ว
     หากต้องการเข้าสู่ระบบด้วยรหัสผ่าน กรุณาตั้งรหัสผ่านใหม่ที่หน้าโปรไฟล์

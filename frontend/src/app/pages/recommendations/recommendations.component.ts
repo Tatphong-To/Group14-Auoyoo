@@ -23,16 +23,15 @@ export interface ChatMessage {
   products?: Product[];
 }
 
-/** รหัสแชทแบบ UUID — crypto.randomUUID ใช้ได้เฉพาะ secure context (https / localhost) จึงมีทางสำรอง */
+/**
+ * รหัสแชทแบบ UUID v4 — crypto.randomUUID ใช้ได้เฉพาะ secure context (https / localhost)
+ * ทางสำรองใช้ crypto.getRandomValues (มีในทุกเบราว์เซอร์ที่ Angular รองรับ ใช้ได้แม้ไม่ใช่ https) — ไม่ใช้ Math.random
+ */
 export function newChatId(): string {
   const c = globalThis.crypto;
   if (c?.randomUUID) return c.randomUUID();
   const bytes = new Uint8Array(16);
-  if (c?.getRandomValues) {
-    c.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-  }
+  c.getRandomValues(bytes);
   bytes[6] = (bytes[6] & 0x0f) | 0x40;
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
   const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');

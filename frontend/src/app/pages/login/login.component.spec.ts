@@ -255,7 +255,10 @@ describe('LoginComponent', () => {
       expect(el.querySelector('form.login-form')).toBeNull();
       const notice = el.querySelector('.linked-notice') as HTMLElement;
       expect(notice.getAttribute('role')).toBe('status');
-      expect(notice.querySelector('#login-title')?.textContent?.trim()).toBe('ผูกบัญชีกับ Google แล้ว');
+      expect(notice.querySelector('#login-linked-title')?.textContent?.trim()).toBe('ผูกบัญชีกับ Google แล้ว');
+      // ฟอร์มถูกถอดออกแล้ว -> มีหัวข้อเดียว และไม่มี id ซ้ำ
+      expect(el.querySelectorAll('h1').length).toBe(1);
+      expect(el.querySelector('#login-title')).toBeNull();
       expect(notice.textContent).toContain('รหัสผ่านเดิมของบัญชีนี้ถูกยกเลิกแล้ว');
       expect(notice.textContent).toContain('ตั้งรหัสผ่านใหม่ที่หน้าโปรไฟล์');
       expect(emitted).toEqual([]);

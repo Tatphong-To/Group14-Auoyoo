@@ -223,8 +223,13 @@ describe('RecommendationsComponent', () => {
   it('newChatId falls back to a valid UUID when crypto.randomUUID is unavailable', () => {
     // randomUUID อยู่ที่ Crypto.prototype — บังด้วย property ของ object ชั่วคราว แล้วลบออก
     Object.defineProperty(globalThis.crypto, 'randomUUID', { value: undefined, configurable: true });
+    const random = spyOn(Math, 'random').and.callThrough();
+    const getRandomValues = spyOn(globalThis.crypto, 'getRandomValues').and.callThrough();
     try {
       expect(newChatId()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      expect(getRandomValues).toHaveBeenCalled(); // ตัวสุ่มของ Web Crypto ไม่ใช่ Math.random
+      expect(random).not.toHaveBeenCalled();
+      expect(newChatId()).not.toBe(newChatId());
     } finally {
       delete (globalThis.crypto as { randomUUID?: unknown }).randomUUID;
     }

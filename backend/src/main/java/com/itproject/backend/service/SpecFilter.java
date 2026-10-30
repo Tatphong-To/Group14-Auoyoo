@@ -87,7 +87,7 @@ public final class SpecFilter {
 
     /** หัวข้อที่ SpecFields เก็บเป็นข้อความ (ไม่มีตัวเลข) -> ดึงตัวเลขออกจากข้อความ */
     private static final Map<String, Pattern> NUMBER_IN_TEXT = Map.of(
-            "screenInch", Pattern.compile("(\\d{2}(?:\\.\\d)?)\\s?(?:นิ้ว|inch|\"|”)", Pattern.CASE_INSENSITIVE),
+            "screenInch", Pattern.compile("(\\d{2}(?:\\.\\d)?)\\s?(?:นิ้ว|inch|\"|”)", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE),
             "refresh", Pattern.compile("(\\d{2,3})\\s?hz", Pattern.CASE_INSENSITIVE),
             "vram", Pattern.compile("(\\d{1,2})\\s?gb", Pattern.CASE_INSENSITIVE),
             "thickness", Pattern.compile("(\\d+(?:\\.\\d+)?)\\s?mm", Pattern.CASE_INSENSITIVE),

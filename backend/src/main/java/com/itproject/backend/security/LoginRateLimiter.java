@@ -192,11 +192,12 @@ public class LoginRateLimiter {
             return 0;
         }
         // ต้องให้เหลือไม่เกิน max-1 ครั้ง -> รอจนครั้งที่ (size - max + 1) จากเก่าสุดพ้น window
+        // ข้าม (size - max) ครั้งแรก แล้วครั้งถัดไปคือครั้งนั้น — มีอยู่เสมอเพราะ size >= max >= 1 (constructor บังคับ max >= 1)
         Iterator<Instant> it = times.iterator();
-        Instant releaseAt = null;
-        for (int i = 0; i <= times.size() - max; i++) {
-            releaseAt = it.next();
+        for (int skip = times.size() - max; skip > 0; skip--) {
+            it.next();
         }
+        Instant releaseAt = it.next();
         long millis = Duration.between(now, releaseAt.plus(window)).toMillis();
         return Math.max(1, (millis + 999) / 1000);
     }

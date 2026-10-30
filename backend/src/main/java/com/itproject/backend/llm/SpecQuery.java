@@ -289,7 +289,7 @@ public final class SpecQuery {
         }
         if (spec.key().equals("ipx")) {
             // "ipx7", "ip67" (ตัวหลังคือระดับกันน้ำ) — อย่างน้อยระดับนั้น
-            Pattern p = Pattern.compile("\\bip(?:x|[0-6x])?\\s?([4-8])(?!\\d)\\s*(?:ขึ้นไป)?", I);
+            Pattern p = Pattern.compile("\\bip[0-6x]?\\s?([4-8])(?!\\d)\\s*(?:ขึ้นไป)?", I);
             Matcher m = p.matcher(text);
             while (m.find()) {
                 double v = Double.parseDouble(m.group(1));
@@ -348,13 +348,20 @@ public final class SpecQuery {
             double gb = tb ? raw * 1000 : raw;
             // "rtx 4060 8gb" = หน่วยความจำการ์ดจอ ไม่ใช่ RAM เครื่อง
             String before = text.substring(Math.max(0, m.start() - 20), m.start());
-            boolean gpuContext = !tb && before.matches("(?s).*(rtx|gtx|\\brx\\b|\\barc\\b|การ์ดจอ|gpu|vram|\\d{4}\\s*(ti|super|xt)?)\\s*$");
+            boolean gpuContext = !tb && GPU_CONTEXT_BEFORE.matcher(before).find();
             NumSpec spec = gpuContext ? numSpec("vram") : numSpec(gb <= 64 && !tb ? "ram" : "ssd");
             Op op = opOf(m.group(1), m.group(4), spec.dflt());
             add(out, phrases, text, m, spec, op, gb, describe(spec, op, gb));
             m = p.matcher(text);
         }
     }
+
+    /**
+     * ข้อความก่อน "8gb" บอกว่าเป็นการ์ดจอ: ชื่อซีรีส์/คำว่าการ์ดจอ หรือเลขรุ่น 4 หลัก (+ ti/super/xt) ชิดท้ายข้อความ
+     * ใช้ find() แทน matches(".*...") และ \\s*+ (ไม่ย้อน) — ไม่มีการย้อนกลับหลายชั้น ข้อความยาวแค่ไหนก็จบเร็ว
+     */
+    static final Pattern GPU_CONTEXT_BEFORE =
+            Pattern.compile("(?:rtx|gtx|\\brx\\b|\\barc\\b|การ์ดจอ|gpu|vram|\\d{4}(?:\\s*+(?:ti|super|xt))?)\\s*$");
 
     private static NumSpec numSpec(String key) {
         return NUM_SPECS.stream().filter(s -> s.key().equals(key)).findFirst().orElseThrow();

@@ -375,7 +375,7 @@ export class CategoryPageComponent implements OnInit, OnDestroy {
   /** เปลี่ยนหน้าแล้วเลื่อนขึ้นไปบนสุดของรายการสินค้า (เฉพาะเมื่อหัวรายการเลื่อนพ้นจอ/เข้าไปอยู่ใต้ header ที่ติดบนจอแล้ว) */
   private scrollToList(): void {
     const el = this.listTop?.nativeElement;
-    const headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--site-header-h')) || 0;
+    const headerH = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--site-header-h')) || 0;
     if (el && el.getBoundingClientRect().top < headerH) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }

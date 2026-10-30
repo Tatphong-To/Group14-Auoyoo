@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 /** LoginRateLimiter (Q-04 แนวทาง A3) ด้วย Clock ปลอม — ไม่ต้องรอเวลาจริง ไม่ใช้ DB/Spring context */
 class LoginRateLimiterTest {
@@ -220,5 +221,30 @@ class LoginRateLimiterTest {
         devOff.acquire("alice", IP).failed();
         devOff.acquire("alice", IP).failed(); // ไม่โดน 429
         assertThat(devOff.trackedKeys()).isZero();
+    }
+
+    @Test
+    void limitBelowOne_orEmptyWindow_isRejectedAtStartup_soRetryAfterAlwaysHasAnAttemptToWaitFor() {
+        // max < 1 คือกรณีเดียวที่การคำนวณเวลารอจะไม่มีครั้งให้รอ (ลิสต์ว่างแต่ถือว่าครบ limit) -> ไม่ให้สร้างตั้งแต่แรก
+        assertThatIllegalArgumentException().isThrownBy(() -> new LoginRateLimiter(clock, true, 0, WINDOW, 30, WINDOW, false));
+        assertThatIllegalArgumentException().isThrownBy(() -> new LoginRateLimiter(clock, true, 5, WINDOW, -1, WINDOW, false));
+        assertThatIllegalArgumentException().isThrownBy(() -> new LoginRateLimiter(clock, true, 5, Duration.ZERO, 30, WINDOW, false));
+        assertThatIllegalArgumentException().isThrownBy(() -> new LoginRateLimiter(clock, true, 5, WINDOW, 30, WINDOW.negated(), false));
+    }
+
+    @Test
+    void retryAfter_countsFromTheOldestFailureThatMustExpire_whenFailuresAreSpreadOut() {
+        // ล้ม 5 ครั้ง ห่างกันครั้งละ 1 นาที (นาทีที่ 0..4) -> ตอนนาทีที่ 4 ต้องรอจนครั้งแรกพ้น 15 นาที = อีก 11 นาที
+        for (int i = 0; i < 5; i++) {
+            if (i > 0) clock.advance(Duration.ofMinutes(1));
+            limiter.acquire("alice", IP).failed();
+        }
+        assertThat(blocked(() -> limiter.acquire("alice", IP)).getRetryAfterSeconds()).isEqualTo(Duration.ofMinutes(11).toSeconds());
+
+        // ครั้งแรกพ้น window -> เหลือ 4 ครั้ง ล็อกอินได้อีก 1 ครั้ง
+        clock.advance(Duration.ofMinutes(11));
+        limiter.acquire("alice", IP).failed();
+        // ครบอีกรอบ: ต้องรอจนครั้งที่สอง (นาทีที่ 1) พ้น window = นาทีที่ 16 -> จากนาทีที่ 15 เหลือ 1 นาที
+        assertThat(blocked(() -> limiter.acquire("alice", IP)).getRetryAfterSeconds()).isEqualTo(Duration.ofMinutes(1).toSeconds());
     }
 }
