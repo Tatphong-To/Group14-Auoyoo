@@ -268,10 +268,12 @@ class SpecQueryTest {
      * ข้อความจากผู้ใช้ถูกจำกัดที่ 300 ตัวอักษรก่อนถึง parser (RecommendationController / app.recommend.max-message-length)
      * — ข้อความประสงค์ร้ายยาวเท่าเพดานต้องเสร็จเร็วมาก และยาว 10 เท่าของเพดานก็ยังต้องเสร็จในเวลาที่รับได้
      * (regex อื่นใน SpecQuery ยังโตแบบกำลังสองกับข้อความยาวมาก ๆ — มีเพดานความยาวกันไว้)
+     * กรณี 3,000 ตัวอักษรใช้ ~1.3 วินาทีบนเครื่องพัฒนา แต่ runner ของ GitHub Actions ช้ากว่า 2–3 เท่า (เคยเกิน 3 วินาที)
+     * จึงให้ 10 วินาที — ยังจับ backtracking แบบระเบิดได้ ส่วนกรณีเพดานจริง (300) ยังบังคับ 1 วินาที
      */
     @Test
     void adversarialMessages_atAndBeyondTheLengthLimit_finishQuickly() {
-        for (int[] limit : new int[][]{{300, 1}, {3_000, 3}}) {
+        for (int[] limit : new int[][]{{300, 1}, {3_000, 10}}) {
             int length = limit[0];
             assertTimeoutPreemptively(Duration.ofSeconds(limit[1]), () -> {
                 SpecQuery.extract("โน้ตบุ๊ค rtx 4060" + " ".repeat(length) + "8gb", "Notebook");
