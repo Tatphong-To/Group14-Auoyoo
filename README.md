@@ -6,7 +6,7 @@
 | รหัสนิสิต | ชื่อ-นามสกุล | ตำแหน่ง/หน้าที่รับผิดชอบ | GitHub |
 |---|---|---|---|
 | 6621600861 | นายทัตพงศ์ ทองยวง | Backend Developer (REST API, ระบบแนะนำ/AI, ฐานข้อมูล, Deploy) | [@Tatphong-To](https://github.com/Tatphong-To) |
-| 6621604807 | นางสาวณัชชา รุนศรี | Frontend Developer (Angular, UX/UI) | [@natcha-runsri](https://github.com/natcha-runsri) |
+| 6621604807 | นางสาวณัชชา รุนศรี | Frontend Developer (Angular, UX/UI): ออกแบบหน้าจอและ responsive, หน้าแรก/หมวดหมู่/รายละเอียด/เปรียบเทียบ/แชท AI/รายการโปรด/ประวัติ/โปรไฟล์, เชื่อมต่อ REST API, ทดสอบ (QA) | [@natcha-runsri](https://github.com/natcha-runsri) |
 
 🌐 **เว็บไซต์ที่ deploy แล้ว:** <https://kinraidee.tech>
 📘 **คู่มือการใช้งาน:** [Manual_Group14.pdf](Manual_Group14.pdf)
